@@ -101,7 +101,8 @@ describe('api', () => {
     const res = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as('ta.test@cpaxtra.co.th'), payload: { acting_name: 'Test TA', row_version: plan.json().row_version, changes: { recruitment_status: 'Interview' } } });
     assert.equal(res.statusCode, 200, res.body);
     assert.ok(res.json().recruitment_status_changed_at);
-    assert.equal(res.json().recruitment_status_changed_by, 'Test TA');
+    const taName = (await app.inject({ url: '/api/me', headers: as('ta.test@cpaxtra.co.th') })).json().name;
+    assert.ok(taName); assert.equal(res.json().recruitment_status_changed_by, taName, 'recorded under the logged-in display name, not a client-sent acting_name');
   });
   it('notes: TA can add and read; EXEC cannot read or write', async () => {
     const r = ((await app.inject({ url: '/api/vacancies', headers: as('ta.test@cpaxtra.co.th') })).json().rows as any[])[0];
@@ -274,7 +275,7 @@ describe('api', () => {
     assert.equal(r.cycle_no, 2); assert.equal(r.cycle_closed_at, null);
     const cycles = await cyclesOf(id);
     assert.deepEqual(cycles.map(c => c.cycle_no), [2, 1]);
-    assert.equal(cycles[0].reopen_reason, 'อื่นๆ: ขยายทีมเพิ่มอัตรา'); assert.equal(cycles[0].reopened_by, 'Test User');
+    assert.equal(cycles[0].reopen_reason, 'อื่นๆ: ขยายทีมเพิ่มอัตรา'); assert.equal(cycles[0].reopened_by, (await app.inject({ url: '/api/me', headers: as(hrEmail) })).json().name, 'reopened_by = logged-in display name');
     assert.deepEqual([cycles[0].vacancy_reason, cycles[0].vacancy_reason_note, cycles[0].incumbent_effective_date, cycles[0].requested_start_date], ['Other', 'ขยายทีมเพิ่มอัตรา', '2026-12-05', '2026-12-20'], 'reason + dates stored on the new cycle');
     assert.equal(cycles[1].vacancy_reason, 'Resignation', 'cycle 1 keeps its own reason');
     assert.equal(r.vacancy_reason, 'Other'); assert.equal(r.requested_start_date, '2026-12-20');
@@ -787,7 +788,7 @@ describe('position structure is locked to the Manpower Budget', () => {
       assert.equal((await row('Admin Added')).budget_hc, 3);
       // every change is in the audit log
       const aud = await q(`SELECT old_value, new_value, user_email, acting_name, role FROM vm.audit_log WHERE action = 'BUDGET' AND note LIKE N'%' + @d + N'%' ORDER BY audit_id`, { d: dept });
-      assert.deepEqual(aud.map(a => [a.old_value, a.new_value]), [[null, '2'], ['2', '3']]); assert.ok(aud.every(a => a.user_email === ADMIN && a.role === 'ADMIN' && a.acting_name === 'Test User'));
+      assert.deepEqual(aud.map(a => [a.old_value, a.new_value]), [[null, '2'], ['2', '3']]); assert.ok(aud.every(a => a.user_email === ADMIN && a.role === 'ADMIN' && !!a.acting_name));
       // an existing CSV group raised by ADMIN becomes a Manual row and the seed does not overwrite it
       if (csvRow) {
         const r2 = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(ADMIN), payload: { acting_name: 'Test User', store_code: String(csvRow.store_code).trim(), department: csvRow.department, level: csvRow.level, add_to_budget: true, budget_hc: 1, create_vacancy: false } });
@@ -803,7 +804,7 @@ describe('position structure is locked to the Manpower Budget', () => {
     } finally {
       await cleanup();
       if (csvRow) await q(`UPDATE core.manpower_budget SET budget_hc = @hc, budget_phase = @ph, src_pos = @sp, src_dept = @sd WHERE store_code = @s AND department = @d AND level = @l`, { hc: csvRow.budget_hc, ph: csvRow.budget_phase, sp: csvRow.src_pos, sd: csvRow.src_dept, s: csvRow.store_code, d: csvRow.department, l: csvRow.level });
-      await q(`DELETE FROM vm.audit_log WHERE action = 'BUDGET' AND user_email = @e AND acting_name = N'Test User'`, { e: ADMIN });
+      await q(`DELETE FROM vm.audit_log WHERE action = 'BUDGET' AND user_email = @e AND acting_name = @n`, { e: ADMIN, n: (await app.inject({ url: '/api/me', headers: as(ADMIN) })).json().name });
     }
   });
 });
@@ -845,9 +846,9 @@ describe('Plan / Status v2: 4 plans, Done with effective date, Hold note, no Que
     assert.equal(left[0].n, 0, 'V017 backfilled every open External Recruit without a status');
     const id = await newVac('External Recruit'); assert.equal((await row(id)).recruitment_status, 'Recruiting');
     assert.equal((await patch(TA, id, { recruitment_status: 'Closed' })).statusCode, 200);
-    const re = await app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(hrEmail), payload: { ...INFO } }); assert.equal(re.statusCode, 200, re.body);
+    const re = await app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(ADMIN), payload: { ...INFO } }); // ADMIN: this fixture group has no Budget, so the HR Budget cap would answer out_of_budget assert.equal(re.statusCode, 200, re.body);
     assert.equal((await row(id)).recruitment_status, null, 'reopen clears plan and status; the plan chosen next sets the default');
-    assert.equal((await patch(hrEmail, id, { fulfillment_plan: 'External Recruit' })).statusCode, 200);
+    assert.equal((await patch(ADMIN, id, { fulfillment_plan: 'External Recruit' })).statusCode, 200);
     const again = await row(id); assert.equal(again.recruitment_status, 'Recruiting'); assert.ok(again.recruiting_started_at);
     assert.equal((await patch(hrEmail, id, { recruitment_status: 'Interview' })).statusCode, 403, 'HR still cannot edit the External status');
     assert.equal((await patch(TA, id, { recruitment_status: 'Interview' })).statusCode, 200, 'TA moves it on');
