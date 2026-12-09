@@ -1,0 +1,17 @@
+/* Design tokens: the ONLY place for colours, spacing, radius, shadow and type sizes. CP AXTRA palette + neutral greys. */
+:root{
+  /* brand */
+  --blue:#306FC7;--blue-d:#24569c;--blue-l:#e8f0fb;
+  --yellow:#F6C24A;--yellow-l:#fef5dc;--yellow-ink:#6b4a00;
+  --green:#43938F;--green-d:#2d7470;--green-l:#e6f2f1;
+  --red:#DA3832;--red-d:#b32b26;--red-l:#fdecea;
+  /* neutrals (text colours meet WCAG AA on white / --bg) */
+  --ink:#1d2433;--mut:#566074;--line:#e3e7ee;--bg:#f4f6fb;--surface:#fff;--grey-l:#f3f4f7;--grey-ink:#5b6478;
+  /* status semantic */
+  --st-wait-bg:#fff3d6;--st-wait-ink:#6b4a00;--st-done-bg:var(--green-d);--st-active-bg:var(--blue);--st-closed-bg:#e1e4ec;--st-closed-ink:#4f586b;
+  /* space / shape / type */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;
+  --r:10px;--r-s:8px;--sh:0 1px 2px rgba(20,35,70,.06),0 4px 14px rgba(20,35,70,.06);
+  --fs-s:12px;--fs:14px;--fs-l:16px;--fs-xl:30px;
+  --focus:0 0 0 3px rgba(48,111,199,.35);
+}

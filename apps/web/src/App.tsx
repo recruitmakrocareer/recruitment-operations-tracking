@@ -4,7 +4,15 @@ import { api, ApiError, type Me, type Row } from './api';
 import { clearLegacyActing, getActing, saveActing } from './acting';
 import { ACTION_TH, FIELD_TH, fmtDate, fmtDmy, fmtDt } from './format';
 import { textProblem } from './validate';
-import { codeParts, optLabel, setViewerRole, T, WAIT_TA, WAIT_TA_OPT } from './labels';
+import { ConfirmDialog, type ConfirmOpts } from './components/ConfirmDialog';
+import { StatusBadge, WaitBadge, ClosedBadge } from './components/StatusBadge';
+import { KpiCard } from './components/KpiCard';
+import { SkeletonCards, SkeletonTable } from './components/Skeleton';
+import { EmptyState } from './components/EmptyState';
+import { Toast } from './components/Toast';
+import { FilterBar } from './components/FilterBar';
+import { DataTable } from './components/DataTable';
+import { ROLE_TH, scopeText, codeParts, optLabel, setViewerRole, T, WAIT_TA, WAIT_TA_OPT } from './labels';
 import { allowedStatuses, defaultStatus, isInternalDone, OTHER_REASON, SHORT_REASON, statusGroup } from './plans';
 
 const FIELD_LABEL: Record<string, string> = {
@@ -20,11 +28,11 @@ const ORDER = ['recruitment_status', 'fulfillment_plan', 'internal_status', 'rec
 /** can this user edit the Recruitment Status of a vacancy with this plan? (External -> TA/ADMIN, Internal -> HR/ADMIN, Hold -> automatic) */
 const canEditStatus = (me: Me, plan?: string | null) => { const g = statusGroup(plan); return g === 'external' ? me.status_edit.external : g === 'internal' ? me.status_edit.internal : false; };
 /** status pill: main text + small second language underneath (store HR: Thai main, English small; others: English main, Thai small) */
-const statusPill = (v?: string | null) => { if (!v) return '-'; const { main, sub } = codeParts(v); return <span className="stk"><span className={`pill st-${String(v).replace(/\s/g, '')}`}>{main}</span>{sub && <small className="sub">{sub}</small>}</span>; };
+const statusPill = (v?: string | null) => (v ? <StatusBadge code={v} /> : '-');
 /** Done (Promote / Transfer) that has not reached its effective date yet: the position still counts as vacant */
 const pendingBadge = (r: Row) => (isInternalDone(r.recruitment_status) && r.effective_date && r.is_open !== false ? <span className="pill pending cell-note">{codeParts(r.recruitment_status).main} · มีผล {fmtDmy(r.effective_date)}</span> : null);
 /** External status of a vacancy HR cannot edit: read-only, "รอ TA" until TA sets one */
-const externalReadOnly = (r: Row) => (r.recruitment_status ? statusPill(r.recruitment_status) : <span className="stk"><span className="pill wait">{WAIT_TA.en}</span><small className="sub">{WAIT_TA.th}</small></span>);
+const externalReadOnly = (r: Row) => (r.recruitment_status ? statusPill(r.recruitment_status) : <WaitBadge en={WAIT_TA.en} th={WAIT_TA.th} />);
 
 /** modal that asks for a required Note (and optionally the effective date) -- used by Promote/Transfer Done and by the Hold plan */
 interface NoteOpts { title: string; message: string; withDate?: boolean; submitLabel: string }
@@ -75,34 +83,17 @@ function ComboSelect({ value, options, onChange }: { value: string; options: str
 }
 const Unlisted = () => <span className="pill unlisted" title="ชื่อนี้ไม่อยู่ในรายชื่อ Recruiter ที่ใช้งานอยู่ — ให้ ADMIN เพิ่มชื่อ หรือเลือกชื่อใหม่">ไม่อยู่ในรายชื่อ</span>;
 
-interface ConfirmOpts { title?: string; message: string; confirmLabel: string; cancelLabel: string; danger?: boolean }
 /** in-page confirmation (replaces window.confirm): resolves true when the user confirms, false on cancel / Esc / click outside */
 const ConfirmCtx = createContext<(o: ConfirmOpts) => Promise<boolean>>(async () => false);
 const useConfirm = () => useContext(ConfirmCtx);
-function ConfirmModal({ opts, onAnswer }: { opts: ConfirmOpts; onAnswer: (yes: boolean) => void }) {
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onAnswer(false); } };
-    window.addEventListener('keydown', h, true); return () => window.removeEventListener('keydown', h, true);
-  }, [onAnswer]);
-  return (
-    <div className="modal confirm" role="dialog" aria-modal="true" onMouseDown={e => { if (e.target === e.currentTarget) onAnswer(false); }}>
-      <div className="modalbox">
-        {opts.title && <h3>{opts.title}</h3>}
-        <p>{opts.message}</p>
-        <p style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button autoFocus className="sec" onClick={() => onAnswer(false)}>{opts.cancelLabel}</button>
-          <button className={opts.danger ? 'pri danger' : 'pri'} onClick={() => onAnswer(true)}>{opts.confirmLabel}</button>
-        </p>
-      </div>
-    </div>
-  );
-}
 
 const ActingCtx = createContext<{ ensure: () => Promise<string | null> }>({ ensure: async () => null });
 const useActing = () => useContext(ActingCtx);
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
+  const [hdrStores, setHdrStores] = useState<{ code: string; name: string }[]>([]);
+  useEffect(() => { if (me?.stores?.length === 1) api.lookups().then(l => setHdrStores(l.stores)).catch(() => undefined); }, [me]);
   if (me) setViewerRole(me.role); // status wording: store HR read Thai first
   const [err, setErr] = useState('');
   const [devUsers, setDevUsers] = useState<{ email: string; role: string }[] | null>(null);
@@ -147,14 +138,19 @@ export default function App() {
     <NoteCtx.Provider value={opts => new Promise(resolve => setNoteAsk({ opts, resolve }))}>
     <ActingCtx.Provider value={{ ensure }}>
       <header>
-        <h1>Vacancy Management · CP AXTRA</h1>
-        <nav><button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>รายการ</button><button className={tab === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>Dashboard</button>{me.can_config_owners && <button className={tab === 'owners' ? 'on' : ''} onClick={() => setTab('owners')}>ตั้งค่า Owner</button>}</nav>
-        <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>สลับผู้ใช้</button>}<i className={`live ${live ? 'ok' : ''}`} /> {me.name} · {me.role}{me.role !== 'EXEC' && <> · ผู้ดำเนินการ: {stored || 'ยังไม่ระบุชื่อ'} <button onClick={change}>เปลี่ยน</button></>}</span>
+        <div className="brand"><h1>Vacancy Management · CP AXTRA</h1><small>{ROLE_TH[me.role] ?? me.role}{me.role === 'EXEC' && <span className="rolebadge">{T.readOnly}</span>}</small></div>
+        <nav aria-label="เมนูหลัก">
+          <button aria-current={tab === 'list' ? 'page' : undefined} className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>{T.nav.list}</button>
+          <button aria-current={tab === 'dash' ? 'page' : undefined} className={tab === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>{T.nav.dash}</button>
+          {me.can_config_owners && <button aria-current={tab === 'owners' ? 'page' : undefined} className={tab === 'owners' ? 'on' : ''} onClick={() => setTab('owners')}>{T.nav.owners}</button>}</nav>
+        <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>สลับผู้ใช้</button>}<i className={`live ${live ? 'ok' : ''}`} role="img" aria-label={live ? 'เชื่อมต่อข้อมูลสดอยู่' : 'ไม่ได้เชื่อมต่อข้อมูลสด'} />
+          <span><b>{me.name}</b> · <span className="scope">{scopeText(me.role, me.stores, me.stores?.length === 1 ? hdrStores.find(x => x.code === me.stores![0])?.name : undefined)}</span></span>
+          {me.role !== 'EXEC' && <span>ผู้ดำเนินการ: {stored || 'ยังไม่ระบุชื่อ'} <button onClick={change}>เปลี่ยน</button></span>}</span>
       </header>
       <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : tab === 'dash' ? <Dash me={me} tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} /> : <Owners me={me} />}</main>
       {ask && <NameModal email={me.email} initial={ask.initial} onSubmit={finish} onCancel={() => finish(null)} />}
       {noteAsk && <NoteModal opts={noteAsk.opts} onAnswer={r => { noteAsk.resolve(r); setNoteAsk(null); }} />}
-      {confirmAsk && <ConfirmModal opts={confirmAsk.opts} onAnswer={yes => { confirmAsk.resolve(yes); setConfirmAsk(null); }} />}
+      {confirmAsk && <ConfirmDialog opts={confirmAsk.opts} onAnswer={yes => { confirmAsk.resolve(yes); setConfirmAsk(null); }} />}
     </ActingCtx.Provider>
     </NoteCtx.Provider>
     </ConfirmCtx.Provider>
@@ -489,7 +485,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
               ? <><td>-</td><td><span className="pill grey">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</span></td>
                   <td onClick={stop}>{me.can_report_vacancy && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title, ...(r.closed_vacancy_id ? { closed_vacancy_id: r.closed_vacancy_id } : {}) })}>แจ้งตำแหน่งว่าง</button>}</td></>
               : <><td onClick={stop}>{closed ? (r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-') : quickSelect(r, 'fulfillment_plan')}</td>
-                  <td onClick={stop}>{closed ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <span className="pill grey">ไม่ว่าง</span></> : <span className="pill grey">ไม่ว่าง</span>) : quickSelect(r, 'recruitment_status')}</td>
+                  <td onClick={stop}>{closed ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <ClosedBadge /></> : <ClosedBadge />) : quickSelect(r, 'recruitment_status')}</td>
                   <td onClick={stop}>{quickRecruiter(r)}</td></>}
           </tr>); })}
         </tbody></table></div>

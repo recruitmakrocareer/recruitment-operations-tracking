@@ -37,7 +37,19 @@ export function optLabel(code: string, role = viewerRole): string {
 }
 export const WAIT_TA_OPT = `${WAIT_TA.en} · ${WAIT_TA.th}`;
 
+export const ROLE_TH: Record<string, string> = {
+  ADMIN: 'ผู้ดูแลระบบ (ADMIN)', TA: 'ทีมสรรหา (TA)', EXEC: 'ผู้บริหาร (EXEC)', AREA_HR: 'HR เขต (AREA_HR)', HR_STORE: 'HR สาขา (HR_STORE)',
+};
+/** one-line "what am I looking at" for the header */
+export const scopeText = (role: string, stores: string[] | null, storeName?: string) =>
+  stores === null ? 'ข้อมูลทุกสาขา'
+    : stores.length === 1 ? `สาขา ${stores[0]}${storeName ? ` ${storeName}` : ''}`
+    : `ข้อมูล ${stores.length} สาขาในความรับผิดชอบ`;
+
 export const T = {
+  nav: { list: 'รายการตำแหน่ง', dash: 'Dashboard ภาพรวม', owners: 'ตั้งค่า Owner / Recruiter' },
+  readOnly: 'อ่านอย่างเดียว',
+  readOnlyHint: 'หน้านี้สำหรับดูภาพรวม แก้ไขข้อมูลไม่ได้',
   progress: 'สถานะความคืบหน้า (Progress Status)',
   progressShort: 'สถานะความคืบหน้า',
   units: { item: 'รายการ', person: 'คน', day: 'วัน' },
