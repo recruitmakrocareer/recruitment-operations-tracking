@@ -22,7 +22,7 @@ import { toast } from 'sonner';
 import { DataGrid, type GridColumn } from './components/DataGrid';
 import { InlineSelect, type CellState } from './components/InlineSelect';
 import { sortRows, type SortState } from './gridSort';
-import { ROLE_TH, scopeText, codeParts, optLabel, setViewerRole, T, WAIT_TA, WAIT_TA_OPT } from './labels';
+import { ROLE_TH, scopeText, codeParts, optLabel, cellLabel, setViewerRole, T, WAIT_TA, WAIT_TA_OPT } from './labels';
 import { allowedStatuses, defaultStatus, isInternalDone, OTHER_REASON, SHORT_REASON, statusGroup } from './plans';
 
 const FIELD_LABEL: Record<string, string> = {
@@ -423,12 +423,13 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       else setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e));
     } finally { setSaving(null); }
   };
+  const planText = (c?: string | null) => (c ? <span title={optLabel(c)}>{cellLabel(c)}</span> : '-');
   const quickSelect = (r: Row, field: 'fulfillment_plan' | 'recruitment_status') => {
     if (!lk) return '-';
     if (field === 'fulfillment_plan') {
-      if (!me.editable.includes(field)) return r[field] ? lbl(field, r[field]) : '-';
+      if (!me.editable.includes(field)) return planText(r[field]);
       return <InlineSelect ariaLabel="Fulfillment Plan" value={r[field] ?? ''} emptyLabel="- เลือก -" state={cs(r, field)} onChange={v => quickSave(r, field, v)}
-        options={(lk.domains.fulfillment_plan ?? []).map(o => ({ value: o.code, label: optLabel(o.code) }))} />;
+        options={(lk.domains.fulfillment_plan ?? []).map(o => ({ value: o.code, label: optLabel(o.code), short: cellLabel(o.code) }))} />;
     }
     // status depends on the plan: External -> TA/ADMIN only ("รอ TA" for HR), Internal -> HR (In Progress / Done), Hold -> automatic, no plan -> "-"
     const g = statusGroup(r.fulfillment_plan);
@@ -437,8 +438,8 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     if (!canEditStatus(me, r.fulfillment_plan)) return g === 'external' ? externalReadOnly(r) : <>{statusPill(r.recruitment_status)}{pendingBadge(r)}</>;
     const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
     const ok = allowedStatuses(r.fulfillment_plan);
-    return <><InlineSelect ariaLabel={T.progress} value={r.recruitment_status ?? ''} emptyLabel={g === 'external' ? WAIT_TA_OPT : '- เลือก -'} state={cs(r, field)} onChange={v => quickSave(r, field, v)}
-      options={dom.filter(o => ok.includes(o.code)).map(o => ({ value: o.code, label: optLabel(o.code) }))} />{pendingBadge(r)}</>;
+    return <><InlineSelect ariaLabel={T.progress} value={r.recruitment_status ?? ''} emptyLabel={g === 'external' ? WAIT_TA_OPT : '- เลือก -'} emptyShort={g === 'external' ? WAIT_TA.en : undefined} state={cs(r, field)} onChange={v => quickSave(r, field, v)}
+      options={dom.filter(o => ok.includes(o.code)).map(o => ({ value: o.code, label: optLabel(o.code), short: cellLabel(o.code) }))} />{pendingBadge(r)}</>;
   };
   const quickRecruiter = (r: Row) => (me.editable.includes('recruiter')
     ? <><InlineSelect ariaLabel="Recruiter" value={r.recruiter ?? ''} emptyLabel="- ไม่ระบุ -" state={cs(r, 'recruiter')} onChange={v => quickSave(r, 'recruiter', v)}
@@ -478,7 +479,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     { id: 'position', header: T.grid.position.th, tip: T.grid.position.tip, sortKey: 'position', width: '20%', cell: r => <>{r.position_title}{r.row_type === 'open' && r.vacancy_reason && <div className="opened-info">{SHORT_REASON[r.vacancy_reason] ?? r.vacancy_reason}{r.requested_start_date ? ` · เริ่มสรรหา ${fmtDmy(r.requested_start_date)}` : ''}</div>}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</> },
     { id: 'level', header: T.grid.level.th, tip: T.grid.level.tip, sortKey: 'level', width: '11%', cell: r => r.level },
     { id: 'plan', header: T.grid.plan.th, tip: T.grid.plan.tip, sortKey: 'plan', width: '19%', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
-      cell: r => (r.row_type === 'filled' ? '-' : closedOf(r) ? (r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-') : quickSelect(r, 'fulfillment_plan')) },
+      cell: r => (r.row_type === 'filled' ? '-' : closedOf(r) ? planText(r.fulfillment_plan) : quickSelect(r, 'fulfillment_plan')) },
     { id: 'status', header: T.grid.status.th, tip: T.grid.status.tip, sortKey: 'status', width: '18%', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
       cell: r => (r.row_type === 'filled' ? <Badge variant="neutral">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</Badge> : closedOf(r) ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <ClosedBadge /></> : <ClosedBadge />) : quickSelect(r, 'recruitment_status')) },
     { id: 'recruiter', header: T.grid.recruiter.th, tip: T.grid.recruiter.tip, sortKey: 'recruiter', width: '12%', cellProps: r => noEdit(r),
@@ -502,7 +503,6 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     ...Object.entries(CHIPS).filter(([k]) => f[k as keyof typeof f]).map(([k, fmt]) => ({ id: k, label: fmt(f[k as keyof typeof f]) })),
   ];
   const removeChip = (id: string) => setF({ ...f, [id]: '' });
-  const lbl = (_dom: string, code: string) => optLabel(code);
   return (
     <>
       <div className="pagehead"><h2>{T.nav.list}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}</div>

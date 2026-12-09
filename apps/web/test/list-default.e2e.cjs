@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const base = { store_code: '001', store_name: 'ลาดพร้าว', department: 'Butchery', level: 'Section Manager', row_version: '1', headcount: 1, dq: [], cycle_closed_at: null, has_budget: true, recruiter_unlisted: false, recruiter: null, fulfillment_plan: 'External Recruit', recruitment_status: null };
 const closedRow = { ...base, vacancy_id: 9, department: 'Aaa Closed', position_title: 'Closed SGM', is_open: false, recruitment_status: 'Promote Done', fulfillment_plan: 'Internal Promote' };
 const openRow = { ...base, vacancy_id: 1, department: 'Zzz Open', position_title: 'Open SGM', is_open: true };
-const lk = { domains: { fulfillment_plan: [], recruitment_status: [], internal_progress: [], hold_status: [], vacancy_reason: [] }, stores: [{ code: '001', name: 'ลาดพร้าว' }], recruiters: [], facets: { levels: [], regions: [], recruiters: [] }, departments: [], levels: [] };
+const lk = { domains: { fulfillment_plan: ['External Recruit', 'Internal Promote', 'Internal Transfer', 'Hold'].map(code => ({ code })), recruitment_status: [], internal_progress: [], hold_status: [], vacancy_reason: [] }, stores: [{ code: '001', name: 'ลาดพร้าว' }], recruiters: [], facets: { levels: [], regions: [], recruiters: [] }, departments: [], levels: [] };
 const kpi = { total: 322, open: 250, dq_rate: 0, dq_rows: 0, confirmed_7d: 0, time_to_fill: { cycles: 0, avg_days: null }, aging: {}, pipeline: {}, pipeline_internal: {}, by_region: { 'BKK and Greater': 100 }, by_plan: {}, workload: [] };
 const bud = { budget_hc: 3008, open_vacancy_hc: 260, no_budget_hc: 0, vacancy_rate: 0.086, over_budget_groups: 0, by_level: [] };
 const roles = {
@@ -13,6 +13,7 @@ const roles = {
   EXEC: { stores: null, editable: [], can_report_vacancy: false, can_add_position: false, can_comment: false, can_config_owners: false, can_reopen: false, status_edit: { external: false, internal: false } },
   HR_STORE: { stores: ['001'], editable: ['fulfillment_plan'], can_report_vacancy: true, can_add_position: false, can_comment: true, can_config_owners: false, can_reopen: true, status_edit: { external: false, internal: true } },
 };
+const hrRole = r => r === 'HR_STORE' || r === 'AREA_HR';
 let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n); if (!ok) failed++; };
 (async () => {
   const b = await chromium.launch();
@@ -37,6 +38,10 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
     await pg.mouse.move(700, 800);
     const nQe = await pg.locator('tbody .qe').count(); const nChev = await pg.locator('tbody .qe svg').count();
     check(`${role}: editable cells (${nQe}) have a chevron, read-only cells none`, role === 'EXEC' ? nQe === 0 : nQe > 0 && nChev >= nQe);
+    const planCell = (await pg.locator('tbody tr.row').first().locator('td[data-label="แผนการเติมอัตรา"]').innerText()).trim();
+    check(`${role}: plan cell short, one language (${planCell})`, hrRole(role) ? planCell === 'สรรหาภายนอก' : planCell === 'External Recruit');
+    const q = pg.locator('tbody tr.row').first().locator('td[data-label="แผนการเติมอัตรา"] .qe');
+    if (await q.count()) { await q.click(); const opt = (await pg.getByRole('option').nth(1).innerText()).trim(); check(`${role}: dropdown keeps full "EN · ไทย" (${opt})`, opt.includes(' · ')); await pg.keyboard.press('Escape'); }
     const text = await pg.locator('tbody').innerText(); const hr = role === 'HR_STORE';
     const last = () => urls[urls.length - 1] || '';
     if (!hr) {

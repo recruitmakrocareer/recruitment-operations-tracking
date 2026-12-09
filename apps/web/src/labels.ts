@@ -35,6 +35,9 @@ export function optLabel(code: string, role = viewerRole): string {
   const th = TH[code]; if (!th) return code;
   return thaiFirst(role) ? `${th} · ${code}` : `${code} · ${th}`;
 }
+/** short single-language name for table cells only (dropdown, filters, Drawer, Excel keep optLabel): Thai for store HR, English code otherwise */
+const TH_SHORT: Record<string, string> = { 'External Recruit': 'สรรหาภายนอก', 'Internal Promote': 'เลื่อนตำแหน่งภายใน', 'Internal Transfer': 'โยกย้ายภายใน', 'Hold': 'ชะลอ' };
+export function cellLabel(code: string, role = viewerRole): string { return thaiFirst(role) ? (TH_SHORT[code] ?? TH[code] ?? code) : code; }
 export const WAIT_TA_OPT = `${WAIT_TA.en} · ${WAIT_TA.th}`;
 
 export const ROLE_TH: Record<string, string> = {

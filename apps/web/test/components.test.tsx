@@ -8,7 +8,7 @@ import { EmptyState } from '../src/components/EmptyState';
 import { SkeletonTable } from '../src/components/Skeleton';
 import { Skeleton } from '../src/components/ui/skeleton';
 import { ConfirmDialog } from '../src/components/ConfirmDialog';
-import { TH } from '../src/labels';
+import { TH, cellLabel, optLabel } from '../src/labels';
 
 const text = (h: string) => h.replace(/<[^>]+>/g, '');
 
@@ -64,4 +64,13 @@ test('EmptyState: filtered text names positions + hint; no-data text differs', (
   const f = html(<EmptyState kind="filtered" onClear={() => undefined} />); const e = html(<EmptyState kind="empty" />);
   assert.ok(f.includes('ไม่พบตำแหน่งตามตัวกรองที่เลือก') && f.includes('ล้างตัวกรองเพื่อดูตำแหน่งทั้งหมด'));
   assert.ok(e.includes('ไม่มีข้อมูล') && !e.includes('ตัวกรอง') && !f.includes('แถว') && !e.includes('แถว'));
+});
+
+test('cellLabel: short single-language plan names by role; optLabel stays full', () => {
+  assert.equal(cellLabel('External Recruit', 'HR_STORE'), 'สรรหาภายนอก');
+  assert.equal(cellLabel('Internal Promote', 'AREA_HR'), 'เลื่อนตำแหน่งภายใน');
+  assert.equal(cellLabel('Internal Transfer', 'HR_STORE'), 'โยกย้ายภายใน');
+  assert.equal(cellLabel('Hold', 'HR_STORE'), 'ชะลอ');
+  for (const r of ['ADMIN', 'TA', 'EXEC']) assert.equal(cellLabel('External Recruit', r), 'External Recruit');
+  assert.equal(optLabel('External Recruit', 'ADMIN'), 'External Recruit · สรรหาจากภายนอก');
 });
