@@ -37,7 +37,12 @@ test('dq: blank plan (open only), internal without Promote/Transfer status', () 
   assert.deepEqual(dqIssues({ ...base, is_open: true }).map(i => i.code), ['NO_PLAN']);
   assert.deepEqual(dqIssues({ ...base, is_open: false }), [], 'a closed row without plan is not a DQ problem');
   assert.ok(dqIssues({ ...base, fulfillment_plan: 'Internal Promote' }).some(i => i.code === 'INT_STATUS'));
-  assert.ok(dqIssues({ ...base, fulfillment_plan: 'Internal Transfer', internal_status: 'No Candidate' }).some(i => i.code === 'INT_NO_CAND'));
+  // Internal with a status (In Progress / Done) is fine; closed rows never warn, whatever the plan
+  for (const [plan, st] of [['Internal Transfer', 'In Progress'], ['Internal Transfer', 'Transfer Done'], ['Internal Promote', 'Promote Done']])
+    assert.deepEqual(dqIssues({ ...base, fulfillment_plan: plan, recruitment_status: st }), [], `${plan}/${st}`);
+  assert.deepEqual(dqIssues({ ...base, fulfillment_plan: 'Internal Transfer', recruitment_status: 'Transfer Done', is_open: false }), []);
+  assert.deepEqual(dqIssues({ ...base, fulfillment_plan: 'Internal Transfer', is_open: false }), [], 'closed Internal row: no INT_STATUS');
+  assert.deepEqual(dqIssues({ ...base, headcount: 0, fulfillment_plan: 'Hold', recruitment_status: 'Hiring', is_open: false }), [], 'closed: no warnings at all');
   assert.ok(dqIssues({ ...base, headcount: 0, fulfillment_plan: 'Hold' }).some(i => i.code === 'HEADCOUNT'));
 });
 

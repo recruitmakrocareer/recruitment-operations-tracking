@@ -19,3 +19,7 @@ internal_progress,In Progress,In Progress
 internal_progress,Promote Done,Promote Done
 internal_progress,Transfer Done,Transfer Done
 hold_status,Hold,Hold
+vacancy_reason,Resignation,พนักงานลาออก (Resignation)
+vacancy_reason,Transfer Out,โอนย้าย (Transfer Out)
+vacancy_reason,Promotion,ปรับตำแหน่ง/เลื่อนตำแหน่ง (Promotion)
+vacancy_reason,Other,อื่นๆ (ระบุ)

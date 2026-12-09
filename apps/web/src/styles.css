@@ -130,3 +130,5 @@ button.danger{background:#DA3832;border-color:#DA3832;color:#fff}
 .cell-note{display:block;margin-top:3px}
 .modalbox textarea{width:100%;min-height:90px;box-sizing:border-box;font:inherit}
 .modalbox input[type=date]{width:100%;box-sizing:border-box}
+.infobox{background:#f3f7fd;border:1px solid #cfe0f6;border-radius:8px;padding:8px 10px;margin:6px 0}.infobox label{display:block;margin-top:6px}.infobox input,.infobox select{width:100%}
+.row .opened-info{font-size:11px;color:#306fc7;margin-top:2px}tr.filled.hasclosed{cursor:pointer}

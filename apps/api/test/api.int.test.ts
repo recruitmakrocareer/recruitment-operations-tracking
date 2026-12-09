@@ -12,6 +12,10 @@ import { bangkokDay, closeDueCycles } from '../src/jobs.js';
 
 let app: FastifyInstance; let hrEmail = ''; let hrStore = ''; let otherStore = '';
 const as = (u: string) => ({ 'x-dev-user': u });
+// the DB survives between rounds: fixtures use a run-unique department so a closed vacancy of an older round is never reused by a new POST (same Budget group = same vacancy)
+const RUN = Date.now().toString(36); let seq = 0; const uniq = () => `${RUN}${++seq}`;
+/** the mandatory facts of every "open a position" call (reason + 2 dates) */
+const INFO = { vacancy_reason: 'Resignation', incumbent_effective_date: '2026-12-01', requested_start_date: '2026-12-15' };
 
 before(async () => {
   app = await createApp();
@@ -31,6 +35,9 @@ async function ensureRecruiter(name: string) {
   return row.recruiter_id as number;
 }
 after(async () => { await app.close(); await closePool(); });
+
+const audit0 = (res: { json(): any }) => res.json().rows as any[];
+const audit0Has = (rows: any[], field: string) => rows.some(a => a.field === field);
 
 describe('api', () => {
   it('401 without identity', async () => assert.equal((await app.inject('/api/me')).statusCode, 401));
@@ -81,7 +88,7 @@ describe('api', () => {
     assert.equal(res.statusCode, 400);
   });
   it('TA sets recruitment status -> change date and author recorded', async () => {
-    const created = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: 'Test Dept Cycle', level: 'Section Manager', position_title: 'Status Test ' + Date.now() } });
+    const created = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: 'Test Dept Cycle ' + uniq(), level: 'Section Manager', position_title: 'Status Test ' + Date.now(), ...INFO } });
     const r = created.json();
     const plan = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: r.row_version, changes: { fulfillment_plan: 'External Recruit' } } });
     assert.equal(plan.statusCode, 200, plan.body);
@@ -101,7 +108,7 @@ describe('api', () => {
   });
   it('default recruiter owner: ADMIN only; fills empty open vacancies, never overwrites', async () => {
     const pool = await getPool(); const ADMIN_E = 'admin.test@cpaxtra.co.th';
-    const dept = 'Test Dept Owner';
+    const dept = 'Test Dept Owner ' + uniq();
     const ownerOf = async () => ((await app.inject({ url: '/api/admin/owners', headers: as(ADMIN_E) })).json().rows as any[]).find(o => o.department === dept)?.recruiter ?? null;
     const setOwner = (recruiter: string) => app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as(ADMIN_E), payload: { acting_name: 'Test Admin', department: dept, recruiter } });
     const originalOwner = await ownerOf();
@@ -110,7 +117,7 @@ describe('api', () => {
       // own data: this department has no Default Owner, and two open vacancies -- one with 'Existing Owner', one with recruiter NULL
       if (originalOwner) assert.equal((await setOwner('')).statusCode, 200);
       for (let i = 0; i < 2; i++) {
-        const v = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: dept, level: 'Test Level', position_title: `Owner Test Position ${i}` } });
+        const v = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: dept, level: 'Test Level', position_title: `Owner Test Position ${i}`, ...INFO } });
         assert.equal(v.statusCode, 201, v.body); created.push(v.json().vacancy_id);
       }
       await pool.request().input('a', created[0]).input('b', created[1]).query(`UPDATE vm.vacancy SET recruiter = N'Existing Owner' WHERE vacancy_id = @a; UPDATE vm.vacancy SET recruiter = NULL WHERE vacancy_id = @b`);
@@ -176,7 +183,7 @@ describe('api', () => {
   // ---- Recruitment Status by Fulfillment Plan, cycles, reopen (each test creates its own vacancy: independent of leftover data) ----
   const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th', EXEC = 'exec.test@cpaxtra.co.th';
   const newVacancy = async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: 'Test Dept Cycle', level: 'Section Manager', position_title: 'Cycle Test ' + Date.now() } });
+    const res = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: 'Test Dept Cycle ' + uniq(), level: 'Section Manager', position_title: 'Cycle Test ' + Date.now(), add_to_budget: true, budget_hc: 1, ...INFO } });
     assert.equal(res.statusCode, 201, res.body); return res.json().vacancy_id as number;
   };
   const getRow = async (id: number) => (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json();
@@ -235,20 +242,23 @@ describe('api', () => {
     await patchAs(ADMIN, id, { fulfillment_plan: 'External Recruit' });
     await ensureRecruiter('Recruiter Test');
     await patchAs(TA, id, { recruiter: 'Recruiter Test' });
-    const reopen = (who: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(who), payload: { acting_name: 'Test User', ...payload } });
-    assert.equal((await reopen(hrEmail, { reason: 'resign' })).statusCode, 409, 'cycle still open');
+    const reopen = (who: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(who), payload: { acting_name: 'Test User', ...INFO, ...payload } });
+    assert.equal((await reopen(hrEmail, {})).statusCode, 409, 'cycle still open');
     assert.equal((await patchAs(TA, id, { recruitment_status: 'Recruiting' })).statusCode, 200);
     assert.ok((await cyclesOf(id))[0].recruiting_started_at, 'recruiting_started_at set');
     assert.equal((await cyclesOf(id))[0].closed_at, null);
     assert.equal((await patchAs(TA, id, { recruitment_status: 'Closed' })).statusCode, 200);
     const c1 = (await cyclesOf(id))[0]; assert.ok(c1.closed_at); assert.ok(c1.days >= 0);
 
-    assert.equal((await reopen(TA, { reason: 'resign' })).statusCode, 403);
-    assert.equal((await reopen(EXEC, { reason: 'resign' })).statusCode, 403);
-    assert.equal((await reopen(hrEmail, {})).statusCode, 422, 'reason required');
-    assert.equal((await reopen(hrEmail, { reason: 'other' })).statusCode, 422, 'other needs text');
-    assert.equal((await reopen(hrEmail, { reason: 'other', reason_text: 'sdasd' })).statusCode, 422);
-    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(hrEmail), payload: { reason: 'resign' } })).statusCode, 400, 'acting_name required');
+    assert.equal((await reopen(TA, {})).statusCode, 403);
+    assert.equal((await reopen(EXEC, {})).statusCode, 403);
+    assert.equal((await reopen(hrEmail, { vacancy_reason: '' })).statusCode, 422, 'reason required');
+    assert.equal((await reopen(hrEmail, { vacancy_reason: 'Nope' })).statusCode, 422, 'reason must be in the lookup');
+    assert.equal((await reopen(hrEmail, { vacancy_reason: 'Other' })).statusCode, 422, 'other needs text');
+    assert.equal((await reopen(hrEmail, { vacancy_reason: 'Other', vacancy_reason_note: 'sdasd' })).statusCode, 422, 'keyboard mash rejected');
+    assert.equal((await reopen(hrEmail, { incumbent_effective_date: undefined })).statusCode, 422, 'employee effective date required');
+    assert.equal((await reopen(hrEmail, { requested_start_date: '31/12/2026' })).statusCode, 422, 'start date format');
+    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(hrEmail), payload: { ...INFO } })).statusCode, 400, 'acting_name required');
 
     // expected recruiter after reopen = the department's Default Owner (null when none); restore the owner afterwards
     const dept = (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json().department as string;
@@ -258,7 +268,7 @@ describe('api', () => {
     const activeNames: string[] = (await app.inject({ url: '/api/lookups', headers: as(ADMIN) })).json().recruiters;
     const owner = await ownerOf();
     const expectedRecruiter = owner && activeNames.some(n => n.toLowerCase() === String(owner).toLowerCase()) ? activeNames.find(n => n.toLowerCase() === String(owner).toLowerCase()) : null; // only an active master name is applied
-    const ok = await reopen(hrEmail, { reason: 'other', reason_text: 'ขยายทีมเพิ่มอัตรา' });
+    const ok = await reopen(hrEmail, { vacancy_reason: 'Other', vacancy_reason_note: 'ขยายทีมเพิ่มอัตรา', incumbent_effective_date: '2026-12-05', requested_start_date: '2026-12-20' });
     assert.equal(ok.statusCode, 201, ok.body);
     const r = ok.json();
     assert.equal(r.fulfillment_plan, null); assert.equal(r.recruitment_status, null); assert.equal(r.recruiter, expectedRecruiter, 'recruiter = department Default Owner (or null)');
@@ -266,11 +276,17 @@ describe('api', () => {
     const cycles = await cyclesOf(id);
     assert.deepEqual(cycles.map(c => c.cycle_no), [2, 1]);
     assert.equal(cycles[0].reopen_reason, 'อื่นๆ: ขยายทีมเพิ่มอัตรา'); assert.equal(cycles[0].reopened_by, 'Test User');
+    assert.deepEqual([cycles[0].vacancy_reason, cycles[0].vacancy_reason_note, cycles[0].incumbent_effective_date, cycles[0].requested_start_date], ['Other', 'ขยายทีมเพิ่มอัตรา', '2026-12-05', '2026-12-20'], 'reason + dates stored on the new cycle');
+    assert.equal(cycles[1].vacancy_reason, 'Resignation', 'cycle 1 keeps its own reason');
+    assert.equal(r.vacancy_reason, 'Other'); assert.equal(r.requested_start_date, '2026-12-20');
     assert.ok(cycles[1].closed_at, 'cycle 1 history kept');
-    assert.equal((await app.inject({ url: `/api/vacancies/${id}/cycles`, headers: as(EXEC) })).json().rows[0].reopen_reason, 'เปิดหาทดแทน', 'free text hidden from EXEC');
+    const exCycle = (await app.inject({ url: `/api/vacancies/${id}/cycles`, headers: as(EXEC) })).json().rows[0];
+    assert.equal(exCycle.reopen_reason, 'เปิดหาทดแทน', 'free text hidden from EXEC'); assert.equal(exCycle.vacancy_reason_note, null, 'reason note hidden from EXEC');
+    assert.equal((await app.inject({ url: `/api/vacancies/${id}`, headers: as(EXEC) })).json().vacancy_reason_note, null);
+    assert.ok(audit0Has(audit0(await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })), 'vacancy_info'), 'reason + dates are audited');
     const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })).json().rows as any[];
     assert.ok(audit.some(a => a.action === 'REOPEN'));
-    assert.equal((await reopen(hrEmail, { reason: 'resign' })).statusCode, 409, 'new cycle is open again');
+    assert.equal((await reopen(hrEmail, {})).statusCode, 409, 'new cycle is open again');
     } finally {
       if ((await ownerOf()) !== originalOwner) await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as(ADMIN), payload: { department: dept, recruiter: originalOwner ?? '', acting_name: 'Test User' } });
     }
@@ -351,7 +367,7 @@ describe('list filters, export.xlsx', () => {
     assert.match(String(res.headers['content-type']), /spreadsheetml\.sheet/);
     assert.match(String(res.headers['content-disposition']), /filename="Vacancy_\d{8}\.xlsx"/);
     const head = (ws.getRow(1).values as any[]).slice(1);
-    assert.deepEqual(head, ['Vacancy No', 'Store Code', 'Store Name', 'Region', 'Department', 'Position', 'Position Level', 'Fulfillment Plan', 'Status', 'Recruiter', 'เปิดรอบ', 'เริ่มสรรหา', 'Aging (วัน)', 'Last Update', 'Updated By']);
+    assert.deepEqual(head, ['Vacancy No', 'Store Code', 'Store Name', 'Region', 'Department', 'Position', 'Position Level', 'Fulfillment Plan', 'Status', 'Recruiter', 'เปิดรอบ', 'เริ่มสรรหา', 'Aging (วัน)', 'Last Update', 'Updated By', 'สาเหตุที่ว่าง', 'วันที่มีผลของพนักงาน', 'วันที่ต้องการเริ่มสรรหา']);
     assert.equal((ws.getRow(1).getCell(1).fill as any).fgColor.argb, 'FF306FC7');
     assert.equal(ws.views[0].state, 'frozen'); assert.equal((ws.views[0] as any).ySplit, 1);
     const rows: any[][] = []; ws.eachRow((r, n) => { if (n > 1) rows.push((r.values as any[]).slice(1)); });
@@ -384,8 +400,8 @@ describe('recruiter master list + dashboard drill-down', () => {
   const list = async (who: string, qs = '') => (await app.inject({ url: `/api/vacancies${qs ? `?${qs}` : ''}`, headers: as(who) })).json().rows as any[];
   const master = async () => (await app.inject({ url: '/api/admin/recruiters', headers: A })).json().rows as any[];
   const enc = encodeURIComponent;
-  const newVac = async (dept = 'Test Dept Recruiter') => {
-    const res = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: dept, level: 'Test Level', position_title: 'Recruiter Test Position' } });
+  const newVac = async (dept = 'Test Dept Recruiter ' + uniq()) => {
+    const res = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: dept, level: 'Test Level', position_title: 'Recruiter Test Position', ...INFO } });
     assert.equal(res.statusCode, 201, res.body); return res.json();
   };
   const patch = (who: string, v: any, changes: Record<string, unknown>) => app.inject({ method: 'PATCH', url: `/api/vacancies/${v.vacancy_id}`, headers: as(who), payload: { acting_name: 'Test User', row_version: v.row_version, changes } });
@@ -571,36 +587,38 @@ describe('list include_filled (Manpower Budget positions that are not vacant)', 
     return { store: String(r[0].store_code).trim(), email: r[0].hrm_email as string };
   };
 
-  it('HR + include_filled=1: every budget group of the store, filled_hc = budget - all vacancies, open first', async () => {
+  it('HR + include_filled=1: one "ไม่ว่าง" row per budget group (closed vacancies merged), filled_hc = budget - OPEN vacancies, open first', async () => {
     const { store, email } = await budgetStore();
     const rows = await get(email, 'include_filled=1');
     assert.ok(rows.length > 0 && rows.every(r => r.store_code === store), 'only the HR\'s own store');
     for (let i = 1; i < rows.length; i++) assert.ok(rank(rows[i - 1]) <= rank(rows[i]), 'open, then closed, then filled');
-    const groups = await q(`SELECT b.department, b.level, b.budget_hc, COALESCE((SELECT SUM(v.headcount) FROM vm.vacancy v WHERE v.store_code = b.store_code AND v.department = b.department AND v.level = b.level), 0) AS vac
+    const groups = await q(`SELECT b.department, b.level, b.budget_hc,
+        COALESCE((SELECT SUM(v.headcount) FROM vm.vacancy v WHERE v.store_code = b.store_code AND v.department = b.department AND v.level = b.level AND v.is_open = 1), 0) AS open_hc,
+        (SELECT MAX(v.vacancy_id) FROM vm.vacancy v WHERE v.store_code = b.store_code AND v.department = b.department AND v.level = b.level AND v.is_open = 0) AS closed_id
       FROM core.manpower_budget b WHERE b.store_code = @s`, { s: store });
     assert.ok(groups.length > 0);
     const filled = rows.filter(r => r.row_type === 'filled');
     for (const g of groups) {
       const f = filled.filter(r => r.department === g.department && r.level === g.level);
-      if (g.budget_hc - g.vac > 0) {
-        assert.equal(f.length, 1, `one filled row for ${g.department}/${g.level}`);
-        assert.equal(f[0].filled_hc, g.budget_hc - g.vac); assert.equal(f[0].budget_hc, g.budget_hc);
+      const closedRows = rows.filter(r => r.row_type === 'closed' && r.department === g.department && r.level === g.level);
+      if (g.budget_hc - g.open_hc > 0) {
+        assert.equal(f.length, 1, `exactly one not-vacant row for ${g.department}/${g.level}`);
+        assert.equal(f[0].filled_hc, g.budget_hc - g.open_hc, 'X = budget_hc - open vacancy HC'); assert.equal(f[0].budget_hc, g.budget_hc);
         assert.equal(f[0].vacancy_id, null); assert.equal(f[0].recruitment_status, null);
-      } else assert.equal(f.length, 0, `no filled row when the group is fully vacant: ${g.department}/${g.level}`);
-      // every budget group is visible: either filled row(s) or its vacancies
-      const vac = rows.filter(r => r.row_type !== 'filled' && r.department === g.department && r.level === g.level);
-      assert.ok(f.length + vac.length > 0, `group ${g.department}/${g.level} is shown`);
+        assert.equal(f[0].closed_vacancy_id ?? null, g.closed_id ?? null, 'points at the latest closed vacancy of the group');
+        assert.equal(closedRows.length, 0, 'closed vacancies of the group are merged into the not-vacant row');
+      } else {
+        assert.equal(f.length, 0, `no not-vacant row when the group is fully open: ${g.department}/${g.level}`);
+        assert.equal(closedRows.length, await q(`SELECT 1 x FROM vm.vacancy WHERE store_code = @s AND department = @d AND level = @l AND is_open = 0`, { s: store, d: g.department, l: g.level }).then(r => r.length), 'nothing is hidden when no not-vacant row is shown');
+      }
+      assert.ok(f.length + rows.filter(r => r.row_type !== 'filled' && r.department === g.department && r.level === g.level).length > 0 || g.budget_hc - g.open_hc <= 0, `group ${g.department}/${g.level} is shown`);
     }
-    assert.equal(filled.reduce((a, r) => a + r.filled_hc, 0), groups.reduce((a, g) => a + Math.max(0, g.budget_hc - g.vac), 0));
-    // vacancy rows are exactly the normal list, typed open / closed
+    assert.equal(filled.reduce((a, r) => a + r.filled_hc, 0), groups.reduce((a, g) => a + Math.max(0, g.budget_hc - g.open_hc), 0));
+    // every open vacancy is still listed; vacancy rows carry their type
     const plain = await get(email);
-    assert.deepEqual(rows.filter(r => r.row_type !== 'filled').map(r => r.vacancy_id).sort((a, b) => a - b), plain.map(r => r.vacancy_id).sort((a, b) => a - b));
+    const openIds = (xs: any[]) => xs.filter(r => r.is_open).map(r => r.vacancy_id).sort((a, b) => a - b);
+    assert.deepEqual(openIds(rows.filter(r => r.row_type !== 'filled')), openIds(plain));
     for (const r of rows.filter(x => x.row_type !== 'filled')) assert.equal(r.row_type, r.is_open ? 'open' : 'closed');
-    // title = the most common title of the same department + level, or the level name
-    const f0 = filled[0]; if (f0) {
-      const t = await q(`SELECT TOP 1 position_title FROM vm.vacancy WHERE department = @d AND level = @l GROUP BY position_title ORDER BY COUNT(*) DESC, position_title`, { d: f0.department, l: f0.level });
-      assert.equal(f0.position_title, t[0]?.position_title ?? f0.level);
-    }
   });
 
   it('scope: HR cannot widen to another store; TA sees the same rows for that store', async () => {
@@ -648,8 +666,8 @@ describe('create from a "not vacant" Budget row / new position outside the Budge
   const ADMIN = 'admin.test@cpaxtra.co.th';
   const enc = encodeURIComponent;
   const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
-  const create = (payload: Record<string, unknown>, who = hrEmail) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(who), payload: { acting_name: 'Test User', store_code: hrStore, ...payload } });
-  const dept = 'Test Dept Budget Form', level = 'Test Level Budget';
+  const create = (payload: Record<string, unknown>, who = hrEmail) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(who), payload: { acting_name: 'Test User', store_code: hrStore, ...INFO, ...payload } });
+  const dept = 'Test Dept Budget Form ' + uniq(), level = 'Test Level Budget';
 
   it('POST for a store x department x level that is in the Budget: filled_hc drops, the new row is open; same group outside the Budget is accepted as no_budget', async () => {
     const made: number[] = [];
@@ -700,9 +718,9 @@ describe('create from a "not vacant" Budget row / new position outside the Budge
 describe('position structure is locked to the Manpower Budget', () => {
   const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th', EXEC = 'exec.test@cpaxtra.co.th';
   const MSG = 'ตำแหน่งนี้ไม่อยู่ใน Budget หรือว่างครบตาม Budget แล้ว กรุณาติดต่อ Admin';
-  const dept = 'Test Dept Lock';
+  const dept = 'Test Dept Lock ' + uniq();
   const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
-  const post = (who: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(who), payload: { acting_name: 'Test User', store_code: hrStore, ...payload } });
+  const post = (who: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(who), payload: { acting_name: 'Test User', store_code: hrStore, ...INFO, ...payload } });
   const made: number[] = [];
   const mk = async (who: string, payload: Record<string, unknown>) => { const r = await post(who, payload); if (r.statusCode === 201 && r.json().vacancy_id) made.push(r.json().vacancy_id); return r; };
 
@@ -793,12 +811,12 @@ describe('position structure is locked to the Manpower Budget', () => {
 
 describe('Plan / Status v2: 4 plans, Done with effective date, Hold note, no Queue', () => {
   const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th';
-  const DEPT = 'Test Dept Plan2'; const NOTE = 'บันทึกทดสอบระบบ';
+  const DEPT = 'Test Dept Plan2 ' + uniq(); const NOTE = 'บันทึกทดสอบระบบ';
   const made: number[] = [];
   const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
   /** Bangkok date `n` days from today (the clock the app uses) */
   const day = (n: number) => bangkokDay(new Date(Date.now() + n * 86400_000));
-  const post = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(ADMIN), payload: { acting_name: 'Test User', store_code: hrStore, department: DEPT, level: 'Test Level', position_title: 'Plan2 Test ' + Date.now(), ...payload } });
+  const post = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(ADMIN), payload: { acting_name: 'Test User', store_code: hrStore, department: DEPT, level: 'Test Level ' + uniq(), position_title: 'Plan2 Test ' + Date.now(), ...INFO, ...payload } });
   const newVac = async (plan?: string, extra: Record<string, unknown> = {}) => { const r = await post({ ...(plan ? { fulfillment_plan: plan } : {}), ...extra }); assert.equal(r.statusCode, 201, r.body); made.push(r.json().vacancy_id); return r.json().vacancy_id as number; };
   const row = async (id: number) => (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json();
   const patch = async (who: string, id: number, changes: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
@@ -903,7 +921,7 @@ describe('Plan / Status v2: 4 plans, Done with effective date, Hold note, no Que
     assert.ok(audit.some(x => x.field === 'effective_date' && x.old_value === day(5) && x.new_value === null), 'clearing is audited');
     assert.ok(!(await closeDueCycles(day(30))).some(c => c.vacancy_id === later), 'nothing to close any more');
     // reopen after a closed Done starts a new cycle
-    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${now}/reopen`, headers: as(hrEmail), payload: { acting_name: 'Test User', reason: 'resign' } })).statusCode, 201);
+    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${now}/reopen`, headers: as(ADMIN), payload: { acting_name: 'Test User', ...INFO } })).statusCode, 201);
     assert.equal((await row(now)).effective_date, null);
   });
 
@@ -931,5 +949,124 @@ describe('Plan / Status v2: 4 plans, Done with effective date, Hold note, no Que
     assert.equal(await n(`v.recruitment_status IN (N'Promote Done', N'Transfer Done') AND NOT EXISTS (SELECT 1 FROM vm.vacancy_cycle c WHERE c.vacancy_id = v.vacancy_id AND c.cycle_no = (SELECT MAX(cycle_no) FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id) AND c.effective_date IS NOT NULL)`), 0, 'every Done has an effective date');
     assert.equal((await q(`SELECT COUNT(*) n FROM rpt.v_vacancy_dq d JOIN vm.vacancy v ON v.vacancy_id = d.vacancy_id WHERE v.is_open = 0 AND v.fulfillment_plan IS NULL AND d.dq_plan = 1`))[0].n, 0, 'a closed row without plan is not a DQ problem');
     assert.equal((await q(`SELECT COUNT(*) n FROM ref.lookup WHERE domain = 'fulfillment_plan' AND is_active = 1`))[0].n, 4);
+  });
+});
+
+describe('Vacancy info on opening (reason + dates), one not-vacant row per Budget group, no DQ warning on closed rows', () => {
+  const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th', EXEC = 'exec.test@cpaxtra.co.th';
+  const DEPT = 'Test Dept Info ' + uniq(); const NOTE = 'บันทึกทดสอบระบบ';
+  const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
+  const post = (who: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(who), payload: { acting_name: 'Test User', store_code: hrStore, department: DEPT, position_title: 'Info Test Position', ...payload } });
+  const row = async (id: number) => (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json();
+  const patch = async (who: string, id: number, changes: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    app.inject({ method: 'PATCH', url: `/api/vacancies/${id}`, headers: as(who), payload: { acting_name: 'Test User', row_version: (await row(id)).row_version, changes, ...extra } });
+  const list = async (who: string, level: string) => (await app.inject({ url: `/api/vacancies?include_filled=1&department=${encodeURIComponent(DEPT)}&store=${hrStore}&level=${encodeURIComponent(level)}`, headers: as(who) })).json().rows as any[];
+  const cycles = async (id: number) => (await app.inject({ url: `/api/vacancies/${id}/cycles`, headers: as(ADMIN) })).json().rows as any[];
+  const budget = (level: string, hc: number) => q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase, updated_by) VALUES (@s, @d, @l, @hc, 'Test', N'test')`, { s: hrStore, d: DEPT, l: level, hc });
+  after(async () => {
+    const ids = (await q(`SELECT vacancy_id FROM vm.vacancy WHERE department = @d`, { d: DEPT })).map(r => r.vacancy_id).join(',');
+    if (ids) await q(`DELETE FROM vm.vacancy_comment WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy_cycle WHERE vacancy_id IN (${ids}); DELETE FROM vm.audit_log WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy WHERE vacancy_id IN (${ids});`);
+    await q(`DELETE FROM core.manpower_budget WHERE department = @d`, { d: DEPT });
+  });
+
+  it('lookup vacancy_reason has the 4 reasons', async () => {
+    const lk = (await app.inject({ url: '/api/lookups', headers: as(ADMIN) })).json();
+    assert.deepEqual(lk.domains.vacancy_reason.map((o: any) => o.code), ['Resignation', 'Transfer Out', 'Promotion', 'Other']);
+  });
+
+  it('report without reason / dates -> 422; "Other" without (valid) text -> 422; complete data -> 201 and stored on that cycle', async () => {
+    const level = 'Info Level A'; const base = { level };
+    const bad = async (payload: Record<string, unknown>, why: string) => { const r = await post(ADMIN, { ...base, ...payload }); assert.equal(r.statusCode, 422, `${why}: ${r.body}`); };
+    await bad({}, 'nothing'); await bad({ ...INFO, vacancy_reason: undefined }, 'no reason'); await bad({ ...INFO, vacancy_reason: 'Retired' }, 'reason not in lookup');
+    await bad({ ...INFO, vacancy_reason: 'Other' }, 'Other without text'); await bad({ ...INFO, vacancy_reason: 'Other', vacancy_reason_note: 'sdasd' }, 'Other with keyboard mash');
+    await bad({ ...INFO, incumbent_effective_date: undefined }, 'no employee date'); await bad({ ...INFO, requested_start_date: undefined }, 'no start date');
+    await bad({ ...INFO, requested_start_date: '2026-02-30' }, 'impossible date'); await bad({ ...INFO, incumbent_effective_date: '01/12/2026' }, 'wrong format');
+    assert.equal((await q(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND level = @l`, { d: DEPT, l: level }))[0].n, 0, 'nothing was created');
+    const ok = await post(ADMIN, { ...base, vacancy_reason: 'Other', vacancy_reason_note: 'ขยายทีมเพิ่มอัตรา', incumbent_effective_date: '2026-12-05', requested_start_date: '2026-12-20' });
+    assert.equal(ok.statusCode, 201, ok.body); const id = ok.json().vacancy_id as number;
+    assert.equal(ok.json().reopened, false);
+    const c = await cycles(id); assert.equal(c.length, 1);
+    assert.deepEqual([c[0].vacancy_reason, c[0].vacancy_reason_note, c[0].incumbent_effective_date, c[0].requested_start_date], ['Other', 'ขยายทีมเพิ่มอัตรา', '2026-12-05', '2026-12-20']);
+    const r = await row(id); assert.equal(r.vacancy_reason, 'Other'); assert.equal(r.requested_start_date, '2026-12-20'); assert.equal(r.incumbent_effective_date, '2026-12-05');
+    const hit = (await list(ADMIN, level)).find(x => x.vacancy_id === id); assert.equal(hit.vacancy_reason, 'Other', 'list rows carry the info');
+    assert.equal((await app.inject({ url: `/api/vacancies/${id}`, headers: as(EXEC) })).json().vacancy_reason_note, null, 'free text hidden from EXEC');
+    const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(ADMIN) })).json().rows as any[];
+    assert.ok(audit.some(a => a.field === 'vacancy_info' && String(a.new_value).includes('ขยายทีมเพิ่มอัตรา')), 'audited');
+    assert.ok(!(await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(EXEC) })).body.includes('ขยายทีมเพิ่มอัตรา'), 'audit text hidden from EXEC');
+    // HR (not just ADMIN) must send it too
+    await budget('Info Level HR', 1);
+    assert.equal((await post(hrEmail, { level: 'Info Level HR' })).statusCode, 422);
+    const hr = await post(hrEmail, { level: 'Info Level HR', ...INFO }); assert.equal(hr.statusCode, 201, hr.body);
+    // an ADMIN Budget-only add needs no reason
+    const bo = await post(ADMIN, { level: 'Info Level BudgetOnly', add_to_budget: true, budget_hc: 1, create_vacancy: false }); assert.equal(bo.statusCode, 201, bo.body);
+  });
+
+  it('export has the 3 new columns (Gregorian dates, no free text)', async () => {
+    const r = await app.inject({ url: '/api/vacancies/export.xlsx', headers: as(ADMIN) }); assert.equal(r.statusCode, 200);
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(r.rawPayload as any); const ws = wb.worksheets[0];
+    const head = (ws.getRow(1).values as any[]).slice(1).map(String); assert.deepEqual(head.slice(-3), ['สาเหตุที่ว่าง', 'วันที่มีผลของพนักงาน', 'วันที่ต้องการเริ่มสรรหา']);
+    const rows: any[][] = []; ws.eachRow((x, i) => { if (i > 1) rows.push((x.values as any[]).slice(1)); });
+    const iEff = head.indexOf('วันที่มีผลของพนักงาน');
+    const mine = rows.find(x => x[5] === 'Info Test Position' && x[iEff] instanceof Date && (x[iEff] as Date).toISOString().slice(0, 10) === '2026-12-05'); assert.ok(mine, 'row with info exported');
+    assert.equal(mine![head.indexOf('วันที่ต้องการเริ่มสรรหา')].toISOString().slice(0, 10), '2026-12-20');
+    assert.ok(!JSON.stringify(rows).includes('ขยายทีมเพิ่มอัตรา'), 'free text not exported');
+  });
+
+  it('a Budget group with a closed vacancy shows ONE not-vacant row (X/Y); reporting reuses the closed vacancy as a new cycle', async () => {
+    const level = 'Info Level B'; await budget(level, 2);
+    const v1 = await post(hrEmail, { level, fulfillment_plan: 'External Recruit', ...INFO }); assert.equal(v1.statusCode, 201, v1.body); const id1 = v1.json().vacancy_id as number;
+    assert.equal((await patch(TA, id1, { recruitment_status: 'Closed' })).statusCode, 200);
+    assert.equal((await row(id1)).is_open, false);
+    // closed vacancy + 2 budget, 0 open -> exactly one row for the group, X = 2 (budget - open HC), Y = 2
+    let rows = await list(hrEmail, level); assert.equal(rows.length, 1, JSON.stringify(rows.map(r => r.row_type)));
+    assert.equal(rows[0].row_type, 'filled'); assert.equal(rows[0].filled_hc, 2); assert.equal(rows[0].budget_hc, 2); assert.equal(rows[0].closed_vacancy_id, id1);
+    assert.equal((await app.inject({ url: `/api/vacancies/${id1}`, headers: as(hrEmail) })).statusCode, 200, 'history of the closed vacancy is still readable');
+    // report from that group: no new vacancy, cycle 2 of the same vacancy
+    assert.equal((await post(hrEmail, { level })).statusCode, 422, 'info still required');
+    const again = await post(hrEmail, { level, fulfillment_plan: 'Internal Transfer', vacancy_reason: 'Transfer Out', incumbent_effective_date: '2027-01-10', requested_start_date: '2027-01-02' });
+    assert.equal(again.statusCode, 201, again.body); assert.equal(again.json().vacancy_id, id1, 'same vacancy'); assert.equal(again.json().reopened, true);
+    assert.equal(again.json().cycle_no, 2); assert.equal(again.json().is_open, true); assert.equal(again.json().fulfillment_plan, 'Internal Transfer'); assert.equal(again.json().recruitment_status, 'In Progress');
+    assert.equal((await q(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND level = @l`, { d: DEPT, l: level }))[0].n, 1, 'no second vacancy');
+    const cy = await cycles(id1); assert.deepEqual(cy.map(c => c.cycle_no), [2, 1]); assert.equal(cy[0].vacancy_reason, 'Transfer Out'); assert.equal(cy[1].vacancy_reason, 'Resignation', 'history kept');
+    rows = await list(hrEmail, level);
+    assert.deepEqual(rows.map(r => r.row_type), ['open', 'filled']); assert.equal(rows[1].filled_hc, 1, 'X = budget 2 - open 1'); assert.equal(rows[1].closed_vacancy_id ?? null, null);
+    // second report: nothing closed any more -> a new vacancy, group is now full -> no not-vacant row; third is over budget
+    const v2 = await post(hrEmail, { level, ...INFO }); assert.equal(v2.statusCode, 201, v2.body); assert.notEqual(v2.json().vacancy_id, id1); assert.equal(v2.json().reopened, false);
+    assert.deepEqual((await list(hrEmail, level)).map(r => r.row_type), ['open', 'open']);
+    const over = await post(hrEmail, { level, ...INFO }); assert.equal(over.statusCode, 422); assert.equal(over.json().error, 'out_of_budget');
+  });
+
+  it('"เปิดหาทดแทน" (reopen) obeys the Budget cap for HR and a closed vacancy outside the Budget stays a closed row', async () => {
+    const level = 'Info Level C'; await budget(level, 1);
+    const a = await post(hrEmail, { level, fulfillment_plan: 'External Recruit', ...INFO }); const idA = a.json().vacancy_id as number;
+    assert.equal((await patch(TA, idA, { recruitment_status: 'Closed' })).statusCode, 200);
+    // ADMIN reports the same group: the closed vacancy is reused too
+    const b = await post(ADMIN, { level, ...INFO }); assert.equal(b.statusCode, 201, b.body);
+    assert.equal(b.json().reopened, true, 'ADMIN report also reuses the closed vacancy');
+    assert.equal((await q(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND level = @l`, { d: DEPT, l: level }))[0].n, 1);
+    // closed vacancy of a group without Budget: stays visible as its own closed row (no merged row exists)
+    const lv = 'Info Level NoBudget'; const nb = await post(ADMIN, { level: lv, fulfillment_plan: 'External Recruit', ...INFO }); const idN = nb.json().vacancy_id as number;
+    assert.equal((await patch(TA, idN, { recruitment_status: 'Closed' })).statusCode, 200);
+    assert.deepEqual((await list(ADMIN, lv)).map(r => r.row_type), ['closed']);
+    // reopen endpoint: HR cannot exceed the Budget (no group = out of budget), ADMIN can
+    const noInfo = await app.inject({ method: 'POST', url: `/api/vacancies/${idN}/reopen`, headers: as(hrEmail), payload: { acting_name: 'Test User' } }); assert.equal(noInfo.statusCode, 422);
+    const hr = await app.inject({ method: 'POST', url: `/api/vacancies/${idN}/reopen`, headers: as(hrEmail), payload: { acting_name: 'Test User', ...INFO } }); assert.equal(hr.statusCode, 422); assert.equal(hr.json().error, 'out_of_budget');
+    const ad = await app.inject({ method: 'POST', url: `/api/vacancies/${idN}/reopen`, headers: as(ADMIN), payload: { acting_name: 'Test User', ...INFO } }); assert.equal(ad.statusCode, 201, ad.body);
+  });
+
+  it('DQ: no warning on a closed row, none on an Internal row that has a status; open Internal without status still warns', async () => {
+    const level = 'Info Level D'; const today = bangkokDay(new Date());
+    const c = await post(ADMIN, { level, fulfillment_plan: 'Internal Transfer', ...INFO }); const id = c.json().vacancy_id as number;
+    const open = await row(id); assert.equal(open.recruitment_status, 'In Progress'); assert.deepEqual(open.dq, [], 'Internal + In Progress: no warning');
+    const done = await patch(hrEmail, id, { recruitment_status: 'Transfer Done' }, { note: NOTE, effective_date: today }); assert.equal(done.statusCode, 200, done.body);
+    const closed = await row(id); assert.equal(closed.is_open, false); assert.deepEqual(closed.dq, [], 'closed Internal row: no warning');
+    assert.equal((await q(`SELECT d.dq_headcount + d.dq_plan + d.dq_int_status + d.dq_status_mismatch AS n FROM rpt.v_vacancy_dq d WHERE d.vacancy_id = @id`, { id }))[0].n, 0, 'SQL view agrees');
+    // legacy row: Internal plan, no status, still open -> warning; once closed -> none
+    const l = await post(ADMIN, { level: 'Info Level D2', ...INFO }); const idL = l.json().vacancy_id as number;
+    await q(`UPDATE vm.vacancy SET fulfillment_plan = N'Internal Promote', recruitment_status = NULL WHERE vacancy_id = @id`, { id: idL });
+    assert.deepEqual((await row(idL)).dq.map((x: any) => x.code), ['INT_STATUS']);
+    await q(`UPDATE vm.vacancy SET closed_on = CONVERT(date, SYSDATETIME()) WHERE vacancy_id = @id`, { id: idL });
+    assert.deepEqual((await row(idL)).dq, []);
+    assert.equal((await q(`SELECT d.dq_int_status AS n FROM rpt.v_vacancy_dq d WHERE d.vacancy_id = @id`, { id: idL }))[0].n, 0);
   });
 });

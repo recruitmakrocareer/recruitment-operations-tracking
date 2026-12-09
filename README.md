@@ -56,6 +56,11 @@ DQ codes and the Plan → Status rules live in `apps/api/src/rules.ts` and `rpt.
 
 Changing the plan resets the status to the default above (one transaction, audit note). A position is *open* until its cycle is closed (`vm.vacancy.is_open`, hidden computed column from `closed_on`). Promote/Transfer Done keeps counting as vacant until the **effective date** (Bangkok time), then the cycle closes and the row is shown as "ไม่ว่าง"; a date of today or earlier closes immediately, and HR may switch back to In Progress before the date.
 
+### Opening a position (reason + dates) and the "ไม่ว่าง" row
+- Every way of opening a position — "แจ้งตำแหน่งว่าง", "เปิดหาทดแทน", ADMIN "+ เพิ่มตำแหน่ง" (not a Budget-only add) — requires: **สาเหตุที่ว่าง** (`vacancy_reason`: Resignation / Transfer Out / Promotion / Other; Other needs text), **วันที่มีผลของพนักงาน**, **วันที่ต้องการให้เริ่มสรรหา**. Stored per cycle in `vm.vacancy_cycle` (V016), audited (`vacancy_info`), shown in the Drawer, the list line and 3 extra Excel columns. Older cycles stay blank.
+- One "ไม่ว่าง · มีคน X/Y" row per Budget group (X = budget_hc − open vacancy HC, Y = budget_hc); closed vacancies of the group are merged into it. Reporting a position from a group that has a closed vacancy opens a **new cycle of that vacancy** (history kept) instead of creating another one.
+- DQ warnings never appear on closed rows; Internal plans need a status (In Progress / Done) — `internal_status` is no longer used (`rules.ts` = `rpt.v_vacancy_dq`, checked by `npm run db:parity`).
+
 ### Scheduled job (no external cron)
 `apps/api/src/server.ts` runs `closeDueCycles()` (`apps/api/src/jobs.ts`) at start and every hour: it closes cycles whose effective date has come. It is idempotent and writes audit rows as user `system`.
 **On Azure App Service enable *Always On*** (Configuration → General settings), otherwise the process can be unloaded when idle and the hourly timer will not run (the job also runs on the next start).

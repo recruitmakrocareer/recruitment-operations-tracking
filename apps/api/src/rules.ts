@@ -1,4 +1,4 @@
-// Pure business rules (no imports). Mirrors rpt.v_vacancy_dq in db/migrations/V015__plan_status_v2.sql.
+// Pure business rules (no imports). Mirrors rpt.v_vacancy_dq in db/migrations/V016__vacancy_info_and_dq.sql.
 // Codes = text before " – " in the original Excel labels (see db/seed/lookup.csv).
 
 export interface VacancyRules {
@@ -52,14 +52,12 @@ const isInternalPlan = (p: string | null | undefined) => p === 'Internal Promote
 
 export function dqIssues(v: VacancyRules): DqIssue[] {
   const out: DqIssue[] = [];
+  if (v.is_open === false) return out; // closed ("ไม่ว่าง") rows never carry warnings
   const add = (code: string, message_th: string) => out.push({ code, message_th });
   if (!(v.headcount > 0)) add('HEADCOUNT', 'Headcount ต้องมากกว่า 0');
-  if (blank(v.fulfillment_plan) && v.is_open !== false) add('NO_PLAN', 'ยังไม่ระบุ Fulfillment Plan');
-  if (isInternalPlan(v.fulfillment_plan)) {
-    if (blank(v.internal_status)) add('INT_STATUS', 'Internal plan ต้องระบุสถานะ Promote/Transfer');
-    else if (v.internal_status === 'No Candidate' || v.internal_status === 'Not Applicable')
-      add('INT_NO_CAND', 'Internal plan แต่สถานะ = No Candidate / Not Applicable');
-  }
+  if (blank(v.fulfillment_plan)) add('NO_PLAN', 'ยังไม่ระบุ Fulfillment Plan');
+  // Internal plan must carry a status (In Progress / Promote Done / Transfer Done); the old internal_status field is no longer used
+  if (isInternalPlan(v.fulfillment_plan) && blank(v.recruitment_status)) add('INT_STATUS', 'Internal plan ต้องระบุสถานะ Promote/Transfer');
   if (!blank(v.recruitment_status) && !allowedStatuses(v.fulfillment_plan).includes(v.recruitment_status as string))
     add('STATUS_MISMATCH', 'สถานะไม่ตรงกับ Plan');
   return out;

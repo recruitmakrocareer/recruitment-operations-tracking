@@ -4,7 +4,7 @@ import { api, ApiError, type Me, type Row } from './api';
 import { clearLegacyActing, getActing, saveActing } from './acting';
 import { ACTION_TH, FIELD_TH, fmtDate, fmtDmy, fmtDt } from './format';
 import { textProblem } from './validate';
-import { allowedStatuses, defaultStatus, isInternalDone, REOPEN_REASONS, statusGroup } from './plans';
+import { allowedStatuses, defaultStatus, isInternalDone, OTHER_REASON, SHORT_REASON, statusGroup } from './plans';
 
 const FIELD_LABEL: Record<string, string> = {
   recruitment_status: 'สถานะสรรหา (Recruitment Status)', fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer',
@@ -339,6 +339,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     const qs = p.toString(); history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
   }, [f, sort]);
   const [sel, setSel] = useState<Row | null>(null);
+  const [viewing, setViewing] = useState<Row | null>(null); // history of a closed vacancy, opened from its group's "ไม่ว่าง" row (read-only)
   const [adding, setAdding] = useState<false | Row>(false); // {} = blank form, otherwise prefilled ("แจ้งตำแหน่งว่าง")
   // HR roles see every budget position by default; others opt in (URL: filled=1 / filled=0)
   const showFilled = f.filled ? f.filled === '1' : me.role === 'HR_STORE' || me.role === 'AREA_HR';
@@ -356,7 +357,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   useEffect(() => {
     if (!showFilled || filterKeys.length === 0) { setBaseTotal(null); return; }
     const p = new URLSearchParams({ include_filled: '1' }); if (f.store) p.set('store', f.store);
-    let live = true; api.list(p.toString()).then(r => { if (live) setBaseTotal(r.rows.length); }).catch(() => {});
+    let live = true; api.list(p.toString()).then(r => { if (live) setBaseTotal(positionTotal(r.rows)); }).catch(() => {});
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterSig]);
@@ -418,6 +419,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     try { const r = await api.confirmStore(confirmStore, name); setOk(`ยืนยันข้อมูลสาขา ${r.store_code} แล้ว (${r.confirmed} ตำแหน่ง) เมื่อ ${fmtDate(r.confirmed_on)}`); api.lookups().then(setLk); load(); }
     catch (e) { setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e)); } finally { setSaving(null); }
   };
+  const posTotal = useMemo(() => positionTotal(rows), [rows]);
   const hasFilter = Object.entries(f).some(([k, v]) => v && k !== 'filled');
   const rankOf = (r: Row) => (r.row_type === 'closed' ? 1 : r.row_type === 'filled' ? 2 : 0); // open first, then closed, then not vacant
   const sortedRows = useMemo(() => {
@@ -457,9 +459,9 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         <select value={f.recruiter} onChange={e => setF({ ...f, recruiter: e.target.value })} title="Recruiter"><option value="">ทุก Recruiter</option><option value={NONE}>ยังไม่มี Recruiter</option>{withCur(lk?.facets.recruiters ?? [], f.recruiter === NONE ? '' : f.recruiter).map(c => <option key={c}>{c}</option>)}</select>
         <select value={f.level} onChange={e => setF({ ...f, level: e.target.value })} title="Position Level"><option value="">ทุก Level</option>{withCur(lk?.facets.levels ?? [], f.level).map(c => <option key={c}>{c}</option>)}</select>
         <select value={f.region} onChange={e => setF({ ...f, region: e.target.value })} title="Region"><option value="">ทุก Region</option>{withCur(lk?.facets.regions ?? [], f.region).map(c => <option key={c}>{c}</option>)}</select>
-        {hasFilter && <button className={`sec${baseTotal !== null && rows.length < baseTotal ? ' alert' : ''}`} onClick={() => setF({ ...EMPTY_FILTERS })}>ล้างตัวกรอง</button>}
+        {hasFilter && <button className={`sec${baseTotal !== null && posTotal < baseTotal ? ' alert' : ''}`} onClick={() => setF({ ...EMPTY_FILTERS })}>ล้างตัวกรอง</button>}
         <button className="sec" onClick={doExport} disabled={exporting}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11" /></svg>{exporting ? 'กำลังส่งออก…' : 'Export Excel'}</button>
-        <span className="count">{showFilled && baseTotal !== null && rows.length < baseTotal ? <b className="hidden-rows">{`แสดง ${rows.length} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : showFilled ? `ว่าง ${rows.filter(r => r.row_type === 'open').length} · ทั้งหมด ${rows.length} ตำแหน่ง` : `${rows.length} แถว`}</span>
+        <span className="count">{showFilled && baseTotal !== null && posTotal < baseTotal ? <b className="hidden-rows">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : showFilled ? `ว่าง ${rows.filter(r => r.row_type === 'open').length} · ทั้งหมด ${posTotal} ตำแหน่ง` : `${rows.length} แถว`}</span>
       </div>
       <div className="actions">
         {Object.entries(CHIPS).filter(([k]) => f[k as keyof typeof f]).map(([k, fmt]) => <span className="chip" key={k}>{fmt(f[k as keyof typeof f])}<button aria-label="ลบตัวกรองนี้" onClick={() => setF({ ...f, [k]: '' })}>×</button></span>)}
@@ -474,26 +476,60 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         <tbody>{sortedRows.map(r => {
           const filled = r.row_type === 'filled', closed = r.row_type === 'closed' || r.is_open === false;
           return (
-          <tr key={r.row_key ?? r.vacancy_id} className={`row ${filled ? 'filled' : closed ? 'closedrow' : ''} ${flash.has(r.vacancy_id) ? 'flash' : ''}`} onClick={() => { if (!filled) setSel(r); }}>
+          <tr key={r.row_key ?? r.vacancy_id} className={`row ${filled ? `filled${r.closed_vacancy_id ? ' hasclosed' : ''}` : closed ? 'closedrow' : ''} ${flash.has(r.vacancy_id) ? 'flash' : ''}`} onClick={() => { if (!filled) setSel(r); else if (r.closed_vacancy_id) api.vacancy(r.closed_vacancy_id).then(setViewing).catch(() => setToast('เปิดประวัติตำแหน่งไม่ได้')); }}>
             <td>{r.store_name}<br /><small>{r.store_code}</small></td>
             <td>{r.department}</td>
-            <td>{r.position_title}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</td>
+            <td>{r.position_title}{r.row_type === 'open' && r.vacancy_reason && <div className="opened-info">{SHORT_REASON[r.vacancy_reason] ?? r.vacancy_reason}{r.requested_start_date ? ` · เริ่มสรรหา ${fmtDmy(r.requested_start_date)}` : ''}</div>}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</td>
             <td>{r.level}</td>
             {filled
               ? <><td>-</td><td><span className="pill grey">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</span></td>
-                  <td onClick={stop}>{me.can_report_vacancy && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title })}>แจ้งตำแหน่งว่าง</button>}</td></>
+                  <td onClick={stop}>{me.can_report_vacancy && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title, ...(r.closed_vacancy_id ? { closed_vacancy_id: r.closed_vacancy_id } : {}) })}>แจ้งตำแหน่งว่าง</button>}</td></>
               : <><td onClick={stop}>{closed ? (r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-') : quickSelect(r, 'fulfillment_plan')}</td>
                   <td onClick={stop}>{closed ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <span className="pill grey">ไม่ว่าง</span></> : <span className="pill grey">ไม่ว่าง</span>) : quickSelect(r, 'recruitment_status')}</td>
                   <td onClick={stop}>{quickRecruiter(r)}</td></>}
           </tr>); })}
         </tbody></table></div>
       {sel && lk && <Drawer me={me} lk={lk} row={sel} onClose={() => { setSel(null); load(); }} />}
+      {viewing && lk && <Drawer me={me} lk={lk} row={viewing} readonly onClose={() => setViewing(null)} />}
       {adding && lk && <Drawer me={me} lk={lk} row={null} prefill={adding} onClose={() => { setAdding(false); load(); }} />}
     </>
   );
 }
 
-function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnType<typeof api.lookups>>; row: Row | null; onClose: () => void; prefill?: Row }) {
+type Lk = Awaited<ReturnType<typeof api.lookups>>;
+const INFO_KEYS = ['vacancy_reason', 'vacancy_reason_note', 'incumbent_effective_date', 'requested_start_date'] as const;
+/** the three facts required every time a position is opened: reason (+ text when "อื่นๆ"), employee effective date, requested recruiting start */
+function openInfoProblems(v: Row): string[] {
+  const out: string[] = [];
+  if (!v.vacancy_reason) out.push('กรุณาเลือกสาเหตุที่ว่าง');
+  else if (v.vacancy_reason === OTHER_REASON) { const m = textProblem(String(v.vacancy_reason_note ?? '').trim(), 'สาเหตุที่ว่าง (อื่นๆ)'); if (m) out.push(m); }
+  if (!v.incumbent_effective_date) out.push('กรุณาระบุวันที่มีผลของพนักงาน');
+  if (!v.requested_start_date) out.push('กรุณาระบุวันที่ต้องการให้เริ่มสรรหา');
+  return out;
+}
+const reasonLabel = (lk: Lk, code?: string | null) => (code ? lk.domains.vacancy_reason?.find(o => o.code === code)?.label ?? code : '-');
+/** one-line summary of a cycle's opening info, e.g. "พนักงานลาออก · มีผล 01/12/2569 · เริ่มสรรหา 15/12/2569" */
+const infoLine = (lk: Lk, c: Row) => (c.vacancy_reason
+  ? `${c.vacancy_reason === OTHER_REASON && c.vacancy_reason_note ? `อื่นๆ: ${c.vacancy_reason_note}` : reasonLabel(lk, c.vacancy_reason)} · มีผล ${c.incumbent_effective_date ? fmtDmy(c.incumbent_effective_date) : '-'} · เริ่มสรรหา ${c.requested_start_date ? fmtDmy(c.requested_start_date) : '-'}`
+  : '');
+function OpenInfoForm({ lk, value, onChange }: { lk: Lk; value: Row; onChange: (v: Row) => void }) {
+  const set = (k: string, v: string) => onChange({ ...value, [k]: v || null, ...(k === 'vacancy_reason' && v !== OTHER_REASON ? { vacancy_reason_note: null } : {}) });
+  return <div className="infobox">
+    <label>สาเหตุที่ว่าง (จำเป็น)</label>
+    <select value={value.vacancy_reason ?? ''} onChange={e => set('vacancy_reason', e.target.value)}><option value="" />{(lk.domains.vacancy_reason ?? []).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>
+    {value.vacancy_reason === OTHER_REASON && <input style={{ marginTop: 6, width: '100%' }} placeholder="ระบุสาเหตุ" maxLength={200} value={value.vacancy_reason_note ?? ''} onChange={e => set('vacancy_reason_note', e.target.value)} />}
+    <label>วันที่มีผลของพนักงาน (จำเป็น)</label><input type="date" value={value.incumbent_effective_date ?? ''} onChange={e => set('incumbent_effective_date', e.target.value)} />
+    <label>วันที่ต้องการให้เริ่มสรรหา (จำเป็น)</label><input type="date" value={value.requested_start_date ?? ''} onChange={e => set('requested_start_date', e.target.value)} />
+  </div>;
+}
+/** counter "M ตำแหน่ง": one per Budget group (open vacancies and the not-vacant row of a group count once) + every vacancy without a Budget */
+function positionTotal(rows: Row[]): number {
+  const groups = new Set<string>(); let n = 0;
+  for (const r of rows) { if (r.has_budget === false) n++; else groups.add(`${String(r.store_code).trim()}|${r.department}|${r.level}`); }
+  return n + groups.size;
+}
+
+function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Awaited<ReturnType<typeof api.lookups>>; row: Row | null; onClose: () => void; prefill?: Row; readonly?: boolean }) {
   const isNew = row === null;
   const [cur, setCur] = useState<Row>(row ?? { headcount: 1 });
   const [draft, setDraft] = useState<Row>(prefill ?? {});
@@ -503,7 +539,7 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
   const [addBudget, setAddBudget] = useState(true); const [makeVacancy, setMakeVacancy] = useState(true); const [budgetHc, setBudgetHc] = useState('1');
   const [audit, setAudit] = useState<Row[]>([]);
   const [cycles, setCycles] = useState<Row[]>([]);
-  const [reopening, setReopening] = useState<{ reason: string; text: string } | null>(null);
+  const [reopening, setReopening] = useState<Row | null>(null);
   const [notes, setNotes] = useState<Row[]>([]);
   const [note, setNote] = useState('');
   const loadNotes = useCallback(() => { if (row && me.can_comment) api.comments(row.vacancy_id).then(r => setNotes(r.rows)).catch(() => setNotes([])); }, [row, me.can_comment]);
@@ -516,7 +552,7 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
   const planPicked = 'fulfillment_plan' in draft && (draft.fulfillment_plan ?? null) !== (cur.fulfillment_plan ?? null);
   const effStatus: string = planPicked ? (defaultStatus(plan) ?? '') : 'recruitment_status' in draft ? (draft.recruitment_status ?? '') : (planStatuses.includes(cur.recruitment_status) ? cur.recruitment_status : '');
   const val = (k: string) => (k === 'recruitment_status' ? effStatus : ((k in draft ? draft[k] : cur[k]) ?? ''));
-  const editable = (k: string) => (k === 'recruitment_status' ? !isNew : me.editable.includes(k) && (!isNew || k in FIELD_LABEL));
+  const editable = (k: string) => !readonly && (k === 'recruitment_status' ? !isNew : me.editable.includes(k) && (!isNew || k in FIELD_LABEL));
   // conditional fields: Promote/Transfer status only for Internal plans; start date only when Onboarding
   // one status field only, by plan: External = Recruitment Status (TA), Internal = In Progress / Done, Hold = automatic, none = hidden
   const group = statusGroup(plan);
@@ -538,10 +574,11 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
     setBusy(true); setErr([]);
     try {
       if (isNew) {
+        if (!me.can_add_position || locked || makeVacancy) { const pb = openInfoProblems(draft); if (pb.length) { setErr(pb); setBusy(false); return; } }
         const adminExtra: Row = me.can_add_position && !locked ? { add_to_budget: addBudget, create_vacancy: makeVacancy, ...(addBudget ? { budget_hc: Number(budgetHc) } : {}) } : {};
         if (adminExtra.add_to_budget && !(Number.isInteger(Number(budgetHc)) && Number(budgetHc) >= 1)) { setErr(['Budget HC ต้องเป็นจำนวนเต็มตั้งแต่ 1']); setBusy(false); return; }
         if (me.can_add_position && !locked && !addBudget && !makeVacancy) { setErr(['เลือกอย่างน้อย 1 อย่าง: สร้าง Vacancy หรือ เพิ่มเข้า Budget']); setBusy(false); return; }
-        await api.create({ ...draft, store_code: draft.store_code, department: draft.department, level: draft.level, position_title: draft.position_title, acting_name: name, ...extra, ...adminExtra });
+        await api.create({ ...draft, ...(!me.can_add_position || locked || makeVacancy ? {} : Object.fromEntries(INFO_KEYS.map(k => [k, undefined]))), store_code: draft.store_code, department: draft.department, level: draft.level, position_title: draft.position_title, acting_name: name, ...extra, ...adminExtra });
       }
       else { const r = await api.patch(cur.vacancy_id, cur.row_version, name, changes, extra); setCur(r); setDraft({}); loadHistory(cur.vacancy_id); }
       onClose();
@@ -556,7 +593,7 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
     if (!reopening) return;
     const name = await ensure(); if (!name) return;
     setBusy(true); setErr([]);
-    try { const r = await api.reopen(cur.vacancy_id, cur.row_version, name, reopening.reason, reopening.text); setCur(r); setDraft({}); setReopening(null); loadHistory(cur.vacancy_id); }
+    try { const r = await api.reopen(cur.vacancy_id, cur.row_version, name, reopening); setCur(r); setDraft({}); setReopening(null); loadHistory(cur.vacancy_id); }
     catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.body?.current) { setCur(e.body.current); setErr(['มีคนแก้แถวนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว']); }
       else setErr(e instanceof ApiError ? (e.body?.errors ?? [e.message]) : [String(e)]);
@@ -634,23 +671,26 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
           {addBudget && !makeVacancy && <small>เพิ่มเฉพาะ Budget — ตำแหน่งจะแสดงเป็นแถว "ไม่ว่าง" (filled) จนกว่าจะแจ้งว่าง</small>}
         </div>}
       </>}
+      {isNew && (!me.can_add_position || locked || makeVacancy) && <><h3>ข้อมูลการเปิดตำแหน่ง</h3>
+        {prefill?.closed_vacancy_id && <div className="warn">กลุ่มนี้เคยมีตำแหน่งที่ปิดแล้ว — ระบบจะเปิดรอบใหม่ของ Vacancy เดิม (เก็บประวัติรอบก่อนไว้)</div>}
+        <OpenInfoForm lk={lk} value={draft} onChange={v => setDraft(v)} /></>}
       {(locked ? fields.filter(k => k === 'fulfillment_plan') : fields).map(k => <div key={k}><label>{k === 'recruitment_status' ? statusLabel : (FIELD_LABEL[k] ?? k)}</label>{input(k)}</div>)}
       {!isNew && cur.start_date && !fields.includes('start_date') && cur.recruitment_status === 'Onboarding' && <p>วันเริ่มงาน: <b>{fmtDate(cur.start_date)}</b></p>}
       {err.map((e, i) => <div className="err" key={i}>{e}</div>)}
-      {(isNew || canSave) && <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button></p>}
-      {!isNew && me.can_reopen && cur.cycle_closed_at && (reopening
+      {!readonly && (isNew || canSave) && <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button></p>}
+      {!isNew && !readonly && me.can_reopen && cur.cycle_closed_at && (reopening
         ? <div className="reopenbox"><b>เปิดหาทดแทน (รอบที่ {(cur.cycle_no ?? 1) + 1})</b>
-            <label>เหตุผล (จำเป็น)</label>
-            <select value={reopening.reason} onChange={e => setReopening({ ...reopening, reason: e.target.value })}><option value="" />{REOPEN_REASONS.map(([c, t]) => <option key={c} value={c}>{t}</option>)}</select>
-            {reopening.reason === 'other' && <input style={{ marginTop: 6, width: '100%' }} placeholder="ระบุเหตุผล" maxLength={200} value={reopening.text} onChange={e => setReopening({ ...reopening, text: e.target.value })} />}
+            <OpenInfoForm lk={lk} value={reopening} onChange={setReopening} />
             <small>ระบบจะล้าง Plan / สถานะ / Recruiter (Recruiter เติมจาก Default Owner ของแผนก) และเริ่มรอบใหม่ ประวัติรอบเดิมยังอยู่</small>
-            <p><button className="pri" disabled={busy || !reopening.reason || (reopening.reason === 'other' && !!textProblem(reopening.text, 'เหตุผล'))} onClick={doReopen}>ยืนยันเปิดหาทดแทน</button> <button onClick={() => setReopening(null)}>ยกเลิก</button></p></div>
-        : <p><button className="pri" onClick={() => setReopening({ reason: '', text: '' })}>เปิดหาทดแทน</button></p>)}
+            <p><button className="pri" disabled={busy || openInfoProblems(reopening).length > 0} onClick={doReopen}>ยืนยันเปิดหาทดแทน</button> <button onClick={() => setReopening(null)}>ยกเลิก</button></p></div>
+        : <p><button className="pri" onClick={() => setReopening({})}>เปิดหาทดแทน</button></p>)}
       {!isNew && budget && budget.length > 0 && <details className="budget"><summary>Budget vs Vacancy ของสาขา {cur.store_code} (แผนก × Level)</summary>
         <table><thead><tr><th>Department</th><th>Level</th><th>Budget</th><th>Open</th><th>Rate</th></tr></thead>
           <tbody>{budget.map(b => <tr key={`${b.department}|${b.level}`} className={b.department === cur.department && b.level === cur.level ? 'me' : ''}>
             <td>{b.department}</td><td>{b.level}</td><td>{b.no_budget ? <span className="pill nb">ไม่มี Budget</span> : b.budget_hc}</td><td>{b.vacancy_hc}</td>
             <td>{b.vacancy_rate === null ? '-' : `${(b.vacancy_rate * 100).toFixed(0)}%`}{!b.no_budget && b.vacancy_hc > b.budget_hc && <span className="pill nb">เกิน</span>}</td></tr>)}</tbody></table></details>}
+      {!isNew && cycles.some(c => c.vacancy_reason) && <><h3>ข้อมูลการเปิดตำแหน่ง</h3><table className="cycles"><tbody>
+        {cycles.filter(c => c.vacancy_reason).map(c => <tr key={c.cycle_no}><td>รอบที่ {c.cycle_no}{c.cycle_no === cur.cycle_no && !cur.cycle_closed_at ? ' (ปัจจุบัน)' : ''}</td><td>{infoLine(lk, c)}</td></tr>)}</tbody></table></>}
       {cycles.length > 0 && <><h3>รอบการสรรหา</h3><table className="cycles"><thead><tr><th>รอบ</th><th>เปิดรอบ</th><th>เริ่มสรรหา</th><th>ปิด</th><th>วัน</th></tr></thead>
         <tbody>{cycles.map(c => <tr key={c.cycle_no}><td>{c.cycle_no}</td><td>{fmtDt(c.opened_at)}{c.reopen_reason && <div><small>{c.reopen_reason}{c.reopened_by ? ` · ${c.reopened_by}` : ''}</small></div>}</td>
           <td>{c.recruiting_started_at ? fmtDt(c.recruiting_started_at) : 'ยังไม่เริ่ม'}</td><td>{c.closed_at ? fmtDt(c.closed_at) : 'ยังไม่ปิด'}</td><td>{c.days ?? '-'}</td></tr>)}</tbody></table></>}

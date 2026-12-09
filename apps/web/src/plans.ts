@@ -9,4 +9,6 @@ export function allowedStatuses(plan?: string | null): string[] {
 }
 export const defaultStatus = (plan?: string | null): string | null => { const g = statusGroup(plan); return g === 'internal' ? 'In Progress' : g === 'hold' ? 'Hold' : null; };
 export const isInternalDone = (s?: string | null) => s === 'Promote Done' || s === 'Transfer Done';
-export const REOPEN_REASONS: [string, string][] = [['resign', 'ลาออก'], ['transfer', 'โยกย้าย'], ['promote', 'เลื่อนตำแหน่ง'], ['other', 'อื่นๆ']];
+/** short wording of the vacancy reason (domain vacancy_reason) for the list line "ลาออก · เริ่มสรรหา dd/mm/พ.ศ." */
+export const SHORT_REASON: Record<string, string> = { Resignation: 'ลาออก', 'Transfer Out': 'โอนย้าย', Promotion: 'เลื่อนตำแหน่ง', Other: 'อื่นๆ' };
+export const OTHER_REASON = 'Other';
