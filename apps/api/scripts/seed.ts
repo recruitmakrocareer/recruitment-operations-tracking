@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { closePool, getPool, sql } from '../src/db.js';
+import { normalizeLegacyVacancy } from '../src/rules.js';
 
 function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = []; let cur: string[] = [], f = '', q = false;
@@ -56,28 +57,31 @@ const budget = read('manpower_budget');
   console.log(`budget: ${budget.length} rows in file; inserted ${n('INSERT')}, updated ${n('UPDATE')}, deleted ${n('DELETE')}`);
 }
 
+/** CSV rows come from the 27 Oct 2026 HR update (old plans); store them under the current rules (same mapping as migration V015) */
+const normalize = (r: Record<string, string>) => normalizeLegacyVacancy(nz(r.fulfillment_plan), nz(r.recruitment_status));
+
 let inserted = 0;
 for (const r of vac) {
+  const n = normalize(r);
   const res = await pool.request().input('sk', sql.VarChar(40), r.source_key).input('st', sql.Char(3), r.store_code).input('d', sql.NVarChar(80), r.department)
     .input('lv', sql.NVarChar(60), r.level).input('pt', sql.NVarChar(120), r.position_title).input('hc', sql.Int, Number(r.headcount))
-    .input('fp', sql.NVarChar(60), nz(r.fulfillment_plan)).input('is', sql.NVarChar(60), nz(r.internal_status))
-    .input('rs', sql.NVarChar(60), nz(r.recruitment_status)).input('lc', sql.Date, nz(r.last_confirmed_on))
+    .input('fp', sql.NVarChar(60), n.plan).input('is', sql.NVarChar(60), nz(r.internal_status))
+    .input('rs', sql.NVarChar(60), n.status).input('lc', sql.Date, nz(r.last_confirmed_on)).input('cl', sql.Bit, n.closed)
     .query(`IF NOT EXISTS (SELECT 1 FROM vm.vacancy WHERE source_key = @sk)
       INSERT INTO vm.vacancy (source_key, store_code, department, level, position_title, headcount, fulfillment_plan, internal_status,
-        recruitment_status, last_confirmed_on, opened_on, updated_by)
+        recruitment_status, last_confirmed_on, opened_on, closed_on, updated_by)
       OUTPUT inserted.vacancy_id
-      VALUES (@sk,@st,@d,@lv,@pt,@hc,@fp,@is,@rs,@lc,'2026-10-27','seed')`);
+      VALUES (@sk,@st,@d,@lv,@pt,@hc,@fp,@is,@rs,@lc,'2026-10-27', CASE WHEN @cl = 1 THEN '2026-10-27' END, 'seed')`);
   const id = res.recordset?.[0]?.vacancy_id as number | undefined; // recordset is undefined when the vacancy already exists (INSERT skipped)
   if (id !== undefined) {
     inserted++;
-    // cycle 1: started = first active status, closed = Closed / Promote Done / Transfer Done or Cancel
-    await pool.request().input('id', sql.Int, id).input('fp', sql.NVarChar(60), nz(r.fulfillment_plan)).input('rs', sql.NVarChar(60), nz(r.recruitment_status))
+    // cycle 1: started = first active status (not Hold), closed = Closed / Promote Done / Transfer Done or a cancelled (no plan) row
+    await pool.request().input('id', sql.Int, id).input('fp', sql.NVarChar(60), n.plan).input('rs', sql.NVarChar(60), n.status).input('cl', sql.Bit, n.closed)
       .query(`DECLARE @t datetime2 = (SELECT CAST(CAST(opened_on AS datetime2) AT TIME ZONE 'SE Asia Standard Time' AT TIME ZONE 'UTC' AS datetime2) FROM vm.vacancy WHERE vacancy_id = @id); -- opened_on = midnight Bangkok, stored as UTC
         INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at, recruiting_started_at, closed_at)
         VALUES (@id, 1, @t,
-          CASE WHEN @fp IN (N'External Recruit', N'Parallel Search') AND @rs IS NOT NULL THEN @t -- already recruiting before go-live: start = opened_on
-               WHEN @rs IS NOT NULL AND @rs NOT IN (N'Closed', N'Promote Done', N'Transfer Done') THEN @t END,
-          CASE WHEN @fp = N'Cancel / No Replacement' OR @rs IN (N'Closed', N'Promote Done', N'Transfer Done') THEN @t END)`);
+          CASE WHEN @rs IS NOT NULL AND @rs NOT IN (N'Closed', N'Promote Done', N'Transfer Done', N'Hold') THEN @t END, -- already recruiting before go-live: start = opened_on
+          CASE WHEN @cl = 1 THEN @t END)`);
     // legacy HR / TA remarks become the first notes (author recorded as imported)
     for (const [body, who] of [[nz(r.hr_remark), 'HR (นำเข้า)'], [nz(r.recruit_remark), 'TA (นำเข้า)']] as const)
       if (body) await pool.request().input('id', sql.Int, id).input('b', sql.NVarChar(2000), body).input('n', sql.NVarChar(200), who)

@@ -23,9 +23,15 @@ export function fmtDate(ymd?: string | null): string {
   const m = parts(new Date(Date.UTC(y, mo - 1, da, 5)), false); // 12:00 Bangkok
   return `${m.day} ${m.month} ${m.year}`;
 }
+/** dd/mm/พ.ศ. e.g. 30/10/2569 (calendar date, no time-zone shift) */
+export function fmtDmy(ymd?: string | null): string {
+  if (!ymd) return '';
+  const [y, mo, da] = ymd.slice(0, 10).split('-');
+  return y && mo && da ? `${da}/${mo}/${Number(y) + 543}` : ymd;
+}
 /** Thai labels for fields shown in the audit log (current + retired columns) */
 export const FIELD_TH: Record<string, string> = {
-  recruitment_status: 'สถานะสรรหา', fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer', recruiter: 'Recruiter',
+  recruitment_status: 'สถานะสรรหา', effective_date: 'วันที่มีผล', fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer', recruiter: 'Recruiter',
   start_date: 'วันเริ่มงาน', headcount: 'จำนวน (HC)', department: 'แผนก', level: 'Position Level', position_title: 'ตำแหน่ง', store: 'สาขา', cycle: 'รอบการสรรหา',
   vacancy_confirmed: 'ยืนยัน Vacancy (เดิม)', current_coverage: 'Coverage ปัจจุบัน (เดิม)', internal_decision_date: 'วันที่ตัดสินใจ (เดิม)',
   external_required: 'ต้องสรรหาภายนอก (เดิม)', offer_date: 'วันที่เสนอ Offer (เดิม)', hr_remark: 'หมายเหตุ HR (เดิม)', recruit_remark: 'หมายเหตุ TA (เดิม)',

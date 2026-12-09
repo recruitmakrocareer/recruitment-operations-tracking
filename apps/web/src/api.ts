@@ -21,7 +21,8 @@ export const api = {
     const name = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') ?? '')?.[1] ?? 'Vacancy.xlsx';
     return { blob: await r.blob(), name };
   },
-  patch: (id: number, row_version: string, acting_name: string, changes: Row) => call<Row>(`/api/vacancies/${id}`, { method: 'PATCH', body: JSON.stringify({ row_version, acting_name, changes }) }),
+  /** extra = { note, effective_date } for Promote/Transfer Done and for a Hold plan */
+  patch: (id: number, row_version: string, acting_name: string, changes: Row, extra: Row = {}) => call<Row>(`/api/vacancies/${id}`, { method: 'PATCH', body: JSON.stringify({ row_version, acting_name, changes, ...extra }) }),
   create: (b: Row) => call<Row>('/api/vacancies', { method: 'POST', body: JSON.stringify(b) }),
   kpi: () => call<Row>('/api/kpi'),
   comments: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/comments`),

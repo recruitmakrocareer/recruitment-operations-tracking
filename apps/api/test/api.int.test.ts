@@ -8,13 +8,14 @@ import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import { createApp } from '../src/app.js';
 import { closePool, getPool } from '../src/db.js';
+import { bangkokDay, closeDueCycles } from '../src/jobs.js';
 
 let app: FastifyInstance; let hrEmail = ''; let hrStore = ''; let otherStore = '';
 const as = (u: string) => ({ 'x-dev-user': u });
 
 before(async () => {
   app = await createApp();
-  const r = await (await getPool()).request().query(`SELECT TOP 2 s.store_code, s.hrm_email FROM core.store s WHERE EXISTS (SELECT 1 FROM vm.vacancy v WHERE v.store_code = s.store_code AND v.queue_group <> 'CLOSED') AND s.hrm_email IS NOT NULL ORDER BY s.store_code`);
+  const r = await (await getPool()).request().query(`SELECT TOP 2 s.store_code, s.hrm_email FROM core.store s WHERE EXISTS (SELECT 1 FROM vm.vacancy v WHERE v.store_code = s.store_code AND v.is_open = 1) AND s.hrm_email IS NOT NULL ORDER BY s.store_code`);
   hrStore = r.recordset[0].store_code.trim(); hrEmail = r.recordset[0].hrm_email; otherStore = r.recordset[1].store_code.trim();
   await (await getPool()).request().input('e', 'admin.test@cpaxtra.co.th').query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email=@e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, 'Admin Test', 'ADMIN')`);
   await (await getPool()).request().input('e', 'exec.test@cpaxtra.co.th').query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email=@e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, 'EXEC Test', 'EXEC')`);
@@ -48,12 +49,12 @@ describe('api', () => {
   });
   it('HR editing TA field -> 403; own field ok; stale version -> 409', async () => {
     const rows = (await app.inject({ url: '/api/vacancies', headers: as(hrEmail) })).json().rows as any[];
-    const r = rows[0];
+    const r = rows.find(x => x.is_open && !x.cycle_closed_at)!; // a closed position cannot change plan
     const bad = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: r.row_version, changes: { recruiter: 'x' } } });
     assert.equal(bad.statusCode, 403, bad.body);
     // independent of leftover data: always change to a value different from the current one
-    const next = r.fulfillment_plan === 'Hold' ? 'External Recruit' : 'Hold';
-    const other = next === 'Hold' ? 'External Recruit' : 'Hold';
+    const next = r.fulfillment_plan === 'External Recruit' ? 'Internal Promote' : 'External Recruit';
+    const other = next === 'Internal Promote' ? 'Internal Transfer' : 'Internal Promote';
     const patch = (row_version: string, changes: Record<string, unknown>) => app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version, changes } });
     const ok = await patch(r.row_version, { fulfillment_plan: next });
     assert.equal(ok.statusCode, 200, ok.body);
@@ -110,7 +111,7 @@ describe('api', () => {
         assert.equal(v.statusCode, 201, v.body); created.push(v.json().vacancy_id);
       }
       await pool.request().input('a', created[0]).input('b', created[1]).query(`UPDATE vm.vacancy SET recruiter = N'Existing Owner' WHERE vacancy_id = @a; UPDATE vm.vacancy SET recruiter = NULL WHERE vacancy_id = @b`);
-      const nullBefore = (await pool.request().input('d', dept).query(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`)).recordset[0].n;
+      const nullBefore = (await pool.request().input('d', dept).query(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND is_open = 1 AND (recruiter IS NULL OR recruiter = N'')`)).recordset[0].n;
       assert.ok(nullBefore >= 1, 'prepared at least one open vacancy without recruiter');
 
       assert.equal((await app.inject({ url: '/api/admin/owners', headers: as(hrEmail) })).statusCode, 403);
@@ -119,7 +120,7 @@ describe('api', () => {
       await ensureRecruiter('Owner Test');
       const res = await setOwner('Owner Test');
       assert.equal(res.statusCode, 200, res.body); assert.ok(res.json().filled >= 1);
-      const left = (await pool.request().input('d', dept).query(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`)).recordset[0].n;
+      const left = (await pool.request().input('d', dept).query(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND is_open = 1 AND (recruiter IS NULL OR recruiter = N'')`)).recordset[0].n;
       assert.equal(left, 0);
       assert.equal((await pool.request().input('a', created[0]).query(`SELECT recruiter FROM vm.vacancy WHERE vacancy_id = @a`)).recordset[0].recruiter, 'Existing Owner', 'existing recruiter kept');
       assert.equal((await pool.request().input('b', created[1]).query(`SELECT recruiter FROM vm.vacancy WHERE vacancy_id = @b`)).recordset[0].recruiter, 'Owner Test', 'empty one filled');
@@ -176,22 +177,22 @@ describe('api', () => {
     assert.equal(res.statusCode, 201, res.body); return res.json().vacancy_id as number;
   };
   const getRow = async (id: number) => (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json();
-  const patchAs = async (who: string, id: number, changes: Record<string, unknown>) =>
-    app.inject({ method: 'PATCH', url: `/api/vacancies/${id}`, headers: as(who), payload: { acting_name: 'Test User', row_version: (await getRow(id)).row_version, changes } });
+  const patchAs = async (who: string, id: number, changes: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    app.inject({ method: 'PATCH', url: `/api/vacancies/${id}`, headers: as(who), payload: { acting_name: 'Test User', row_version: (await getRow(id)).row_version, changes, ...extra } });
   const cyclesOf = async (id: number) => (await app.inject({ url: `/api/vacancies/${id}/cycles`, headers: as(ADMIN) })).json().rows as any[];
 
-  it('status must match plan -> 422 (Cancel/Hold have no status; Promote Done only for Promote, Transfer Done only for Transfer)', async () => {
+  it('status must match plan -> 422 (Hold has no editable status; Promote Done only for Promote, Transfer Done only for Transfer; plan + status together is refused)', async () => {
     const id = await newVacancy();
-    const bad: [string, string][] = [['Cancel / No Replacement', 'Hiring'], ['Hold', 'Recruiting'], ['Internal Promote', 'Transfer Done'], ['Internal Transfer', 'Promote Done'], ['External Recruit', 'In Progress'], ['Parallel Search', 'Promote Done']];
+    const bad: [string, string][] = [['Hold', 'Recruiting'], ['Internal Promote', 'Transfer Done'], ['Internal Transfer', 'Promote Done'], ['External Recruit', 'In Progress']];
     for (const [plan, status] of bad) {
-      const res = await patchAs(ADMIN, id, { fulfillment_plan: plan, recruitment_status: status });
+      const res = await patchAs(ADMIN, id, { fulfillment_plan: plan, recruitment_status: status }, { note: 'ทดสอบ ระบบ', effective_date: '2099-01-01' });
       assert.equal(res.statusCode, 422, `${plan} + ${status}: ${res.body}`);
     }
     assert.equal((await getRow(id)).fulfillment_plan, null, 'nothing was saved');
     assert.equal((await patchAs(ADMIN, id, { recruitment_status: 'Recruiting' })).statusCode, 422, 'blank plan has no status');
   });
 
-  it('status permissions: External -> TA/ADMIN, Internal -> HR/ADMIN, per plan', async () => {
+  it('status permissions: External -> TA/ADMIN (HR read-only), Internal -> HR/ADMIN, Hold -> nobody', async () => {
     const id = await newVacancy();
     assert.equal((await patchAs(ADMIN, id, { fulfillment_plan: 'External Recruit' })).statusCode, 200);
     assert.equal((await patchAs(hrEmail, id, { recruitment_status: 'Recruiting' })).statusCode, 403, 'HR cannot edit external status');
@@ -199,26 +200,29 @@ describe('api', () => {
     const ta = await patchAs(TA, id, { recruitment_status: 'Recruiting' }); assert.equal(ta.statusCode, 200, ta.body);
     assert.equal(ta.json().recruitment_status, 'Recruiting');
     assert.equal((await patchAs(ADMIN, id, { fulfillment_plan: 'Internal Promote' })).statusCode, 200);
-    assert.equal((await getRow(id)).recruitment_status, null, 'cross-group plan change cleared the external status');
-    assert.equal((await patchAs(TA, id, { recruitment_status: 'In Progress' })).statusCode, 403, 'TA cannot edit internal status');
-    const hr = await patchAs(hrEmail, id, { recruitment_status: 'In Progress' }); assert.equal(hr.statusCode, 200, hr.body);
-    assert.equal((await patchAs(hrEmail, id, { recruitment_status: 'Promote Done' })).statusCode, 200);
-    assert.equal((await patchAs(hrEmail, id, { recruitment_status: 'Transfer Done' })).statusCode, 422);
+    assert.equal((await getRow(id)).recruitment_status, 'In Progress', 'cross-group plan change set the default status');
+    assert.equal((await patchAs(TA, id, { recruitment_status: 'Promote Done' }, { note: 'ทดสอบ ระบบ', effective_date: '2099-01-01' })).statusCode, 403, 'TA cannot edit internal status');
+    assert.equal((await patchAs(hrEmail, id, { recruitment_status: 'Transfer Done' }, { note: 'ทดสอบ ระบบ', effective_date: '2099-01-01' })).statusCode, 422, 'Transfer Done does not fit Promote');
+    assert.equal((await patchAs(hrEmail, id, { recruitment_status: null })).statusCode, 422, 'Internal always has a status');
+    assert.equal((await patchAs(ADMIN, id, { fulfillment_plan: 'Hold' }, { note: 'รอพิจารณางบประมาณ' })).statusCode, 200);
+    for (const who of [ADMIN, TA, hrEmail]) assert.equal((await patchAs(who, id, { recruitment_status: 'Recruiting' })).statusCode, 422, `${who}: nobody edits a Hold status`);
   });
 
-  it('plan change clears the status in the same transaction and audits "ล้างเพราะเปลี่ยน Plan"', async () => {
-    for (const target of ['Hold', 'Cancel / No Replacement', 'Internal Transfer']) {
-      const id = await newVacancy();
-      await patchAs(ADMIN, id, { fulfillment_plan: 'External Recruit' });
-      assert.equal((await patchAs(TA, id, { recruitment_status: 'Interview' })).statusCode, 200);
-      const res = await patchAs(hrEmail, id, { fulfillment_plan: target });
-      assert.equal(res.statusCode, 200, res.body);
-      assert.equal(res.json().recruitment_status, null, `${target}: status cleared`);
-      assert.ok(res.json().cleared.includes('recruitment_status'));
-      const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })).json().rows as any[];
-      const row = audit.find(a => a.field === 'recruitment_status' && a.new_value === null && a.old_value === 'Interview');
-      assert.ok(row, `${target}: audit row`); assert.equal(row.note, 'ล้างเพราะเปลี่ยน Plan');
-    }
+  it('plan change sets the default status in the same transaction and audits it', async () => {
+    const id = await newVacancy();
+    await patchAs(ADMIN, id, { fulfillment_plan: 'External Recruit' });
+    assert.equal((await getRow(id)).recruitment_status, null, 'External waits for TA');
+    assert.equal((await patchAs(TA, id, { recruitment_status: 'Interview' })).statusCode, 200);
+    const toInt = await patchAs(hrEmail, id, { fulfillment_plan: 'Internal Transfer' });
+    assert.equal(toInt.statusCode, 200, toInt.body); assert.equal(toInt.json().recruitment_status, 'In Progress');
+    const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })).json().rows as any[];
+    const row = audit.find(a => a.field === 'recruitment_status' && a.old_value === 'Interview' && a.new_value === 'In Progress');
+    assert.ok(row, 'audit row'); assert.match(row.note, /ตั้งสถานะเริ่มต้นตาม Plan/);
+    assert.ok((await cyclesOf(id))[0].recruiting_started_at, 'In Progress starts the cycle');
+    const toPromote = await patchAs(hrEmail, id, { fulfillment_plan: 'Internal Promote' }); assert.equal(toPromote.json().recruitment_status, 'In Progress');
+    const toExt = await patchAs(hrEmail, id, { fulfillment_plan: 'External Recruit' }); assert.equal(toExt.statusCode, 200); assert.equal(toExt.json().recruitment_status, null, 'back to External: waits for TA');
+    const toHold = await patchAs(hrEmail, id, { fulfillment_plan: 'Hold' }, { note: 'รอพิจารณางบประมาณ' }); assert.equal(toHold.statusCode, 200, toHold.body); assert.equal(toHold.json().recruitment_status, 'Hold');
+    const cleared = await patchAs(hrEmail, id, { fulfillment_plan: null }); assert.equal(cleared.statusCode, 200); assert.equal(cleared.json().recruitment_status, null);
   });
 
   it('cycle: started on first Recruiting, closed on Closed; reopen creates cycle 2 (HR/ADMIN only, reason required, only when closed)', async () => {
@@ -269,22 +273,20 @@ describe('api', () => {
     }
   });
 
-  it('Cancel closes the cycle; Internal Promote Done closes it; dashboard KPI shape', async () => {
+  it('dashboard KPI shape (no queue; Internal = In Progress / Done pending / Done; plans + closed add up)', async () => {
     const id = await newVacancy();
     await patchAs(hrEmail, id, { fulfillment_plan: 'Internal Promote' });
-    assert.equal((await patchAs(hrEmail, id, { recruitment_status: 'In Progress' })).statusCode, 200);
-    assert.ok((await cyclesOf(id))[0].recruiting_started_at, 'In Progress starts the cycle');
-    await patchAs(hrEmail, id, { recruitment_status: 'Promote Done' });
-    assert.ok((await cyclesOf(id))[0].closed_at);
-    const id2 = await newVacancy();
-    await patchAs(hrEmail, id2, { fulfillment_plan: 'Cancel / No Replacement' });
-    assert.ok((await cyclesOf(id2))[0].closed_at, 'Cancel closes the cycle');
-
+    assert.equal((await getRow(id)).recruitment_status, 'In Progress');
+    assert.equal((await patchAs(hrEmail, id, { recruitment_status: 'Promote Done' }, { note: 'อนุมัติแล้ว ทดสอบ', effective_date: '2000-01-01' })).statusCode, 200);
+    assert.ok((await cyclesOf(id))[0].closed_at, 'a past effective date closes at once');
     const k = (await app.inject({ url: '/api/kpi', headers: as(ADMIN) })).json();
+    assert.ok(!('by_queue' in k)); assert.ok(!JSON.stringify(k).includes('queue'));
     assert.deepEqual(Object.keys(k.aging), ['0-30', '31-60', '61-90', '>90', 'ยังไม่เริ่มสรรหา']);
     assert.deepEqual(Object.keys(k.pipeline), ['ยังไม่ระบุสถานะ', 'Recruiting', 'Review CV', 'Interview', 'Hiring', 'Onboarding']);
-    assert.deepEqual(Object.keys(k.pipeline_internal), ['ยังไม่ระบุสถานะ', 'In Progress', 'Done']);
+    assert.deepEqual(Object.keys(k.pipeline_internal), ['In Progress', 'Done (รอมีผล)', 'Done']);
     assert.ok(k.pipeline_internal.Done >= 1);
+    assert.deepEqual(Object.keys(k.by_plan), ['External Recruit', 'Internal Promote', 'Internal Transfer', 'Hold', '__none__', '__closed__']);
+    assert.equal(Object.values(k.by_plan).reduce((a: number, b: any) => a + b, 0), k.total);
     assert.ok(k.time_to_fill.cycles >= 1 && typeof k.time_to_fill.avg_days === 'number');
   });
 });
@@ -330,7 +332,7 @@ describe('list filters, export.xlsx', () => {
 
   it("special characters in filters/search never break the query (' % _ [ ; --)", async () => {
     const nasty = ["'", "''", "' OR 1=1 --", "'; DROP TABLE vm.vacancy; --", '%', '_', '[', '[a-z]', '\\', 'ไทย"<>&'];
-    for (const v of nasty) for (const k of ['q', 'plan', 'status', 'recruiter', 'level', 'region', 'store', 'queue']) {
+    for (const v of nasty) for (const k of ['q', 'plan', 'status', 'recruiter', 'level', 'region', 'store']) {
       const res = await app.inject({ url: `/api/vacancies?${k}=${enc(v)}`, headers: as(TA) });
       assert.equal(res.statusCode, 200, `${k}=${v}: ${res.body.slice(0, 120)}`);
       if (k !== 'q') assert.equal(res.json().rows.length, 0);
@@ -452,12 +454,12 @@ describe('recruiter master list + dashboard drill-down', () => {
     const k = (await app.inject({ url: '/api/kpi', headers: as(TA) })).json();
     const count = async (qs: string) => (await list(TA, qs)).length;
     assert.equal(await count(''), k.total); assert.equal(await count('open=1'), k.open);
-    for (const [key, n] of Object.entries(k.by_queue)) assert.equal(await count(`queue=${enc(key)}`), n, `queue ${key}`);
     for (const [key, n] of Object.entries(k.aging)) assert.equal(await count(`aging=${key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : enc(key)}`), n, `aging ${key}`);
     for (const [key, n] of Object.entries(k.pipeline)) assert.equal(await count(`group=external&cycle=open&status=${key === 'ยังไม่ระบุสถานะ' ? '__none__' : enc(key)}`), n, `pipeline ${key}`);
-    for (const [key, n] of Object.entries(k.pipeline_internal)) assert.equal(await count(`group=internal&status=${key === 'Done' ? '__done__' : key === 'ยังไม่ระบุสถานะ' ? '__none__' : enc(key)}`), n, `internal ${key}`);
+    const internalQs: Record<string, string> = { 'In Progress': 'group=internal&status=In%20Progress', 'Done (รอมีผล)': 'group=internal&status=__done__&cycle=open', Done: 'group=internal&status=__done__&open=0' };
+    for (const [key, n] of Object.entries(k.pipeline_internal)) assert.equal(await count(internalQs[key]), n, `internal ${key}`);
     for (const [key, n] of Object.entries(k.by_region)) assert.equal(await count(`region=${key === '-' ? '__none__' : enc(key)}`), n, `region ${key}`);
-    for (const [key, n] of Object.entries(k.by_plan)) assert.equal(await count(`plan=${enc(key)}`), n, `plan ${key}`);
+    for (const [key, n] of Object.entries(k.by_plan)) assert.equal(await count(key === '__closed__' ? 'open=0' : `plan=${enc(key)}&open=1`), n, `plan ${key}`);
     assert.equal(Object.values(k.by_plan).reduce((a: number, b: any) => a + b, 0), k.total, 'plan summary adds up to the total');
     for (const w of k.workload) assert.equal(await count(`open=1&recruiter=${enc(w.recruiter ?? '__none__')}`), w.open, `workload ${w.recruiter}`);
     assert.equal(k.workload.reduce((a: number, w: any) => a + w.open, 0), k.open, 'workload adds up to the open count');
@@ -468,7 +470,7 @@ describe('recruiter master list + dashboard drill-down', () => {
     assert.equal((await list(hrEmail, 'open=1')).length, kh.open); assert.equal((await list(hrEmail)).length, kh.total);
     for (const [key, n] of Object.entries(kh.aging)) assert.equal((await list(hrEmail, `aging=${key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : enc(key)}`)).length, n, `HR aging ${key}`);
     // unknown drill values return nothing instead of everything
-    for (const q of ['aging=zzz', 'group=zzz', 'cycle=zzz', 'open=0']) assert.equal(await count(q), 0, q);
+    for (const q of ['aging=zzz', 'group=zzz', 'cycle=zzz', 'open=zzz']) assert.equal(await count(q), 0, q);
   });
 });
 
@@ -590,7 +592,7 @@ describe('list include_filled (Manpower Budget positions that are not vacant)', 
     // vacancy rows are exactly the normal list, typed open / closed
     const plain = await get(email);
     assert.deepEqual(rows.filter(r => r.row_type !== 'filled').map(r => r.vacancy_id).sort((a, b) => a - b), plain.map(r => r.vacancy_id).sort((a, b) => a - b));
-    for (const r of rows.filter(x => x.row_type !== 'filled')) assert.equal(r.row_type, r.queue_group === 'CLOSED' ? 'closed' : 'open');
+    for (const r of rows.filter(x => x.row_type !== 'filled')) assert.equal(r.row_type, r.is_open ? 'open' : 'closed');
     // title = the most common title of the same department + level, or the level name
     const f0 = filled[0]; if (f0) {
       const t = await q(`SELECT TOP 1 position_title FROM vm.vacancy WHERE department = @d AND level = @l GROUP BY position_title ORDER BY COUNT(*) DESC, position_title`, { d: f0.department, l: f0.level });
@@ -613,7 +615,7 @@ describe('list include_filled (Manpower Budget positions that are not vacant)', 
   it('vacancy-only filters hide filled rows; dimension filters and search apply to every row', async () => {
     const { store, email } = await budgetStore();
     const all = await get(email, 'include_filled=1'); assert.ok(all.some(r => r.row_type === 'filled'));
-    for (const f of ['plan=External%20Recruit', 'status=Recruiting', 'status=__none__', 'recruiter=__none__', 'queue=TA', 'queue=CLOSED', 'open=1', 'aging=0-30', 'group=external', 'cycle=open'])
+    for (const f of ['plan=External%20Recruit', 'status=Recruiting', 'status=__none__', 'recruiter=__none__', 'open=0', 'open=1', 'aging=0-30', 'group=external', 'cycle=open'])
       assert.ok((await get(email, `include_filled=1&${f}`)).every(r => r.row_type !== 'filled'), `${f} hides filled rows`);
     const f1 = all.find(r => r.row_type === 'filled')!;
     for (const [k, v] of [['department', f1.department], ['level', f1.level]] as const) {
@@ -728,9 +730,11 @@ describe('position structure is locked to the Manpower Budget', () => {
       const adm = await mk(ADMIN, { ...base, level: 'Admin Outside' }); assert.equal(adm.statusCode, 201, adm.body);
       const nb = ((await app.inject({ url: '/api/budget/no-budget', headers: as(ADMIN) })).json().rows as any[]).find(r => r.store_code === hrStore && r.department === dept && r.level === 'Admin Outside');
       assert.ok(nb && nb.no_budget === true);
-      // a closed vacancy no longer counts against the budget: close one of the two (Cancel) and report again
+      // a closed vacancy no longer counts against the budget: close one of the two (Promote Done, effective in the past) and report again
       const first = (await app.inject({ url: `/api/vacancies/${made[0]}`, headers: as(hrEmail) })).json();
-      assert.equal((await app.inject({ method: 'PATCH', url: `/api/vacancies/${made[0]}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: first.row_version, changes: { fulfillment_plan: 'Cancel / No Replacement' } } })).statusCode, 200);
+      assert.equal((await app.inject({ method: 'PATCH', url: `/api/vacancies/${made[0]}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: first.row_version, changes: { fulfillment_plan: 'Internal Promote' } } })).statusCode, 200);
+      const inprog = (await app.inject({ url: `/api/vacancies/${made[0]}`, headers: as(hrEmail) })).json();
+      assert.equal((await app.inject({ method: 'PATCH', url: `/api/vacancies/${made[0]}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: inprog.row_version, changes: { recruitment_status: 'Promote Done' }, note: 'ย้ายตำแหน่งแล้ว', effective_date: '2000-01-01' } })).statusCode, 200);
       assert.equal((await mk(hrEmail, base)).statusCode, 201, 'closed vacancy frees the slot');
     } finally {
       if (made.length) { const ids = made.map(Number).join(','); await q(`DELETE FROM vm.vacancy_comment WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy_cycle WHERE vacancy_id IN (${ids}); DELETE FROM vm.audit_log WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy WHERE vacancy_id IN (${ids});`); made.length = 0; }
@@ -780,5 +784,149 @@ describe('position structure is locked to the Manpower Budget', () => {
       if (csvRow) await q(`UPDATE core.manpower_budget SET budget_hc = @hc, budget_phase = @ph, src_pos = @sp, src_dept = @sd WHERE store_code = @s AND department = @d AND level = @l`, { hc: csvRow.budget_hc, ph: csvRow.budget_phase, sp: csvRow.src_pos, sd: csvRow.src_dept, s: csvRow.store_code, d: csvRow.department, l: csvRow.level });
       await q(`DELETE FROM vm.audit_log WHERE action = 'BUDGET' AND user_email = @e AND acting_name = N'Test User'`, { e: ADMIN });
     }
+  });
+});
+
+
+describe('Plan / Status v2: 4 plans, Done with effective date, Hold note, no Queue', () => {
+  const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th';
+  const DEPT = 'Test Dept Plan2'; const NOTE = 'บันทึกทดสอบระบบ';
+  const made: number[] = [];
+  const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
+  /** Bangkok date `n` days from today (the clock the app uses) */
+  const day = (n: number) => bangkokDay(new Date(Date.now() + n * 86400_000));
+  const post = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(ADMIN), payload: { acting_name: 'Test User', store_code: hrStore, department: DEPT, level: 'Test Level', position_title: 'Plan2 Test ' + Date.now(), ...payload } });
+  const newVac = async (plan?: string, extra: Record<string, unknown> = {}) => { const r = await post({ ...(plan ? { fulfillment_plan: plan } : {}), ...extra }); assert.equal(r.statusCode, 201, r.body); made.push(r.json().vacancy_id); return r.json().vacancy_id as number; };
+  const row = async (id: number) => (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json();
+  const patch = async (who: string, id: number, changes: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    app.inject({ method: 'PATCH', url: `/api/vacancies/${id}`, headers: as(who), payload: { acting_name: 'Test User', row_version: (await row(id)).row_version, changes, ...extra } });
+  const kpi = async () => (await app.inject({ url: '/api/kpi', headers: as(ADMIN) })).json();
+  const typeOf = async (id: number) => ((await app.inject({ url: `/api/vacancies?include_filled=1&department=${encodeURIComponent(DEPT)}&store=${hrStore}`, headers: as(ADMIN) })).json().rows as any[]).find(r => r.vacancy_id === id)?.row_type;
+  const cleanup = async () => {
+    if (made.length) { const ids = made.map(Number).join(','); await q(`DELETE FROM vm.vacancy_comment WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy_cycle WHERE vacancy_id IN (${ids}); DELETE FROM vm.audit_log WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy WHERE vacancy_id IN (${ids});`); made.length = 0; }
+  };
+  after(cleanup);
+
+  it('lookup has exactly 4 plans; Cancel / Parallel are refused with 422 (patch and create)', async () => {
+    const lk = (await app.inject({ url: '/api/lookups', headers: as(ADMIN) })).json();
+    assert.deepEqual(lk.domains.fulfillment_plan.map((o: any) => o.code), ['External Recruit', 'Internal Promote', 'Internal Transfer', 'Hold']);
+    assert.ok(lk.domains.hold_status.some((o: any) => o.code === 'Hold'));
+    const id = await newVac();
+    for (const plan of ['Cancel / No Replacement', 'Parallel Search']) {
+      assert.equal((await patch(ADMIN, id, { fulfillment_plan: plan })).statusCode, 422, plan);
+      assert.equal((await post({ fulfillment_plan: plan })).statusCode, 422, `create with ${plan}`);
+    }
+    assert.equal((await row(id)).fulfillment_plan, null);
+  });
+
+  it('a plan chosen at creation gets its default status; Hold needs a Note', async () => {
+    const i = await row(await newVac('Internal Promote')); assert.equal(i.recruitment_status, 'In Progress'); assert.ok(i.recruiting_started_at, 'In Progress starts recruiting');
+    assert.equal((await row(await newVac('External Recruit'))).recruitment_status, null, 'External waits for TA');
+    const noNote = await post({ fulfillment_plan: 'Hold' }); assert.equal(noNote.statusCode, 422, noNote.body);
+    assert.equal((await post({ fulfillment_plan: 'Hold', note: 'sdasd' })).statusCode, 422, 'Note goes through the usual validation');
+    const id = await newVac('Hold', { note: NOTE }); const h = await row(id);
+    assert.equal(h.recruitment_status, 'Hold'); assert.equal(h.recruiting_started_at, null, 'Hold is not recruiting');
+    const notes = (await app.inject({ url: `/api/vacancies/${id}/comments`, headers: as(ADMIN) })).json().rows as any[];
+    assert.ok(notes.some(n => n.body.includes(NOTE)), 'the Hold note is in the notes');
+  });
+
+  it('plan -> Hold without a valid Note is 422 and changes nothing; with a Note it sets Hold + saves the note + audit', async () => {
+    const id = await newVac('External Recruit');
+    assert.equal((await patch(ADMIN, id, { fulfillment_plan: 'Hold' })).statusCode, 422);
+    assert.equal((await patch(ADMIN, id, { fulfillment_plan: 'Hold' }, { note: 'aaaa' })).statusCode, 422);
+    assert.equal((await row(id)).fulfillment_plan, 'External Recruit');
+    const ok = await patch(ADMIN, id, { fulfillment_plan: 'Hold' }, { note: NOTE }); assert.equal(ok.statusCode, 200, ok.body);
+    assert.equal(ok.json().recruitment_status, 'Hold');
+    const notes = (await app.inject({ url: `/api/vacancies/${id}/comments`, headers: as(ADMIN) })).json().rows as any[]; assert.ok(notes.some(n => n.body === `Hold: ${NOTE}`));
+    const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(ADMIN) })).json().rows as any[];
+    assert.ok(audit.some(a => a.field === 'recruitment_status' && a.new_value === 'Hold' && /ตั้งสถานะเริ่มต้น/.test(a.note)));
+  });
+
+  it('External status: HR cannot change it (403), TA can; HR sees it read-only', async () => {
+    const id = await newVac('External Recruit');
+    assert.equal((await patch(hrEmail, id, { recruitment_status: 'Recruiting' })).statusCode, 403);
+    assert.equal((await patch(TA, id, { recruitment_status: 'Recruiting' })).statusCode, 200);
+    assert.equal((await patch(ADMIN, id, { recruitment_status: 'Interview' })).statusCode, 200);
+  });
+
+  it('Promote / Transfer Done without a valid effective date or Note -> 422 and nothing changes', async () => {
+    for (const [plan, done] of [['Internal Promote', 'Promote Done'], ['Internal Transfer', 'Transfer Done']] as const) {
+      const id = await newVac(plan);
+      for (const extra of [{}, { note: NOTE }, { effective_date: day(1) }, { note: NOTE, effective_date: '2026-13-40' }, { note: NOTE, effective_date: 'tomorrow' }, { note: 'sdasd', effective_date: day(1) }, { note: '', effective_date: day(1) }]) {
+        const res = await patch(hrEmail, id, { recruitment_status: done }, extra); assert.equal(res.statusCode, 422, `${done} ${JSON.stringify(extra)}: ${res.body}`);
+      }
+      const r = await row(id); assert.equal(r.recruitment_status, 'In Progress'); assert.equal(r.effective_date, null); assert.equal(r.cycle_closed_at, null);
+    }
+  });
+
+  it('Done with a future date stays vacant until the job runs after that date (simulated clock), then the row is closed ("ไม่ว่าง")', async () => {
+    const id = await newVac('Internal Promote'); const eff = day(3);
+    const before = await kpi();
+    const res = await patch(hrEmail, id, { recruitment_status: 'Promote Done' }, { note: NOTE, effective_date: eff });
+    assert.equal(res.statusCode, 200, res.body);
+    const r = res.json(); assert.equal(r.recruitment_status, 'Promote Done'); assert.equal(r.effective_date, eff); assert.equal(r.cycle_closed_at, null); assert.equal(r.is_open, true, 'still counts as vacant');
+    assert.equal(await typeOf(id), 'open');
+    const mid = await kpi();
+    assert.equal(mid.open, before.open, 'open count unchanged'); assert.equal(mid.pipeline_internal['Done (รอมีผล)'], before.pipeline_internal['Done (รอมีผล)'] + 1, 'shown as Done (รอมีผล)');
+    assert.equal(mid.pipeline_internal['In Progress'], before.pipeline_internal['In Progress'] - 1);
+    const notes = (await app.inject({ url: `/api/vacancies/${id}/comments`, headers: as(ADMIN) })).json().rows as any[];
+    assert.ok(notes.some(n => n.body.includes(NOTE) && n.body.includes('Promote Done')), 'note saved in the notes system');
+    const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(ADMIN) })).json().rows as any[];
+    assert.ok(audit.some(a => a.field === 'effective_date' && a.new_value === eff), 'effective date audited');
+    // the job before the date: nothing happens
+    for (const today of [undefined, day(0), day(2)]) assert.ok(!(await closeDueCycles(today)).some(c => c.vacancy_id === id), `not closed on ${today ?? 'today'}`);
+    assert.equal((await row(id)).is_open, true);
+    // after the date (simulated): closed, solid "ไม่ว่าง" row, audit by 'system'; idempotent
+    assert.ok((await closeDueCycles(day(4))).some(c => c.vacancy_id === id), 'closed by the job');
+    const after = await row(id); assert.equal(after.is_open, false); assert.ok(after.cycle_closed_at); assert.equal(after.closed_on, eff);
+    assert.equal(await typeOf(id), 'closed');
+    const aud = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(ADMIN) })).json().rows as any[];
+    assert.ok(aud.some(a => a.user_email === 'system' && a.field === 'cycle' && a.new_value === 'closed'));
+    assert.ok(!(await closeDueCycles(day(4))).some(c => c.vacancy_id === id), 'second run changes nothing');
+    const end = await kpi(); assert.equal(end.pipeline_internal.Done, before.pipeline_internal.Done + 1); assert.equal(end.open, before.open - 1);
+    assert.equal((await patch(hrEmail, id, { recruitment_status: 'In Progress' })).statusCode, 422, 'closed: use reopen');
+  });
+
+  it('Done dated today (or earlier) closes at once; before the date HR can switch back to In Progress (effective date cleared, audited)', async () => {
+    const now = await newVac('Internal Transfer');
+    assert.equal((await patch(hrEmail, now, { recruitment_status: 'Transfer Done' }, { note: NOTE, effective_date: day(0) })).statusCode, 200);
+    const a = await row(now); assert.equal(a.is_open, false); assert.ok(a.cycle_closed_at); assert.equal(a.closed_on, day(0)); assert.equal(await typeOf(now), 'closed');
+    const later = await newVac('Internal Promote');
+    assert.equal((await patch(hrEmail, later, { recruitment_status: 'Promote Done' }, { note: NOTE, effective_date: day(5) })).statusCode, 200);
+    assert.equal((await row(later)).effective_date, day(5));
+    const back = await patch(hrEmail, later, { recruitment_status: 'In Progress' }); assert.equal(back.statusCode, 200, back.body);
+    assert.equal(back.json().recruitment_status, 'In Progress'); assert.equal(back.json().effective_date, null); assert.equal(back.json().is_open, true);
+    const audit = (await app.inject({ url: `/api/vacancies/${later}/audit`, headers: as(ADMIN) })).json().rows as any[];
+    assert.ok(audit.some(x => x.field === 'effective_date' && x.old_value === day(5) && x.new_value === null), 'clearing is audited');
+    assert.ok(!(await closeDueCycles(day(30))).some(c => c.vacancy_id === later), 'nothing to close any more');
+    // reopen after a closed Done starts a new cycle
+    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${now}/reopen`, headers: as(hrEmail), payload: { acting_name: 'Test User', reason: 'resign' } })).statusCode, 201);
+    assert.equal((await row(now)).effective_date, null);
+  });
+
+  it('no Queue in rows, KPI, filters or export', async () => {
+    const rows = (await app.inject({ url: '/api/vacancies?include_filled=1', headers: as(ADMIN) })).json().rows as any[];
+    assert.ok(rows.length > 0 && rows.every(r => !('queue_group' in r)));
+    const plain = (await app.inject({ url: '/api/vacancies', headers: as(ADMIN) })).json().rows.length;
+    assert.equal((await app.inject({ url: '/api/vacancies?queue=TA', headers: as(ADMIN) })).json().rows.length, plain, 'a queue filter no longer exists (ignored)');
+    assert.ok(!JSON.stringify(await kpi()).toLowerCase().includes('queue'));
+    const res = await app.inject({ url: '/api/vacancies/export.xlsx', headers: as(ADMIN) }); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(res.rawPayload as any);
+    assert.ok(!/queue/i.test(JSON.stringify(wb.worksheets[0].getRow(1).values)));
+    assert.equal((await q(`SELECT COUNT(*) n FROM sys.columns WHERE object_id = OBJECT_ID('vm.vacancy') AND name = 'queue_group'`))[0].n, 0, 'queue_group column is gone');
+  });
+
+  it('after V015: no retired plans; external + internal + hold + no plan + closed = total; invariants of the migrated data', async () => {
+    const n = async (where: string) => (await q(`SELECT COUNT(*) n FROM vm.vacancy v WHERE ${where}`))[0].n as number;
+    const total = await n('1=1');
+    assert.equal(await n(`v.fulfillment_plan IN (N'Cancel / No Replacement', N'Parallel Search')`), 0);
+    const parts = [await n(`v.is_open = 1 AND v.fulfillment_plan = N'External Recruit'`), await n(`v.is_open = 1 AND v.fulfillment_plan IN (N'Internal Promote', N'Internal Transfer')`),
+      await n(`v.is_open = 1 AND v.fulfillment_plan = N'Hold'`), await n(`v.is_open = 1 AND v.fulfillment_plan IS NULL`), await n('v.is_open = 0')];
+    assert.equal(parts.reduce((a, b) => a + b, 0), total, `parts ${parts.join('+')} = ${total}`);
+    assert.equal(await n(`v.is_open = 1 AND v.fulfillment_plan IN (N'Internal Promote', N'Internal Transfer') AND v.recruitment_status IS NULL`), 0, 'open Internal rows always have a status');
+    assert.equal(await n(`v.fulfillment_plan = N'Hold' AND (v.recruitment_status IS NULL OR v.recruitment_status <> N'Hold')`), 0, 'Hold rows have status Hold');
+    assert.equal(await n(`v.is_open = 0 AND v.closed_on IS NULL`), 0);
+    assert.equal(await n(`v.recruitment_status IN (N'Promote Done', N'Transfer Done') AND NOT EXISTS (SELECT 1 FROM vm.vacancy_cycle c WHERE c.vacancy_id = v.vacancy_id AND c.cycle_no = (SELECT MAX(cycle_no) FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id) AND c.effective_date IS NOT NULL)`), 0, 'every Done has an effective date');
+    assert.equal((await q(`SELECT COUNT(*) n FROM rpt.v_vacancy_dq d JOIN vm.vacancy v ON v.vacancy_id = d.vacancy_id WHERE v.is_open = 0 AND v.fulfillment_plan IS NULL AND d.dq_plan = 1`))[0].n, 0, 'a closed row without plan is not a DQ problem');
+    assert.equal((await q(`SELECT COUNT(*) n FROM ref.lookup WHERE domain = 'fulfillment_plan' AND is_active = 1`))[0].n, 4);
   });
 });

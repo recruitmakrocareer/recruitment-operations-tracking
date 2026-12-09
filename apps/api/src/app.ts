@@ -12,22 +12,23 @@ import {
   type Principal,
 } from './rbac.js';
 import { textProblem } from './validate.js';
-import { allowedStatuses, dqIssues, isDoneStatus, queueGroup, statusGroup, type VacancyRules } from './rules.js';
+import { allowedStatuses, defaultStatus, dqIssues, isActiveStatus, isInternalDone, statusGroup, type VacancyRules } from './rules.js';
+import { bangkokDay } from './jobs.js';
 
 declare module 'fastify' { interface FastifyRequest { principal: Principal } }
 
 const COLS = `v.vacancy_id, v.vacancy_no, v.store_code, s.name_th AS store_name, s.subregion, s.regional_group, s.area_hr,
   v.department, v.level, v.position_title, v.headcount, v.fulfillment_plan, v.internal_status,
   v.recruitment_status, CONVERT(varchar(33), v.recruitment_status_changed_at, 127) AS recruitment_status_changed_at,
-  v.recruitment_status_changed_by, v.recruiter, CONVERT(varchar(10), v.start_date, 23) AS start_date, v.queue_group,
+  v.recruitment_status_changed_by, v.recruiter, CONVERT(varchar(10), v.start_date, 23) AS start_date, v.is_open,
   CONVERT(varchar(10), v.last_confirmed_on, 23) AS last_confirmed_on,
   CONVERT(varchar(10), v.opened_on, 23) AS opened_on, CONVERT(varchar(10), v.closed_on, 23) AS closed_on,
   CONVERT(varchar(33), v.updated_at, 127) AS updated_at, v.acting_name AS updated_by_name,
-  c.cycle_no, CONVERT(varchar(33), c.opened_at, 127) AS cycle_opened_at, CONVERT(varchar(33), c.recruiting_started_at, 127) AS recruiting_started_at, CONVERT(varchar(33), c.closed_at, 127) AS cycle_closed_at,
+  c.cycle_no, CONVERT(varchar(33), c.opened_at, 127) AS cycle_opened_at, CONVERT(varchar(33), c.recruiting_started_at, 127) AS recruiting_started_at, CONVERT(varchar(33), c.closed_at, 127) AS cycle_closed_at, CONVERT(varchar(10), c.effective_date, 23) AS effective_date,
   CAST(CAST(v.row_version AS bigint) AS varchar(20)) AS row_version`;
 // c = current (latest) recruitment cycle of the vacancy
 const FROM = `FROM vm.vacancy v JOIN core.store s ON s.store_code = v.store_code
-  OUTER APPLY (SELECT TOP 1 cycle_no, opened_at, recruiting_started_at, closed_at FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id ORDER BY cycle_no DESC) c`;
+  OUTER APPLY (SELECT TOP 1 cycle_no, opened_at, recruiting_started_at, closed_at, effective_date FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id ORDER BY cycle_no DESC) c`;
 const BKK_TODAY = `CONVERT(date, SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')`;
 const BKK_DATE = (col: string) => `CONVERT(date, ${col} AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time')`;
 /** Bangkok days since recruiting_started_at (never negative) -- the same value /api/kpi buckets */
@@ -40,23 +41,30 @@ const AGING_FILTER: Record<string, string> = {
   '>90': `c.closed_at IS NULL AND c.recruiting_started_at IS NOT NULL AND ${AGING_DAYS} > 90`,
   not_started: `c.closed_at IS NULL AND c.recruiting_started_at IS NULL`,
 };
-const EXTERNAL_PLAN_SQL = `v.fulfillment_plan IN (N'External Recruit', N'Parallel Search')`;
+const EXTERNAL_PLAN_SQL = `v.fulfillment_plan = N'External Recruit'`;
 const INTERNAL_PLAN_SQL = `v.fulfillment_plan IN (N'Internal Promote', N'Internal Transfer')`;
 const REOPEN_REASONS: Record<string, string> = { resign: 'ลาออก', transfer: 'โยกย้าย', promote: 'เลื่อนตำแหน่ง', other: 'อื่นๆ' };
 
-/** keep the current cycle in step with plan/status: started = first active status, closed = Closed / Promote Done / Transfer Done / Cancel */
-async function syncCycle(tx: sql.Transaction, id: number, finalPlan: string | null, finalStatus: string | null, statusActivated: boolean) {
-  const closed = finalPlan === 'Cancel / No Replacement' || isDoneStatus(finalStatus);
-  await new sql.Request(tx).input('id', sql.Int, id).input('closed', sql.Bit, closed).input('started', sql.Bit, statusActivated).query(`
+/**
+ * keep the current cycle in step with plan/status.
+ * started = first active status; closed = External "Closed", or Promote/Transfer Done once its effective date has come (Bangkok day <= today);
+ * a pending Done (effective date in the future) keeps the cycle open and is closed later by the hourly job (jobs.ts).
+ */
+async function syncCycle(tx: sql.Transaction, id: number, o: { closed: boolean; closedOn?: string | null; started: boolean; effective: string | null }) {
+  await new sql.Request(tx).input('id', sql.Int, id).input('closed', sql.Bit, o.closed).input('started', sql.Bit, o.started)
+    .input('eff', sql.Date, o.effective).input('con', sql.Date, o.closedOn ?? null).query(`
     IF NOT EXISTS (SELECT 1 FROM vm.vacancy_cycle WHERE vacancy_id = @id)
       INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at) SELECT vacancy_id, 1, CAST(CAST(opened_on AS datetime2) AT TIME ZONE 'SE Asia Standard Time' AT TIME ZONE 'UTC' AS datetime2) FROM vm.vacancy WHERE vacancy_id = @id;
     DECLARE @c int = (SELECT MAX(cycle_no) FROM vm.vacancy_cycle WHERE vacancy_id = @id);
     UPDATE vm.vacancy_cycle SET
       recruiting_started_at = CASE WHEN @started = 1 AND recruiting_started_at IS NULL THEN SYSUTCDATETIME() ELSE recruiting_started_at END,
-      closed_at = CASE WHEN @closed = 1 THEN COALESCE(closed_at, SYSUTCDATETIME()) ELSE NULL END
+      closed_at = CASE WHEN @closed = 1 THEN COALESCE(closed_at, SYSUTCDATETIME()) ELSE NULL END,
+      effective_date = @eff
     WHERE vacancy_id = @id AND cycle_no = @c;
-    UPDATE vm.vacancy SET closed_on = CASE WHEN @closed = 1 THEN COALESCE(closed_on, ${BKK_TODAY}) ELSE NULL END WHERE vacancy_id = @id;`);
+    UPDATE vm.vacancy SET closed_on = CASE WHEN @closed = 1 THEN COALESCE(@con, closed_on, ${BKK_TODAY}) ELSE NULL END WHERE vacancy_id = @id;`);
 }
+const validDay = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x)) && new Date(x + 'T00:00:00Z').toISOString().slice(0, 10) === x;
+const thaiDay = (iso: string) => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${Number(y) + 543}`; };
 
 type Row = Record<string, any>;
 
@@ -175,11 +183,10 @@ export async function createApp(): Promise<FastifyInstance> {
   const filterWhere = (p: Principal, q: Record<string, unknown>, rq: sql.Request): string[] => {
     const str = (k: string, max: number) => (typeof q[k] === 'string' && q[k] ? (q[k] as string).slice(0, max) : '');
     const where = [scopeSql(p, rq)];
-    const store = str('store', 3), queue = str('queue', 10), text = str('q', 100), plan = str('plan', 60), status = str('status', 60),
+    const store = str('store', 3), text = str('q', 100), plan = str('plan', 60), status = str('status', 60),
       recruiter = str('recruiter', 100), level = str('level', 80), region = str('region', 60), subregion = str('subregion', 60),
       department = str('department', 80), aging = str('aging', 12), group = str('group', 10), cycle = str('cycle', 10), open = str('open', 2);
     if (store) { rq.input('store', sql.Char(3), store); where.push('v.store_code = @store'); }
-    if (queue) { rq.input('queue', sql.VarChar(10), queue); where.push('v.queue_group = @queue'); }
     if (text) { rq.input('q', sql.NVarChar(100), `%${text.replace(/[\\%_[]/g, '\\$&')}%`); where.push(`(v.position_title LIKE @q ESCAPE '\\' OR v.department LIKE @q ESCAPE '\\' OR s.name_th LIKE @q ESCAPE '\\')`); }
     if (plan === NONE) where.push('v.fulfillment_plan IS NULL');
     else if (plan) { rq.input('plan', sql.NVarChar(60), plan); where.push('v.fulfillment_plan = @plan'); }
@@ -198,12 +205,12 @@ export async function createApp(): Promise<FastifyInstance> {
     if (aging) where.push(AGING_FILTER[aging] ? `(${AGING_FILTER[aging]})` : '1=0');
     if (group) where.push(group === 'external' ? EXTERNAL_PLAN_SQL : group === 'internal' ? INTERNAL_PLAN_SQL : '1=0');
     if (cycle) where.push(cycle === 'open' ? 'c.closed_at IS NULL' : '1=0');
-    if (open) where.push(open === '1' ? `v.queue_group <> 'CLOSED'` : '1=0');
+    if (open) where.push(open === '1' ? 'v.is_open = 1' : open === '0' ? 'v.is_open = 0' : '1=0'); // 1 = open vacancy, 0 = closed ("ไม่ว่าง")
     return where;
   };
 
   // filters that only make sense for a vacancy: with any of them, "filled" placeholder rows are not returned
-  const VACANCY_ONLY = ['queue', 'plan', 'status', 'recruiter', 'aging', 'group', 'cycle', 'open'];
+  const VACANCY_ONLY = ['plan', 'status', 'recruiter', 'aging', 'group', 'cycle', 'open'];
 
   /** Positions of the store budget that are not vacant: one row per store x department x level, filled_hc = budget_hc - SUM(headcount of every vacancy in the group). */
   const filledRows = async (p: Principal, q: Record<string, unknown>): Promise<Row[]> => {
@@ -225,7 +232,7 @@ export async function createApp(): Promise<FastifyInstance> {
       LEFT JOIN t ON t.department = b.department AND t.level = b.level AND t.rn = 1
       WHERE ${where.join(' AND ')} ORDER BY b.store_code, b.department, b.level`);
     return rs.recordset.map(r => ({ ...r, store_code: String(r.store_code).trim(), row_type: 'filled', vacancy_id: null, row_key: `f:${String(r.store_code).trim()}|${r.department}|${r.level}`,
-      fulfillment_plan: null, recruitment_status: null, recruiter: null, queue_group: null, headcount: r.filled_hc, dq: [] }));
+      fulfillment_plan: null, recruitment_status: null, recruiter: null, is_open: null, headcount: r.filled_hc, dq: [] }));
   };
 
   app.get('/api/vacancies', async req => {
@@ -235,7 +242,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const rows = rs.recordset.map(r => shape(p, r));
     if (q.include_filled !== '1') return { rows };
     // include_filled=1: rows get a row_type (open first, then closed, then the "not vacant" budget positions)
-    for (const r of rows) { r.row_type = r.queue_group === 'CLOSED' ? 'closed' : 'open'; r.row_key = `v:${r.vacancy_id}`; }
+    for (const r of rows) { r.row_type = r.is_open ? 'open' : 'closed'; r.row_key = `v:${r.vacancy_id}`; }
     const filled = VACANCY_ONLY.some(k => typeof q[k] === 'string' && q[k]) ? [] : await filledRows(p, q);
     const rank = (r: Row) => (r.row_type === 'open' ? 0 : r.row_type === 'closed' ? 1 : 2);
     return { rows: [...rows, ...filled].map((r, i) => [i, r] as const).sort((a, b) => rank(a[1]) - rank(b[1]) || a[0] - b[0]).map(x => x[1]) };
@@ -271,7 +278,7 @@ export async function createApp(): Promise<FastifyInstance> {
       });
     }
     const buf = Buffer.from(await wb.xlsx.writeBuffer());
-    const filters = JSON.stringify(Object.fromEntries(['q', 'store', 'queue', 'plan', 'status', 'recruiter', 'level', 'region', 'department'].filter(k => typeof q[k] === 'string' && q[k]).map(k => [k, String(q[k]).slice(0, 40)])));
+    const filters = JSON.stringify(Object.fromEntries(['q', 'store', 'plan', 'status', 'recruiter', 'level', 'region', 'department'].filter(k => typeof q[k] === 'string' && q[k]).map(k => [k, String(q[k]).slice(0, 40)])));
     await (await getPool()).request().input('e', sql.NVarChar(256), p.email).input('role', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip)
       .input('n', sql.NVarChar(1000), String(rs.recordset.length)).input('note', sql.NVarChar(300), filters.slice(0, 300))
       .query(`INSERT INTO vm.audit_log (user_email, role, ip, action, field, new_value, note) VALUES (@e, @role, @ip, 'EXPORT', 'rows', @n, @note)`);
@@ -305,6 +312,16 @@ export async function createApp(): Promise<FastifyInstance> {
     const budgetHc = addBudget ? Number(b.budget_hc) : 0;
     if (addBudget && (!Number.isInteger(budgetHc) || budgetHc < 1 || budgetHc > 999)) errors.push('Budget HC ต้องเป็นจำนวนเต็ม 1–999');
     if (clean.headcount === undefined) clean.headcount = 1;
+    // a plan chosen at creation gets its default status (Internal -> In Progress, Hold -> Hold, External -> waits for TA); Hold needs a Note
+    const newNote = typeof b.note === 'string' ? b.note.trim() : '';
+    let newComment: string | null = null;
+    if (createVacancy && clean.fulfillment_plan) {
+      clean.recruitment_status = defaultStatus(clean.fulfillment_plan);
+      if (statusGroup(clean.fulfillment_plan) === 'hold') {
+        const m = textProblem(newNote, 'Note') ?? (newNote.length > 1800 ? 'Note ยาวเกิน 1800 ตัวอักษร' : null);
+        if (m) errors.push(`Plan Hold ต้องกรอก Note/Comment: ${m}`); else newComment = `Hold: ${newNote}`;
+      }
+    }
     if (errors.length) return reply.code(422).send({ error: 'validation', errors });
     // default Recruiter (owner) of the department, configured by ADMIN
     if (createVacancy) {
@@ -320,7 +337,7 @@ export async function createApp(): Promise<FastifyInstance> {
       if (!isAdmin) {
         // the structure is fixed by the Budget: the group must exist and the open vacancies (+ the new one) must fit in budget_hc
         const g = (await by().input('hc', sql.Int, clean.headcount).query(`SELECT b.budget_hc,
-            (SELECT COALESCE(SUM(v.headcount), 0) FROM vm.vacancy v WITH (UPDLOCK, HOLDLOCK) WHERE v.store_code = b.store_code AND v.department = b.department AND v.level = b.level AND v.queue_group <> 'CLOSED') AS open_hc
+            (SELECT COALESCE(SUM(v.headcount), 0) FROM vm.vacancy v WITH (UPDLOCK, HOLDLOCK) WHERE v.store_code = b.store_code AND v.department = b.department AND v.level = b.level AND v.is_open = 1) AS open_hc
           FROM core.manpower_budget b WHERE b.store_code = @store AND b.department = @dept AND b.level = @lvl`)).recordset[0];
         if (!g || g.open_hc + clean.headcount > g.budget_hc) { await tx.rollback(); return reply.code(422).send({ error: 'out_of_budget', message: OUT_OF_BUDGET, errors: [OUT_OF_BUDGET] }); }
       }
@@ -345,7 +362,10 @@ export async function createApp(): Promise<FastifyInstance> {
       await new sql.Request(tx).input('id', sql.Int, id).input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim())
         .input('r', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip)
         .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action) VALUES (@e, @n, @r, @ip, @id, 'CREATE');
-                INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at) VALUES (@id, 1, SYSUTCDATETIME());`);
+                INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at, recruiting_started_at) VALUES (@id, 1, SYSUTCDATETIME(), ${isActiveStatus(clean.recruitment_status) ? 'SYSUTCDATETIME()' : 'NULL'});
+                ${clean.recruitment_status ? 'UPDATE vm.vacancy SET recruitment_status_changed_at = SYSUTCDATETIME(), recruitment_status_changed_by = @n WHERE vacancy_id = @id;' : ''}`);
+      if (newComment) await new sql.Request(tx).input('id', sql.Int, id).input('b', sql.NVarChar(2000), newComment).input('n', sql.NVarChar(200), b.acting_name.trim()).input('e', sql.NVarChar(256), p.email).input('r', sql.VarChar(20), p.role)
+        .query(`INSERT INTO vm.vacancy_comment (vacancy_id, body, author_name, author_email, author_role) VALUES (@id, @b, @n, @e, @r)`);
       await tx.commit();
       publish({ type: 'vacancy.created', id, store_code: store, by: b.acting_name.trim(), at: new Date().toISOString() });
       const out = shape(p, (await getOne(id))!);
@@ -366,26 +386,50 @@ export async function createApp(): Promise<FastifyInstance> {
     if (typeof b.row_version !== 'string' || !/^\d{1,19}$/.test(b.row_version)) return reply.code(400).send({ error: 'row_version_required', got: typeof b.row_version === 'string' ? b.row_version.length : typeof b.row_version });
     const [clean, errors] = await cleanFields(changes, allowed);
     if (errors.length) return reply.code(422).send({ error: 'validation', errors });
+    const fail = (m: string, code = 422) => reply.code(code).send({ error: 'validation', message: m, errors: [m] });
     const notes: Record<string, string> = {}; const CLEARED = 'ล้างเพราะเปลี่ยน Plan';
     const planChanged = 'fulfillment_plan' in clean && clean.fulfillment_plan !== cur.fulfillment_plan;
     const finalPlan: string | null = 'fulfillment_plan' in clean ? clean.fulfillment_plan : cur.fulfillment_plan;
-    // Promote/Transfer status only applies to Internal Promote / Transfer plans: clear it when the plan moves elsewhere
+    const cycleClosed = !!cur.cycle_closed_at;
+    const today = bangkokDay();
+    // Promote/Transfer status field only applies to Internal plans: clear it when the plan moves elsewhere
     if ('fulfillment_plan' in clean && !INTERNAL_PLANS.has(clean.fulfillment_plan) && cur.internal_status && !('internal_status' in clean) && allowed.includes('internal_status')) { clean.internal_status = null; notes.internal_status = CLEARED; }
-    // Recruitment Status depends on the plan: External/Parallel -> recruitment_status domain, Internal Promote/Transfer -> internal_progress, Hold/Cancel -> none
+
+    // ---- Recruitment Status by plan. External -> TA/ADMIN; Internal -> HR (In Progress -> Done needs effective date + Note); Hold -> automatic (Note required) ----
     const group = statusGroup(finalPlan);
-    if (hasStatus) {
-      if (rawStatus !== null && typeof rawStatus !== 'string') return reply.code(422).send({ error: 'validation', errors: ['สถานะต้องเป็นข้อความ'] });
+    let effective: string | null | undefined; // undefined = effective date unchanged
+    let comment: string | null = null;        // Note saved to the notes system together with the change
+    const note = typeof b.note === 'string' ? b.note.trim() : '';
+    const noteProblem = () => textProblem(note, 'Note') ?? (note.length > 1800 ? 'Note ยาวเกิน 1800 ตัวอักษร' : null);
+    if (planChanged) {
+      if (hasStatus) return fail('เปลี่ยน Plan แล้วระบบตั้งสถานะเริ่มต้นให้อัตโนมัติ ส่งสถานะมาพร้อมกันไม่ได้');
+      if (cycleClosed) return fail('ตำแหน่งนี้ปิดแล้ว เปลี่ยน Plan ไม่ได้ — ใช้ "เปิดหาทดแทน"');
+      if (statusGroup(finalPlan) === 'hold') { const m = noteProblem(); if (m) return fail(`Plan Hold ต้องกรอก Note/Comment: ${m}`); comment = `Hold: ${note}`; }
+      const def = defaultStatus(finalPlan);
+      clean.recruitment_status = def; notes.recruitment_status = def ? `ตั้งสถานะเริ่มต้นตาม Plan (${finalPlan})` : CLEARED;
+      effective = null;
+    } else if (hasStatus) {
+      if (rawStatus !== null && typeof rawStatus !== 'string') return fail('สถานะต้องเป็นข้อความ');
       const value = rawStatus === null || rawStatus.trim() === '' ? null : rawStatus.trim();
-      if (value !== null) {
-        if (group === 'none') return reply.code(422).send({ error: 'validation', errors: [`Plan "${finalPlan ?? '-'}" ไม่มีสถานะ (ต้องเว้นว่าง)`] });
-        const lk = await lookups(); const dom = group === 'external' ? 'recruitment_status' : 'internal_progress';
-        if (!allowedStatuses(finalPlan).includes(value) || !lk.map[dom]?.has(value)) return reply.code(422).send({ error: 'validation', errors: [`สถานะ "${value}" ไม่ตรงกับ Plan "${finalPlan}"`] });
+      if (group === 'none') { if (value !== null) return fail(`Plan "${finalPlan ?? '-'}" ไม่มีสถานะ (ต้องเว้นว่าง)`); }
+      else if (group === 'hold') return fail('สถานะ Hold ตั้งอัตโนมัติตาม Plan (เปลี่ยน Plan เพื่อเปลี่ยนสถานะ)');
+      else {
+        if (value !== null) {
+          const lk = await lookups(); const dom = group === 'external' ? 'recruitment_status' : 'internal_progress';
+          if (!allowedStatuses(finalPlan).includes(value) || !lk.map[dom]?.has(value)) return fail(`สถานะ "${value}" ไม่ตรงกับ Plan "${finalPlan}"`);
+        }
+        if (!canEditStatus(p.role, group)) return reply.code(403).send({ error: 'forbidden_fields', fields: ['recruitment_status'], message: group === 'external' ? 'สถานะ External จัดการโดย TA / ADMIN เท่านั้น' : `role ${p.role} แก้สถานะของ Plan นี้ไม่ได้` });
+        if (group === 'internal') {
+          if (value === null) return fail('Internal Plan ต้องมีสถานะ (In Progress / Done)');
+          if (cycleClosed) return fail('ตำแหน่งนี้ปิดแล้ว (ถึงวันที่มีผลแล้ว) เปลี่ยนสถานะไม่ได้ — ใช้ "เปิดหาทดแทน"');
+          if (isInternalDone(value) && cur.recruitment_status !== value) {
+            if (!validDay(b.effective_date)) return fail(`${value} ต้องระบุ "วันที่มีผล" (YYYY-MM-DD)`);
+            const m = noteProblem(); if (m) return fail(`${value} ต้องกรอก Note/Comment: ${m}`);
+            effective = b.effective_date; comment = `${value} · มีผล ${thaiDay(b.effective_date)} — ${note}`; notes.recruitment_status = `วันที่มีผล ${thaiDay(b.effective_date)}`;
+          } else if (value === 'In Progress' && isInternalDone(cur.recruitment_status)) { effective = null; notes.recruitment_status = 'เปลี่ยนกลับก่อนวันที่มีผล (ล้างวันที่มีผล)'; }
+        }
+        clean.recruitment_status = value;
       }
-      if (!(canEditStatus(p.role, group) || (value === null && canEditStatus(p.role, statusGroup(cur.fulfillment_plan)))))
-        return reply.code(403).send({ error: 'forbidden_fields', fields: ['recruitment_status'], message: `role ${p.role} แก้สถานะของ Plan นี้ไม่ได้` });
-      clean.recruitment_status = value;
-    } else if (planChanged && cur.recruitment_status && !allowedStatuses(finalPlan).includes(cur.recruitment_status)) {
-      clean.recruitment_status = null; notes.recruitment_status = CLEARED; // plan moved to another group / Hold / Cancel
     }
     const diff = Object.keys(clean).filter(k => String(clean[k] ?? '') !== String(cur[k] ?? ''));
     // optimistic lock first: a stale row_version is a conflict even when nothing would change
@@ -403,17 +447,19 @@ export async function createApp(): Promise<FastifyInstance> {
         updated_at = SYSUTCDATETIME(), updated_by = @by, acting_name = @name
         WHERE vacancy_id = @id AND CAST(row_version AS bigint) = @rv`);
       if (up.rowsAffected[0] === 0) { await tx.rollback(); return reply.code(409).send({ error: 'conflict', message: 'มีคนแก้ไขแถวนี้ไปแล้ว', current: shape(p, (await getOne(id))!) }); }
-      for (const k of diff) {
-        await new sql.Request(tx).input('id', sql.Int, id).input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim())
-          .input('r', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip).input('f', sql.VarChar(60), k)
-          .input('o', sql.NVarChar(1000), cur[k] === null || cur[k] === undefined ? null : String(cur[k]))
-          .input('nv', sql.NVarChar(1000), clean[k] === null ? null : String(clean[k]))
-          .input('note', sql.NVarChar(300), notes[k] ?? null)
-          .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, old_value, new_value, note) VALUES (@e,@n,@r,@ip,@id,'UPDATE',@f,@o,@nv,@note)`);
-      }
-      if (diff.includes('fulfillment_plan') || diff.includes('recruitment_status')) {
-        const finalStatus: string | null = 'recruitment_status' in clean ? clean.recruitment_status : cur.recruitment_status;
-        await syncCycle(tx, id, finalPlan, finalStatus, diff.includes('recruitment_status') && !!finalStatus && !isDoneStatus(finalStatus));
+      const audit = (k: string, o: string | null, n: string | null, note: string | null) => new sql.Request(tx).input('id', sql.Int, id).input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim())
+        .input('r', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip).input('f', sql.VarChar(60), k).input('o', sql.NVarChar(1000), o).input('nv', sql.NVarChar(1000), n).input('note', sql.NVarChar(300), note)
+        .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, old_value, new_value, note) VALUES (@e,@n,@r,@ip,@id,'UPDATE',@f,@o,@nv,@note)`);
+      for (const k of diff) await audit(k, cur[k] === null || cur[k] === undefined ? null : String(cur[k]), clean[k] === null ? null : String(clean[k]), notes[k] ?? null);
+      const finalStatus: string | null = 'recruitment_status' in clean ? clean.recruitment_status : cur.recruitment_status;
+      const effFinal: string | null = effective !== undefined ? effective : (cur.effective_date ?? null);
+      if (effective !== undefined && (effective ?? null) !== (cur.effective_date ?? null)) await audit('effective_date', cur.effective_date ?? null, effective, effective ? 'วันที่มีผลของสถานะ Done' : 'ล้างวันที่มีผล');
+      if (comment) await new sql.Request(tx).input('id', sql.Int, id).input('b', sql.NVarChar(2000), comment).input('n', sql.NVarChar(200), b.acting_name.trim()).input('e', sql.NVarChar(256), p.email).input('r', sql.VarChar(20), p.role)
+        .query(`INSERT INTO vm.vacancy_comment (vacancy_id, body, author_name, author_email, author_role) VALUES (@id, @b, @n, @e, @r)`);
+      if (diff.includes('fulfillment_plan') || diff.includes('recruitment_status') || effective !== undefined) {
+        const done = isInternalDone(finalStatus) && !!effFinal;
+        const closeNow = finalStatus === 'Closed' || (done && effFinal! <= today);
+        await syncCycle(tx, id, { closed: closeNow, closedOn: done && closeNow ? effFinal : null, started: diff.includes('recruitment_status') && isActiveStatus(finalStatus), effective: done ? effFinal : null });
       }
       await tx.commit();
     } catch (e) { await tx.rollback(); throw e; }
@@ -429,7 +475,7 @@ export async function createApp(): Promise<FastifyInstance> {
     { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const r = await (await getPool()).request().input('s', sql.Char(3), code).input('by', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim())
       .query(`UPDATE vm.vacancy SET last_confirmed_on = CONVERT(date, SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time'), updated_at = SYSUTCDATETIME(), updated_by = @by, acting_name = @n
-              WHERE store_code = @s AND queue_group NOT IN ('CLOSED')`);
+              WHERE store_code = @s AND is_open = 1`);
     await (await getPool()).request().input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim()).input('r', sql.VarChar(20), p.role)
       .input('ip', sql.VarChar(64), req.ip).input('s', sql.NVarChar(1000), code)
       .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, new_value) VALUES (@e, @n, @r, @ip, NULL, 'CONFIRM', 'store', @s)`);
@@ -441,13 +487,13 @@ export async function createApp(): Promise<FastifyInstance> {
   app.get('/api/kpi', async req => {
     const p = req.principal; const rq = (await getPool()).request();
     const rs = await rq.query(`SELECT v.store_code, s.subregion, s.regional_group, v.headcount, v.fulfillment_plan,
-        v.internal_status, v.recruitment_status, v.queue_group,
+        v.internal_status, v.recruitment_status, v.is_open,
         DATEDIFF(day, v.last_confirmed_on, ${BKK_TODAY}) AS since_confirm,
         v.recruiter, c.recruiting_started_at, c.closed_at,
         ${AGING_DAYS} AS aging_days
       ${FROM} WHERE ${scopeSql(p, rq)}`);
     const rows = rs.recordset; const by = (f: (r: Row) => string) => rows.reduce((m: Record<string, number>, r) => { const k = f(r); m[k] = (m[k] ?? 0) + 1; return m; }, {});
-    const open = rows.filter(r => r.queue_group !== 'CLOSED');
+    const open = rows.filter(r => r.is_open);
     const dqRows = rows.filter(r => dqIssues(r as unknown as VacancyRules).length > 0).length;
     const region = (r: Row) => r.regional_group ?? '-';
     const cycleOpen = rows.filter(r => !r.closed_at);                      // current cycle not closed
@@ -455,20 +501,21 @@ export async function createApp(): Promise<FastifyInstance> {
     // Aging: open cycles that have started recruiting, counted from recruiting_started_at (Bangkok days); not started shown separately
     const bucket = (d: number) => (d <= 30 ? '0-30' : d <= 60 ? '31-60' : d <= 90 ? '61-90' : '>90');
     const aging = ordered(['0-30', '31-60', '61-90', '>90', 'ยังไม่เริ่มสรรหา'], r => (r.recruiting_started_at ? bucket(r.aging_days) : 'ยังไม่เริ่มสรรหา'), cycleOpen);
-    // Pipeline (TA): External Recruit / Parallel Search, open cycle, every stage in order even when 0
+    // Pipeline (TA): External Recruit, open cycle, every stage in order even when 0
     const NONE = 'ยังไม่ระบุสถานะ';
     const pipeline = ordered([NONE, 'Recruiting', 'Review CV', 'Interview', 'Hiring', 'Onboarding'], r => r.recruitment_status ?? NONE,
       cycleOpen.filter(r => statusGroup(r.fulfillment_plan) === 'external'));
+    // Internal (Promote / Transfer): In Progress / Done pending its effective date (cycle still open = still vacant) / Done (cycle closed).
+    // A status that does not fit the plan (DQ "สถานะไม่ตรงกับ Plan") is left out, so every number equals its drill-down list.
     const internalRows = rows.filter(r => statusGroup(r.fulfillment_plan) === 'internal');
-    // a status that does not fit the plan (DQ "สถานะไม่ตรงกับ Plan") is left out of both pipelines, so every number equals its drill-down list
-    const pipeline_internal = ordered([NONE, 'In Progress', 'Done'], r => (!r.recruitment_status ? NONE : r.recruitment_status === 'In Progress' ? 'In Progress' : r.recruitment_status === 'Promote Done' || r.recruitment_status === 'Transfer Done' ? 'Done' : ''), internalRows);
+    const pipeline_internal = ordered(['In Progress', 'Done (รอมีผล)', 'Done'], r => (r.recruitment_status === 'In Progress' ? 'In Progress' : isInternalDone(r.recruitment_status) ? (r.closed_at ? 'Done' : 'Done (รอมีผล)') : ''), internalRows);
     // Time to Fill: average days from recruiting_started_at to closed_at over every closed cycle (history included)
     const rq2 = (await getPool()).request();
     const ttf = await rq2.query(`SELECT COUNT(*) AS n, AVG(CAST(DATEDIFF(minute, cy.recruiting_started_at, cy.closed_at) AS float)) / 1440.0 AS avg_days
       FROM vm.vacancy_cycle cy JOIN vm.vacancy v ON v.vacancy_id = cy.vacancy_id
       WHERE cy.closed_at IS NOT NULL AND cy.recruiting_started_at IS NOT NULL AND ${scopeSql(p, rq2)}`);
     const t = ttf.recordset[0];
-    // Workload per Recruiter: open vacancies (queue <> CLOSED) and the average aging of their started, still-open cycles
+    // Workload per Recruiter: open vacancies and the average aging of their started, still-open cycles
     const wl = new Map<string, { n: number; ag: number[] }>();
     for (const r of open) {
       const k = typeof r.recruiter === 'string' && r.recruiter.trim() ? r.recruiter.trim() : '';
@@ -478,11 +525,12 @@ export async function createApp(): Promise<FastifyInstance> {
     }
     const workload = [...wl.entries()].map(([name, e]) => ({ recruiter: name || null, open: e.n, avg_aging: e.ag.length ? Math.round((e.ag.reduce((a, b) => a + b, 0) / e.ag.length) * 10) / 10 : null,
       unlisted: !!name && !recruiterCache.byLower.has(name.toLowerCase()) })).sort((a, b) => b.open - a.open || String(a.recruiter).localeCompare(String(b.recruiter), 'th'));
-    // summary by Fulfillment Plan (all rows), every plan of the lookup in order even when 0
-    const planKeys = [...(await lookups()).list.fulfillment_plan?.map(o => o.code) ?? [], NONE_PLAN];
-    const by_plan = ordered(planKeys, r => r.fulfillment_plan ?? NONE_PLAN, rows);
+    // summary by status of the position: closed ("ไม่ว่าง") rows first, the rest by Fulfillment Plan; the parts add up to the total
+    const CLOSED_KEY = '__closed__';
+    const planKeys = [...(await lookups()).list.fulfillment_plan?.map(o => o.code) ?? [], NONE_PLAN, CLOSED_KEY];
+    const by_plan = ordered(planKeys, r => (r.is_open ? (r.fulfillment_plan ?? NONE_PLAN) : CLOSED_KEY), rows);
     return {
-      total: rows.length, open: open.length, by_queue: by(r => r.queue_group),
+      total: rows.length, open: open.length,
       dq_rows: dqRows, dq_rate: rows.length ? dqRows / rows.length : 0,
       confirmed_7d: open.length ? open.filter(r => r.since_confirm !== null && r.since_confirm <= 7).length / open.length : 0,
       aging, by_region: by(region), pipeline, pipeline_internal, workload, by_plan,
@@ -583,7 +631,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
       const last = (await new sql.Request(tx).input('id', sql.Int, id).query(`SELECT TOP 1 cycle_no, closed_at FROM vm.vacancy_cycle WITH (UPDLOCK) WHERE vacancy_id = @id ORDER BY cycle_no DESC`)).recordset[0];
-      const closed = last ? !!last.closed_at : (cur.fulfillment_plan === 'Cancel / No Replacement' || isDoneStatus(cur.recruitment_status));
+      const closed = last ? !!last.closed_at : !cur.is_open;
       if (!closed) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด เปิดหาทดแทนไม่ได้' }); }
       const no = (last?.cycle_no ?? 1) + 1; const name = b.acting_name.trim();
       const ownerRaw = (await new sql.Request(tx).input('d', sql.NVarChar(80), cur.department).query(`SELECT recruiter FROM vm.department_owner WHERE department = @d`)).recordset[0]?.recruiter;
@@ -635,7 +683,7 @@ export async function createApp(): Promise<FastifyInstance> {
     if (!canConfigureOwners(req.principal.role)) return reply.code(403).send({ error: 'forbidden' });
     const pool = await getPool();
     const rs = await pool.request().query(`SELECT d.department, o.recruiter, COUNT(v.vacancy_id) AS vacancies,
-        SUM(CASE WHEN v.queue_group <> 'CLOSED' AND (v.recruiter IS NULL OR v.recruiter = N'') THEN 1 ELSE 0 END) AS unassigned,
+        SUM(CASE WHEN v.is_open = 1 AND (v.recruiter IS NULL OR v.recruiter = N'') THEN 1 ELSE 0 END) AS unassigned,
         CONVERT(varchar(33), MAX(o.updated_at), 127) AS updated_at, MAX(o.acting_name) AS acting_name
       FROM (SELECT DISTINCT department FROM vm.vacancy UNION SELECT department FROM vm.department_owner) d
       LEFT JOIN vm.department_owner o ON o.department = d.department
@@ -661,7 +709,7 @@ export async function createApp(): Promise<FastifyInstance> {
       await rq().query(`MERGE vm.department_owner AS t USING (SELECT @d d) x ON t.department = x.d
         WHEN MATCHED THEN UPDATE SET recruiter = @r, updated_at = SYSUTCDATETIME(), updated_by = @e, acting_name = @n
         WHEN NOT MATCHED THEN INSERT (department, recruiter, updated_by, acting_name) VALUES (@d, @r, @e, @n);`);
-      const empty = `department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`;
+      const empty = `department = @d AND is_open = 1 AND (recruiter IS NULL OR recruiter = N'')`;
       const stores = await rq().query(`SELECT DISTINCT store_code FROM vm.vacancy WHERE ${empty}`);
       await rq().query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, old_value, new_value)
         SELECT @e, @n, @role, @ip, vacancy_id, 'UPDATE', 'recruiter', recruiter, @r FROM vm.vacancy WHERE ${empty}`);
@@ -681,7 +729,7 @@ export async function createApp(): Promise<FastifyInstance> {
     if (adminOnly(req, reply)) return reply;
     const rs = await (await getPool()).request().query(`SELECT r.recruiter_id, r.display_name, r.email, r.is_active, r.created_by, CONVERT(varchar(33), r.created_at, 127) AS created_at,
         (SELECT COUNT(*) FROM vm.vacancy v WHERE v.recruiter = r.display_name) AS vacancies,
-        (SELECT COUNT(*) FROM vm.vacancy v WHERE v.recruiter = r.display_name AND v.queue_group <> 'CLOSED') AS open_vacancies,
+        (SELECT COUNT(*) FROM vm.vacancy v WHERE v.recruiter = r.display_name AND v.is_open = 1) AS open_vacancies,
         (SELECT COUNT(*) FROM vm.department_owner o WHERE o.recruiter = r.display_name) AS owner_departments
       FROM vm.recruiter r ORDER BY r.is_active DESC, r.display_name`);
     // names used on vacancies but not in the master list (legacy data)
@@ -776,4 +824,3 @@ export async function createApp(): Promise<FastifyInstance> {
   return app;
 }
 
-export { queueGroup };

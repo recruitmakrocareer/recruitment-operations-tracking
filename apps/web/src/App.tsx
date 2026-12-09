@@ -2,11 +2,10 @@ import { levelRank } from './levelOrder';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type Me, type Row } from './api';
 import { clearLegacyActing, getActing, saveActing } from './acting';
-import { ACTION_TH, FIELD_TH, fmtDate, fmtDt } from './format';
+import { ACTION_TH, FIELD_TH, fmtDate, fmtDmy, fmtDt } from './format';
 import { textProblem } from './validate';
-import { allowedStatuses, REOPEN_REASONS, statusGroup } from './plans';
+import { allowedStatuses, defaultStatus, isInternalDone, REOPEN_REASONS, statusGroup } from './plans';
 
-const QUEUES = ['TA', 'INT', 'HOLD', 'PENDING', 'CLOSED', 'UNCLASS'];
 const FIELD_LABEL: Record<string, string> = {
   recruitment_status: 'สถานะสรรหา (Recruitment Status)', fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer',
   recruiter: 'Recruiter', start_date: 'วันเริ่มงาน',
@@ -17,9 +16,42 @@ const DATES = new Set(['start_date']);
 const ORDER = ['recruitment_status', 'fulfillment_plan', 'internal_status', 'recruiter', 'start_date'];
 
 /** ask for the acting name only when a save needs it; resolves to a valid name, or null if the user cancels */
-/** can this user edit the Recruitment Status of a vacancy with this plan? (External -> TA/ADMIN, Internal -> HR/ADMIN, Hold/Cancel -> nobody) */
+/** can this user edit the Recruitment Status of a vacancy with this plan? (External -> TA/ADMIN, Internal -> HR/ADMIN, Hold -> automatic) */
 const canEditStatus = (me: Me, plan?: string | null) => { const g = statusGroup(plan); return g === 'external' ? me.status_edit.external : g === 'internal' ? me.status_edit.internal : false; };
 const statusPill = (v?: string | null) => (v ? <span className={`pill st-${String(v).replace(/\s/g, '')}`}>{v}</span> : '-');
+/** Done (Promote / Transfer) that has not reached its effective date yet: the position still counts as vacant */
+const pendingBadge = (r: Row) => (isInternalDone(r.recruitment_status) && r.effective_date && r.is_open !== false ? <span className="pill pending cell-note">{r.recruitment_status} · มีผล {fmtDmy(r.effective_date)}</span> : null);
+/** External status of a vacancy HR cannot edit: read-only, "รอ TA" until TA sets one */
+const externalReadOnly = (r: Row) => (r.recruitment_status ? statusPill(r.recruitment_status) : <span className="pill wait">รอ TA</span>);
+
+/** modal that asks for a required Note (and optionally the effective date) -- used by Promote/Transfer Done and by the Hold plan */
+interface NoteOpts { title: string; message: string; withDate?: boolean; submitLabel: string }
+const NoteCtx = createContext<(o: NoteOpts) => Promise<{ date: string | null; note: string } | null>>(async () => null);
+const useAskNote = () => useContext(NoteCtx);
+function NoteModal({ opts, onAnswer }: { opts: NoteOpts; onAnswer: (r: { date: string | null; note: string } | null) => void }) {
+  const [date, setDate] = useState(''); const [note, setNote] = useState('');
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onAnswer(null); } };
+    window.addEventListener('keydown', h, true); return () => window.removeEventListener('keydown', h, true);
+  }, [onAnswer]);
+  const noteErr = note.trim() ? textProblem(note, 'Note') : 'กรุณากรอก Note/Comment';
+  const dateErr = opts.withDate && !date ? 'กรุณาระบุวันที่มีผล' : null;
+  return (
+    <div className="modal" role="dialog" aria-modal="true" onMouseDown={e => { if (e.target === e.currentTarget) onAnswer(null); }}>
+      <div className="modalbox">
+        <h3>{opts.title}</h3><p>{opts.message}</p>
+        {opts.withDate && <><label>วันที่มีผล (จำเป็น)</label><input type="date" value={date} onChange={e => setDate(e.target.value)} />
+          <small>ก่อนถึงวันที่มีผล ตำแหน่งยังนับเป็นตำแหน่งว่าง · วันนี้หรือย้อนหลังจะปิดทันที</small></>}
+        <label>Note / Comment (จำเป็น)</label><textarea autoFocus maxLength={1800} value={note} onChange={e => setNote(e.target.value)} />
+        {note.trim() && noteErr && <div className="err">{noteErr}</div>}
+        <p style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button className="sec" onClick={() => onAnswer(null)}>ยกเลิก</button>
+          <button className="pri" disabled={!!noteErr || !!dateErr} onClick={() => onAnswer({ date: opts.withDate ? date : null, note: note.trim() })}>{opts.submitLabel}</button></p>
+      </div>
+    </div>
+  );
+}
+
 
 /** Recruiter picker: active master names only; a legacy name that is not in the list stays selectable-as-is and is flagged */
 function RecruiterSelect({ value, options, onChange, disabled, className }: { value: string; options: string[]; onChange: (v: string | null) => void; disabled?: boolean; className?: string }) {
@@ -77,6 +109,7 @@ export default function App() {
   const flash = useRef<Set<number>>(new Set());
   const [ask, setAsk] = useState<{ initial: string; resolve: (n: string | null) => void } | null>(null);
   const [confirmAsk, setConfirmAsk] = useState<{ opts: ConfirmOpts; resolve: (yes: boolean) => void } | null>(null);
+  const [noteAsk, setNoteAsk] = useState<{ opts: NoteOpts; resolve: (r: { date: string | null; note: string } | null) => void } | null>(null);
   const [, setAck] = useState(0); // bump to re-render after the name changes (localStorage is not React state)
   useEffect(clearLegacyActing, []);
 
@@ -108,6 +141,7 @@ export default function App() {
   const finish = (name: string | null) => { if (name) { saveActing(me.email, name); setAck(n => n + 1); } ask?.resolve(name); setAsk(null); };
   return (
     <ConfirmCtx.Provider value={opts => new Promise<boolean>(resolve => setConfirmAsk({ opts, resolve }))}>
+    <NoteCtx.Provider value={opts => new Promise(resolve => setNoteAsk({ opts, resolve }))}>
     <ActingCtx.Provider value={{ ensure }}>
       <header>
         <h1>Vacancy Management · CP AXTRA</h1>
@@ -116,8 +150,10 @@ export default function App() {
       </header>
       <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : tab === 'dash' ? <Dash me={me} tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} /> : <Owners me={me} />}</main>
       {ask && <NameModal email={me.email} initial={ask.initial} onSubmit={finish} onCancel={() => finish(null)} />}
+      {noteAsk && <NoteModal opts={noteAsk.opts} onAnswer={r => { noteAsk.resolve(r); setNoteAsk(null); }} />}
       {confirmAsk && <ConfirmModal opts={confirmAsk.opts} onAnswer={yes => { confirmAsk.resolve(yes); setConfirmAsk(null); }} />}
     </ActingCtx.Provider>
+    </NoteCtx.Provider>
     </ConfirmCtx.Provider>
   );
 }
@@ -227,13 +263,14 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   };
   const NONE_ST = 'ยังไม่ระบุสถานะ';
   const stFilter = (key: string) => (key === NONE_ST ? NONE : key);
-  const planLabel = (c: string) => (c === NONE ? 'ยังไม่ระบุ Plan' : lk?.domains.fulfillment_plan?.find(o => o.code === c)?.label ?? c);
+  const planLabel = (c: string) => (c === NONE ? 'ยังไม่ระบุ Plan (ที่ยังเปิดอยู่)' : c === '__closed__' ? 'ไม่ว่าง (ปิดแล้ว)' : lk?.domains.fulfillment_plan?.find(o => o.code === c)?.label ?? c);
+  const planDrill = (key: string) => (key === '__closed__' ? q({ open: '0' }) : q({ plan: key, open: '1' }));
   const wl: Row[] = k.workload ?? []; const wmax = Math.max(1, ...wl.map(w => w.open));
   return (
     <>
       <div className="tiles">
         <div className="tile click" onClick={() => onDrill('')}><b>{k.total}</b><span>Vacancy ทั้งหมด · ตำแหน่ง (แถว)</span></div>
-        <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{k.open}</b><span>ตำแหน่ง (แถว) ที่ยังเปิดอยู่ · ไม่รวม CLOSED</span></div>
+        <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{k.open}</b><span>ตำแหน่ง (แถว) ที่ยังเปิดอยู่ · ไม่รวมตำแหน่งที่ปิดแล้ว</span></div>
         <div className="tile yellow"><b>{(k.dq_rate * 100).toFixed(1)}%</b><span>แถวข้อมูลไม่ครบ ({k.dq_rows})</span></div>
         <div className="tile"><b>{(k.confirmed_7d * 100).toFixed(0)}%</b><span>ยืนยันภายใน 7 วัน</span></div>
         <div className="tile green"><b>{k.time_to_fill.avg_days === null ? '-' : k.time_to_fill.avg_days}</b><span>Time to Fill เฉลี่ย (วัน) · จาก {k.time_to_fill.cycles} รอบที่ปิดแล้ว</span></div>
@@ -256,12 +293,11 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
           <tbody>{nb.rows.map(r => <tr key={`${r.store_code}|${r.department}|${r.level}`} className="row" onClick={() => onDrill(q({ store: r.store_code, department: r.department, level: r.level }))}>
             <td>{r.store_code} {r.store_name}</td><td>{r.department}</td><td>{r.level}</td><td>{r.vacancy_hc}</td><td>{r.vacancy_rows}</td></tr>)}</tbody></table></div></div>}
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
-        {bars('Queue Group', k.by_queue, 'var(--blue)', false, key => q({ queue: key }))}
         {bars('Aging (วัน นับจากเริ่มสรรหา · รอบที่ยังไม่ปิด)', k.aging, 'var(--yellow)', true, key => q({ aging: key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : key }))}
-        {bars('Pipeline (TA) · External / Parallel ที่ยังไม่ปิด', k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }))}
-        {bars('Internal (Promote / Transfer)', k.pipeline_internal, 'var(--green)', true, key => q({ group: 'internal', status: key === 'Done' ? '__done__' : stFilter(key) }))}
+        {bars('Pipeline (TA) · External Recruit ที่ยังไม่ปิด', k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }), key => (key === NONE_ST ? 'รอ TA (ยังไม่ระบุสถานะ)' : key))}
+        {bars('Internal (Promote / Transfer)', k.pipeline_internal, 'var(--green)', true, key => (key === 'In Progress' ? q({ group: 'internal', status: 'In Progress' }) : key === 'Done' ? q({ group: 'internal', status: '__done__', open: '0' }) : q({ group: 'internal', status: '__done__', cycle: 'open' })))}
         {bars('Vacancy ตาม Region', k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }))}
-        {bars('สรุปตาม Fulfillment Plan', k.by_plan, 'var(--blue)', true, key => q({ plan: key }), planLabel)}
+        {bars('สรุปตาม Fulfillment Plan (ที่ยังเปิดอยู่ + ไม่ว่าง)', k.by_plan, 'var(--blue)', true, planDrill, planLabel)}
         <div className="card"><h3>Workload ต่อ Recruiter · ตำแหน่งที่ยังเปิด / Aging เฉลี่ย (วัน)</h3>
           {wl.length === 0 && <small>ไม่มีตำแหน่งที่ยังเปิด</small>}
           {wl.map(w => <div className="bar click" key={w.recruiter ?? NONE} role="button" tabIndex={0} title="คลิกเพื่อดูรายการ" onClick={() => onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE }))}
@@ -275,13 +311,13 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
 }
 
 const NONE = '__none__';
-const FILTER_NAME: Record<string, string> = { q: 'คำค้น', queue: 'Queue', plan: 'Plan', status: 'สถานะ', recruiter: 'Recruiter', level: 'Level', region: 'Region', department: 'แผนก', aging: 'Aging', group: 'กลุ่ม', cycle: 'รอบ', open: 'ยังเปิดอยู่' };
-const EMPTY_FILTERS = { q: '', store: '', queue: '', plan: '', status: '', recruiter: '', level: '', region: '', department: '', filled: '', aging: '', group: '', cycle: '', open: '' };
+const FILTER_NAME: Record<string, string> = { q: 'คำค้น', plan: 'Plan', status: 'สถานะ', recruiter: 'Recruiter', level: 'Level', region: 'Region', department: 'แผนก', aging: 'Aging', group: 'กลุ่ม', cycle: 'รอบ', open: 'ยังเปิดอยู่' };
+const EMPTY_FILTERS = { q: '', store: '', plan: '', status: '', recruiter: '', level: '', region: '', department: '', filled: '', aging: '', group: '', cycle: '', open: '' };
 /** filters that come from Dashboard drill-down: shown as removable chips instead of dropdowns */
 const CHIPS: Record<string, (v: string) => string> = {
   department: v => `แผนก ${v}`,
-  aging: v => `Aging ${v === 'not_started' ? 'ยังไม่เริ่มสรรหา' : v + ' วัน'}`, group: v => (v === 'external' ? 'External / Parallel' : v === 'internal' ? 'Internal' : v),
-  cycle: v => (v === 'open' ? 'รอบที่ยังไม่ปิด' : v), open: () => 'ยังเปิดอยู่ (ไม่รวม CLOSED)',
+  aging: v => `Aging ${v === 'not_started' ? 'ยังไม่เริ่มสรรหา' : v + ' วัน'}`, group: v => (v === 'external' ? 'External Recruit' : v === 'internal' ? 'Internal' : v),
+  cycle: v => (v === 'open' ? 'รอบที่ยังไม่ปิด' : v), open: v => (v === '0' ? 'ไม่ว่าง (ปิดแล้ว)' : 'ยังเปิดอยู่ (ไม่รวมตำแหน่งที่ปิดแล้ว)'),
 };
 const readFilters = () => { const p = new URLSearchParams(location.search); return Object.fromEntries(Object.entries(EMPTY_FILTERS).map(([k]) => [k, p.get(k) ?? ''])) as typeof EMPTY_FILTERS; };
 const readSort = () => { const p = new URLSearchParams(location.search); const key = p.get('sort') ?? ''; return { key: SORT_COLS.some(c => c.key === key) ? key : '', dir: p.get('dir') === 'desc' ? 'desc' as const : 'asc' as const }; };
@@ -330,13 +366,21 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const { ensure } = useActing();
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
   /** Quick edit: change a field straight from the table (same PATCH, audit and RBAC as the drawer) */
+  const askNote = useAskNote();
   const quickSave = async (r: Row, field: string, value: string | null) => {
     if ((r[field] ?? '') === (value ?? '')) return;
+    // Hold plan and Promote / Transfer Done need a Note (Done also an effective date)
+    let extra: Row = {};
+    if (field === 'fulfillment_plan' && value === 'Hold') {
+      const a = await askNote({ title: 'เปลี่ยน Plan เป็น Hold', message: 'กรุณาระบุเหตุผลที่ชะลอการเติมอัตรา (Note/Comment จำเป็น)', submitLabel: 'บันทึก Hold' }); if (!a) return; extra = { note: a.note };
+    } else if (field === 'recruitment_status' && isInternalDone(value)) {
+      const a = await askNote({ title: `เปลี่ยนสถานะเป็น ${value}`, message: 'ระบุวันที่มีผลและ Note/Comment', withDate: true, submitLabel: `บันทึก ${value}` }); if (!a) return; extra = { note: a.note, effective_date: a.date };
+    }
     const name = await ensure(); if (!name) return;
     const key = `${r.vacancy_id}:${field}`; setSaving(key); setToast('');
     try {
-      const nr = await api.patch(r.vacancy_id, r.row_version, name, { [field]: value }); setRows(rs => rs.map(x => (x.vacancy_id === nr.vacancy_id ? nr : x)));
-      if (nr.cleared?.includes('recruitment_status')) setOk('ล้างสถานะเดิมแล้ว เพราะเปลี่ยน Plan');
+      const nr = await api.patch(r.vacancy_id, r.row_version, name, { [field]: value }, extra); setRows(rs => rs.map(x => (x.vacancy_id === nr.vacancy_id ? nr : x)));
+      if (nr.cleared?.includes('recruitment_status')) setOk('เปลี่ยน Plan แล้ว ระบบตั้งสถานะเริ่มต้นให้ตาม Plan ใหม่');
     }
     catch (e) {
       if (e instanceof ApiError && e.status === 409) { setToast('มีคนแก้แถวนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว กรุณาลองอีกครั้ง'); setRows(rs => rs.map(x => (x.vacancy_id === r.vacancy_id ? e.body.current : x))); }
@@ -350,14 +394,15 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       return <select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r[field] ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
         <option value="">- เลือก -</option>{(lk.domains.fulfillment_plan ?? []).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
     }
-    // status depends on the plan: External/Parallel -> recruitment_status, Internal -> internal_progress, Hold/Cancel -> locked "-"
+    // status depends on the plan: External -> TA/ADMIN only ("รอ TA" for HR), Internal -> HR (In Progress / Done), Hold -> automatic, no plan -> "-"
     const g = statusGroup(r.fulfillment_plan);
     if (g === 'none') return '-';
-    if (!canEditStatus(me, r.fulfillment_plan)) return statusPill(r.recruitment_status);
+    if (g === 'hold') return statusPill('Hold');
+    if (!canEditStatus(me, r.fulfillment_plan)) return g === 'external' ? externalReadOnly(r) : <>{statusPill(r.recruitment_status)}{pendingBadge(r)}</>;
     const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
     const ok = allowedStatuses(r.fulfillment_plan);
-    return <select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r.recruitment_status ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
-      <option value="">- เลือก -</option>{dom.filter(o => ok.includes(o.code)).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
+    return <><select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r.recruitment_status ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
+      <option value="">{g === 'external' ? 'รอ TA' : '- เลือก -'}</option>{dom.filter(o => ok.includes(o.code)).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>{pendingBadge(r)}</>;
   };
   const quickRecruiter = (r: Row) => (me.editable.includes('recruiter')
     ? <><RecruiterSelect className="qe" disabled={saving === `${r.vacancy_id}:recruiter`} value={r.recruiter ?? ''} options={lk?.recruiters ?? []} onChange={v => quickSave(r, 'recruiter', v)} />{r.recruiter_unlisted && <Unlisted />}</>
@@ -400,14 +445,13 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     } catch (e) { setToast(e instanceof ApiError ? (e.body?.message ?? e.message) : String(e)); } finally { setExporting(false); }
   };
   const withCur = (opts: string[], cur: string) => (cur && !opts.includes(cur) ? [cur, ...opts] : opts);
-  const statusOpts = withCur([...new Set([...(lk?.domains.recruitment_status ?? []), ...(lk?.domains.internal_progress ?? [])].map(o => o.code))], f.status === NONE ? '' : f.status);
+  const statusOpts = withCur([...new Set([...(lk?.domains.recruitment_status ?? []), ...(lk?.domains.internal_progress ?? []), ...(lk?.domains.hold_status ?? [])].map(o => o.code))], f.status === NONE ? '' : f.status);
   const lbl = (dom: string, code: string) => lk?.domains[dom]?.find(o => o.code === code)?.label ?? code;
   return (
     <>
       <div className="filters">
         <input placeholder="ค้นหา ตำแหน่ง/แผนก/สาขา" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} />
         {(me.stores === null || me.stores.length > 1) && <select value={f.store} onChange={e => setF({ ...f, store: e.target.value })}><option value="">ทุกสาขา</option>{lk?.stores.map(s => <option key={s.code} value={s.code}>{s.code} {s.name}</option>)}</select>}
-        <select value={f.queue} onChange={e => setF({ ...f, queue: e.target.value })}><option value="">ทุก Queue</option>{QUEUES.map(q => <option key={q}>{q}</option>)}</select>
         <select value={f.plan} onChange={e => setF({ ...f, plan: e.target.value })} title="Fulfillment Plan"><option value="">ทุก Plan</option>{withCur((lk?.domains.fulfillment_plan ?? []).map(o => o.code), f.plan).map(c => <option key={c} value={c}>{lbl('fulfillment_plan', c)}</option>)}</select>
         <select value={f.status} onChange={e => setF({ ...f, status: e.target.value })} title="สถานะ"><option value="">ทุกสถานะ</option><option value={NONE}>ยังไม่ระบุ</option>{statusOpts.map(c => <option key={c} value={c}>{c}</option>)}</select>
         <select value={f.recruiter} onChange={e => setF({ ...f, recruiter: e.target.value })} title="Recruiter"><option value="">ทุก Recruiter</option><option value={NONE}>ยังไม่มี Recruiter</option>{withCur(lk?.facets.recruiters ?? [], f.recruiter === NONE ? '' : f.recruiter).map(c => <option key={c}>{c}</option>)}</select>
@@ -428,7 +472,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       {ok && <div className="ok" onClick={() => setOk('')}>{ok}</div>}
       <div className="tablewrap"><table><thead><tr>{th('store', 'Store Name')}{th('department', 'Department')}{th('position', 'Position')}{th('level', 'Position Level')}{th('plan', 'Fulfillment Plan')}{th('status', 'Recruitment Status')}{th('recruiter', 'Recruiter')}</tr></thead>
         <tbody>{sortedRows.map(r => {
-          const filled = r.row_type === 'filled', closed = r.row_type === 'closed';
+          const filled = r.row_type === 'filled', closed = r.row_type === 'closed' || r.is_open === false;
           return (
           <tr key={r.row_key ?? r.vacancy_id} className={`row ${filled ? 'filled' : closed ? 'closedrow' : ''} ${flash.has(r.vacancy_id) ? 'flash' : ''}`} onClick={() => { if (!filled) setSel(r); }}>
             <td>{r.store_name}<br /><small>{r.store_code}</small></td>
@@ -438,8 +482,8 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
             {filled
               ? <><td>-</td><td><span className="pill grey">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</span></td>
                   <td onClick={stop}>{me.can_report_vacancy && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title })}>แจ้งตำแหน่งว่าง</button>}</td></>
-              : <><td onClick={stop}>{quickSelect(r, 'fulfillment_plan')}</td>
-                  <td onClick={stop}>{closed ? <span className="pill grey">Closed</span> : quickSelect(r, 'recruitment_status')}</td>
+              : <><td onClick={stop}>{closed ? (r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-') : quickSelect(r, 'fulfillment_plan')}</td>
+                  <td onClick={stop}>{closed ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <span className="pill grey">ไม่ว่าง</span></> : <span className="pill grey">ไม่ว่าง</span>) : quickSelect(r, 'recruitment_status')}</td>
                   <td onClick={stop}>{quickRecruiter(r)}</td></>}
           </tr>); })}
         </tbody></table></div>
@@ -468,17 +512,28 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
   const plan: string | null = ('fulfillment_plan' in draft ? draft.fulfillment_plan : cur.fulfillment_plan) ?? null;
   const planStatuses = allowedStatuses(plan);
   // status shown for the (draft) plan: a status that does not fit the plan is shown cleared (the server clears it on save)
-  const effStatus: string = 'recruitment_status' in draft ? (draft.recruitment_status ?? '') : (planStatuses.includes(cur.recruitment_status) ? cur.recruitment_status : '');
+  // a plan chosen in the form shows the status the server will set for it (Internal -> In Progress, Hold -> Hold, External -> waits for TA)
+  const planPicked = 'fulfillment_plan' in draft && (draft.fulfillment_plan ?? null) !== (cur.fulfillment_plan ?? null);
+  const effStatus: string = planPicked ? (defaultStatus(plan) ?? '') : 'recruitment_status' in draft ? (draft.recruitment_status ?? '') : (planStatuses.includes(cur.recruitment_status) ? cur.recruitment_status : '');
   const val = (k: string) => (k === 'recruitment_status' ? effStatus : ((k in draft ? draft[k] : cur[k]) ?? ''));
   const editable = (k: string) => (k === 'recruitment_status' ? !isNew : me.editable.includes(k) && (!isNew || k in FIELD_LABEL));
   // conditional fields: Promote/Transfer status only for Internal plans; start date only when Onboarding
-  // one status field only, by plan: External/Parallel = Recruitment Status, Internal = Promote/Transfer status, Hold/Cancel/none = hidden
+  // one status field only, by plan: External = Recruitment Status (TA), Internal = In Progress / Done, Hold = automatic, none = hidden
   const group = statusGroup(plan);
   const visible = (k: string) => (k === 'internal_status' ? false : k === 'recruitment_status' ? group !== 'none' : k === 'start_date' ? val('recruitment_status') === 'Onboarding' : true);
-  const statusLabel = group === 'internal' ? 'สถานะ Promote/Transfer' : 'สถานะสรรหา (Recruitment Status)';
+  const statusLabel = group === 'internal' ? 'สถานะ Promote/Transfer' : group === 'hold' ? 'สถานะ (ตั้งอัตโนมัติ)' : 'สถานะสรรหา (Recruitment Status)';
   const fields = ORDER.filter(k => editable(k) && visible(k));
   const canSave = isNew || fields.some(k => k !== 'recruitment_status' || canEditStatus(me, plan));
+  const askNote = useAskNote();
   const save = async () => {
+    // a Hold plan, or Promote / Transfer Done, needs a Note (Done also an effective date): ask before saving
+    const changes: Row = { ...draft }; let extra: Row = {};
+    if (planPicked) delete changes.recruitment_status; // the server sets the default status of the new plan
+    if (plan === 'Hold' && (planPicked || isNew)) {
+      const a = await askNote({ title: 'Plan Hold', message: 'กรุณาระบุเหตุผลที่ชะลอการเติมอัตรา (Note/Comment จำเป็น)', submitLabel: 'บันทึก Hold' }); if (!a) return; extra = { note: a.note };
+    } else if (!planPicked && isInternalDone(changes.recruitment_status) && changes.recruitment_status !== cur.recruitment_status) {
+      const a = await askNote({ title: `เปลี่ยนสถานะเป็น ${changes.recruitment_status}`, message: 'ระบุวันที่มีผลและ Note/Comment', withDate: true, submitLabel: `บันทึก ${changes.recruitment_status}` }); if (!a) return; extra = { note: a.note, effective_date: a.date };
+    }
     const name = await ensure(); if (!name) return;
     setBusy(true); setErr([]);
     try {
@@ -486,9 +541,9 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
         const adminExtra: Row = me.can_add_position && !locked ? { add_to_budget: addBudget, create_vacancy: makeVacancy, ...(addBudget ? { budget_hc: Number(budgetHc) } : {}) } : {};
         if (adminExtra.add_to_budget && !(Number.isInteger(Number(budgetHc)) && Number(budgetHc) >= 1)) { setErr(['Budget HC ต้องเป็นจำนวนเต็มตั้งแต่ 1']); setBusy(false); return; }
         if (me.can_add_position && !locked && !addBudget && !makeVacancy) { setErr(['เลือกอย่างน้อย 1 อย่าง: สร้าง Vacancy หรือ เพิ่มเข้า Budget']); setBusy(false); return; }
-        await api.create({ ...draft, store_code: draft.store_code, department: draft.department, level: draft.level, position_title: draft.position_title, acting_name: name, ...adminExtra });
+        await api.create({ ...draft, store_code: draft.store_code, department: draft.department, level: draft.level, position_title: draft.position_title, acting_name: name, ...extra, ...adminExtra });
       }
-      else { const r = await api.patch(cur.vacancy_id, cur.row_version, name, draft); setCur(r); setDraft({}); loadHistory(cur.vacancy_id); }
+      else { const r = await api.patch(cur.vacancy_id, cur.row_version, name, changes, extra); setCur(r); setDraft({}); loadHistory(cur.vacancy_id); }
       onClose();
     } catch (e) {
       if (e instanceof ApiError) {
@@ -518,7 +573,9 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
     if (k === 'recruitment_status') {
       const g = statusGroup(plan);
       if (g === 'none') return <input value="-" disabled title="Plan นี้ไม่มีสถานะ" />;
-      if (!canEditStatus(me, plan)) return <input value={effStatus || '-'} disabled />;
+      if (g === 'hold') return <input value="Hold" disabled title="ตั้งอัตโนมัติเมื่อเลือก Plan Hold" />;
+      if (planPicked) return <input value={effStatus || (g === 'external' ? 'รอ TA' : '-')} disabled title="ระบบตั้งสถานะเริ่มต้นตาม Plan เมื่อบันทึก" />;
+      if (!canEditStatus(me, plan)) return <input value={effStatus || (g === 'external' ? 'รอ TA' : '-')} disabled title={g === 'external' ? 'สถานะ External จัดการโดย TA / ADMIN' : undefined} />;
       const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
       return <select value={effStatus} onChange={e => setDraft({ ...draft, recruitment_status: e.target.value || null })}><option value="" />{dom.filter(o => planStatuses.includes(o.code)).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
     }
@@ -558,9 +615,9 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
     <div className="drawer">
       <button onClick={tryClose} style={{ float: 'right' }}>ปิด</button>
       <h3>{isNew ? 'เพิ่มตำแหน่งใหม่' : `${cur.vacancy_no} · ${cur.store_code} ${cur.store_name}`}</h3>
-      {!isNew && <p>{cur.department} · {cur.position_title} ({cur.level}) · Queue <b>{cur.queue_group}</b></p>}
+      {!isNew && <p>{cur.department} · {cur.position_title} ({cur.level}) · {cur.is_open === false ? <b>ไม่ว่าง (ปิดแล้ว)</b> : <b>ว่าง</b>}</p>}
       {!isNew && group !== 'none' && <div className="statusbox">
-        <span>{statusLabel}</span><b>{effStatus || '-'}</b>
+        <span>{statusLabel}</span><b>{effStatus || (group === 'external' ? 'รอ TA' : '-')}</b>{pendingBadge(cur)}
         <small>{cur.recruitment_status_changed_at ? `เปลี่ยนล่าสุด ${fmtDt(cur.recruitment_status_changed_at)} โดย ${cur.recruitment_status_changed_by ?? '-'}` : 'ยังไม่เคยบันทึกการเปลี่ยนสถานะ'}</small>
       </div>}
       {isNew && <>

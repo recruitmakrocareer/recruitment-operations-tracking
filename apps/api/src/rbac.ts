@@ -10,9 +10,10 @@ export interface Principal {
 
 export const HR_FIELDS = ['fulfillment_plan', 'internal_status'] as const;
 export const TA_FIELDS = ['recruiter', 'start_date'] as const;
-/** Recruitment Status is edited per plan group, not per role: External/Parallel -> TA/ADMIN; Internal Promote/Transfer -> HR_STORE/AREA_HR/ADMIN; Hold/Cancel -> nobody */
+/** Recruitment Status is edited per plan group, not per role: External -> TA/ADMIN (HR read-only); Internal Promote/Transfer -> HR_STORE/AREA_HR/ADMIN; Hold -> automatic */
 export const STATUS_EDIT_ROLES = { external: ['TA', 'ADMIN'], internal: ['HR_STORE', 'AREA_HR', 'ADMIN'] } as const;
-export const canEditStatus = (role: Role, group: 'external' | 'internal' | 'none') => group !== 'none' && (STATUS_EDIT_ROLES[group] as readonly string[]).includes(role);
+/** Hold status is set automatically with the plan (nobody edits it); no status for a blank plan */
+export const canEditStatus = (role: Role, group: 'external' | 'internal' | 'hold' | 'none') => (group === 'external' || group === 'internal') && (STATUS_EDIT_ROLES[group] as readonly string[]).includes(role);
 export const canReopen = (role: Role) => role === 'HR_STORE' || role === 'AREA_HR' || role === 'ADMIN';
 /** identity of a vacancy: set when created, afterwards only ADMIN may change */
 export const CORE_FIELDS = ['department', 'level', 'position_title', 'headcount'] as const;

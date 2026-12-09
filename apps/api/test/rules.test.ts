@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { allowedStatuses, dqIssues, isDoneStatus, queueGroup, statusGroup, type VacancyRules } from '../src/rules.ts';
+import { FULFILLMENT_PLANS, allowedStatuses, defaultStatus, dqIssues, isActiveStatus, isDoneStatus, isInternalDone, normalizeLegacyVacancy, statusGroup, type VacancyRules } from '../src/rules.ts';
 
 // tiny CSV reader (seed files are simple; quoted fields handled)
 function parseCsv(text: string): Record<string, string>[] {
@@ -19,58 +19,71 @@ function parseCsv(text: string): Record<string, string>[] {
 }
 const nz = (s: string) => (s === '' ? null : s);
 const seed = parseCsv(readFileSync(new URL('../../../db/seed/vacancy.csv', import.meta.url), 'utf8'));
-const expected = Object.fromEntries(parseCsv(readFileSync(new URL('../../../db/seed/expected_queue_group.csv', import.meta.url), 'utf8')).map(r => [r.source_key ?? r.Source_Key ?? Object.values(r)[0], Object.values(r)[1]]));
 const toRules = (r: Record<string, string>): VacancyRules => ({
   headcount: Number(r.headcount), fulfillment_plan: nz(r.fulfillment_plan), internal_status: nz(r.internal_status), recruitment_status: nz(r.recruitment_status),
 });
 
 test('seed has 322 rows', () => assert.equal(seed.length, 322));
 
-test('queueGroup matches expected_queue_group.csv for every seed row', () => {
-  const bad = seed.filter(r => queueGroup(toRules(r)) !== expected[r.source_key]);
-  assert.equal(bad.length, 0, `mismatch: ${bad.map(b => b.source_key).join(',')}`);
+test('plans: exactly 4 in lookup.csv (no Cancel / Parallel), Hold status listed', () => {
+  const lk = parseCsv(readFileSync(new URL('../../../db/seed/lookup.csv', import.meta.url), 'utf8'));
+  assert.deepEqual(lk.filter(r => r.domain === 'fulfillment_plan').map(r => r.code), [...FULFILLMENT_PLANS]);
+  assert.ok(lk.some(r => r.domain === 'hold_status' && r.code === 'Hold'));
 });
 
-test('queue counts (plan-based; closed = Cancel / No Replacement, blank plan = PENDING)', () => {
-  const c: Record<string, number> = {};
-  for (const r of seed) { const g = queueGroup(toRules(r)); c[g] = (c[g] ?? 0) + 1; }
-  assert.deepEqual(c, { TA: 167, INT: 82, CLOSED: 51, HOLD: 16, PENDING: 6 });
-});
-
-test('Parallel Search routes to TA; blank plan is PENDING; Cancel is CLOSED', () => {
-  assert.equal(queueGroup({ fulfillment_plan: 'Parallel Search' }), 'TA');
-  assert.equal(queueGroup({ fulfillment_plan: null }), 'PENDING');
-  assert.equal(queueGroup({ fulfillment_plan: 'Cancel / No Replacement' }), 'CLOSED');
-});
-
-test('dq: blank plan, internal without Promote/Transfer status', () => {
+test('dq: blank plan (open only), internal without Promote/Transfer status', () => {
   const base: VacancyRules = { headcount: 1, fulfillment_plan: null, internal_status: null, recruitment_status: null };
   assert.deepEqual(dqIssues(base).map(i => i.code), ['NO_PLAN']);
+  assert.deepEqual(dqIssues({ ...base, is_open: true }).map(i => i.code), ['NO_PLAN']);
+  assert.deepEqual(dqIssues({ ...base, is_open: false }), [], 'a closed row without plan is not a DQ problem');
   assert.ok(dqIssues({ ...base, fulfillment_plan: 'Internal Promote' }).some(i => i.code === 'INT_STATUS'));
   assert.ok(dqIssues({ ...base, fulfillment_plan: 'Internal Transfer', internal_status: 'No Candidate' }).some(i => i.code === 'INT_NO_CAND'));
-  assert.deepEqual(dqIssues({ ...base, fulfillment_plan: 'Cancel / No Replacement' }), []);
   assert.ok(dqIssues({ ...base, headcount: 0, fulfillment_plan: 'Hold' }).some(i => i.code === 'HEADCOUNT'));
 });
 
-test('status groups and allowed statuses follow the plan', () => {
-  assert.equal(statusGroup('External Recruit'), 'external'); assert.equal(statusGroup('Parallel Search'), 'external');
+test('status groups, allowed statuses and defaults follow the plan', () => {
+  assert.equal(statusGroup('External Recruit'), 'external');
   assert.equal(statusGroup('Internal Promote'), 'internal'); assert.equal(statusGroup('Internal Transfer'), 'internal');
-  for (const none of ['Hold', 'Cancel / No Replacement', null]) { assert.equal(statusGroup(none), 'none'); assert.deepEqual(allowedStatuses(none), []); }
+  assert.equal(statusGroup('Hold'), 'hold');
+  for (const none of ['Parallel Search', 'Cancel / No Replacement', null]) { assert.equal(statusGroup(none), 'none'); assert.deepEqual(allowedStatuses(none), []); }
+  assert.deepEqual(allowedStatuses('Hold'), ['Hold']);
   assert.deepEqual(allowedStatuses('Internal Promote'), ['In Progress', 'Promote Done']);
   assert.deepEqual(allowedStatuses('Internal Transfer'), ['In Progress', 'Transfer Done']);
   assert.ok(allowedStatuses('External Recruit').includes('Review CV'));
+  assert.deepEqual(['External Recruit', 'Internal Promote', 'Internal Transfer', 'Hold', null].map(defaultStatus), [null, 'In Progress', 'In Progress', 'Hold', null]);
   assert.ok(isDoneStatus('Closed') && isDoneStatus('Promote Done') && isDoneStatus('Transfer Done') && !isDoneStatus('Hiring'));
+  assert.ok(isInternalDone('Promote Done') && isInternalDone('Transfer Done') && !isInternalDone('Closed') && !isInternalDone('In Progress'));
+  assert.ok(isActiveStatus('In Progress') && isActiveStatus('Recruiting') && !isActiveStatus('Hold') && !isActiveStatus('Closed') && !isActiveStatus(null));
 });
 
-test('dq: status that does not match the plan (e.g. Cancel + Hiring)', () => {
-  const base: VacancyRules = { headcount: 1, fulfillment_plan: 'Cancel / No Replacement', internal_status: null, recruitment_status: 'Hiring' };
+test('dq: status that does not match the plan', () => {
+  const base: VacancyRules = { headcount: 1, fulfillment_plan: 'Hold', internal_status: null, recruitment_status: 'Hiring' };
   assert.ok(dqIssues(base).some(i => i.code === 'STATUS_MISMATCH'));
+  assert.ok(!dqIssues({ ...base, recruitment_status: 'Hold' }).some(i => i.code === 'STATUS_MISMATCH'));
   assert.ok(dqIssues({ ...base, fulfillment_plan: 'Internal Promote', internal_status: 'Approved', recruitment_status: 'Transfer Done' }).some(i => i.code === 'STATUS_MISMATCH'));
   assert.ok(!dqIssues({ ...base, fulfillment_plan: 'Internal Transfer', internal_status: 'Approved', recruitment_status: 'Transfer Done' }).some(i => i.code === 'STATUS_MISMATCH'));
-  assert.ok(!dqIssues({ ...base, fulfillment_plan: 'Parallel Search', recruitment_status: 'Review CV' }).some(i => i.code === 'STATUS_MISMATCH'));
+  assert.ok(dqIssues({ ...base, fulfillment_plan: 'Parallel Search', recruitment_status: 'Review CV' }).some(i => i.code === 'STATUS_MISMATCH'), 'retired plan has no valid status');
   assert.ok(!dqIssues({ ...base, recruitment_status: null }).some(i => i.code === 'STATUS_MISMATCH'));
 });
 
-test('seed rows never carry a status that mismatches the plan', () => {
-  assert.equal(seed.filter(r => dqIssues(toRules(r)).some(i => i.code === 'STATUS_MISMATCH')).length, 0);
+test('seed normalisation (V015 mapping): external + internal + hold + no plan + closed = 322', () => {
+  const c = { external: 0, internal: 0, hold: 0, noPlan: 0, closed: 0 };
+  for (const r of seed) {
+    const n = normalizeLegacyVacancy(nz(r.fulfillment_plan), nz(r.recruitment_status));
+    assert.ok(!['Parallel Search', 'Cancel / No Replacement'].includes(n.plan ?? ''), 'retired plans never survive');
+    const dq = dqIssues({ headcount: 1, fulfillment_plan: n.plan, internal_status: nz(r.internal_status), recruitment_status: n.status, is_open: !n.closed });
+    assert.ok(!dq.some(i => i.code === 'STATUS_MISMATCH' || i.code === 'NO_PLAN' && n.closed), `${r.source_key}: ${JSON.stringify(dq)}`);
+    if (n.closed) { c.closed++; assert.equal(n.plan, null); continue; }
+    switch (statusGroup(n.plan)) {
+      case 'external': c.external++; break;
+      case 'internal': c.internal++; assert.equal(n.status, 'In Progress'); break;
+      case 'hold': c.hold++; assert.equal(n.status, 'Hold'); break;
+      default: c.noPlan++;
+    }
+  }
+  assert.deepEqual(c, { external: 167, internal: 82, hold: 16, noPlan: 6, closed: 51 });
+  assert.equal(c.external + c.internal + c.hold + c.noPlan + c.closed, 322);
+  // Parallel Search keeps its TA status (Recruiting) as External Recruit
+  assert.deepEqual(normalizeLegacyVacancy('Parallel Search', 'Recruiting'), { plan: 'External Recruit', status: 'Recruiting', closed: false });
+  assert.deepEqual(normalizeLegacyVacancy('Cancel / No Replacement', null), { plan: null, status: null, closed: true });
 });

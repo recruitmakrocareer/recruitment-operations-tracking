@@ -1,6 +1,6 @@
 # talent-acquisition-webapp — Vacancy Management (CP AXTRA)
 
-Branch HR view/update vacancies in realtime; TA works recruitment queue; EXEC dashboard. Scope: Section Manager & Above, 171 branches.
+Branch HR view/update vacancies in realtime; TA works the recruitment pipeline; EXEC dashboard. Scope: Section Manager & Above, 171 branches.
 
 ## Stack
 Node 22 + Fastify 5 + TypeScript (apps/api) · React + Vite (apps/web) · Azure SQL / SQL Server (db/) · SSE realtime · Easy Auth (Entra ID).
@@ -20,7 +20,7 @@ Dev login: browser console `localStorage.devUser='hr01@...'` (use an `hrm_email`
 Repo → Code → Codespaces → Create codespace on branch. It starts SQL Server + app (`AUTH_MODE=dev`), migrates, seeds, builds, then serves port 3000 (forwarded **private** to you). Open the forwarded URL → pick a demo user (TA / EXEC / ADMIN / branch HR). Only people with repo access can use a Codespace. Demo login is for testing; Azure uses Entra ID (dev mode is refused on App Service).
 
 ## GitHub CI (first step)
-`.github/workflows/ci.yml`: unit tests (queue/DQ rules) → build → SQL Server 2022 container → migrate → seed → parity (SQL view vs `rules.ts`) → API integration tests (scope, 403 field, 409 conflict). First run with no lockfile uses `npm install`; commit the generated `package-lock.json`, then switch CI to `npm ci`.
+`.github/workflows/ci.yml`: unit tests (plan / status / DQ rules) → build → SQL Server 2022 container → migrate → seed → parity (SQL view vs `rules.ts`) → API integration tests (scope, 403 field, 409 conflict). First run with no lockfile uses `npm install`; commit the generated `package-lock.json`, then switch CI to `npm ci`.
 
 ## Azure (after CI green, import to Azure DevOps)
 1. Import repo into Azure DevOps (`azure-pipelines.yml` ready).
@@ -44,4 +44,18 @@ Not validated here (no az CLI in build sandbox): run `az bicep build` once and f
 - Seed data = vacancy snapshot 27 Oct 2026; no personal data in repo. Replace `hrm_email` with real mailboxes before use.
 
 ## Rules
-Queue Group and DQ codes live in `apps/api/src/rules.ts` and `rpt.v_vacancy_dq`; `npm run db:parity -w @taw/api` keeps them identical.
+DQ codes and the Plan → Status rules live in `apps/api/src/rules.ts` and `rpt.v_vacancy_dq`; `npm run db:parity -w @taw/api` keeps them identical.
+
+### Fulfillment Plan and Recruitment Status
+| Plan | Status | Who changes it |
+|---|---|---|
+| External Recruit | Recruiting … Closed ("รอ TA" until set) | TA / ADMIN only (HR read-only) |
+| Internal Promote | In Progress (automatic) → Promote Done | HR; *Done* needs an effective date + Note |
+| Internal Transfer | In Progress (automatic) → Transfer Done | HR; *Done* needs an effective date + Note |
+| Hold | Hold (automatic) | choosing Hold needs a Note |
+
+Changing the plan resets the status to the default above (one transaction, audit note). A position is *open* until its cycle is closed (`vm.vacancy.is_open`, hidden computed column from `closed_on`). Promote/Transfer Done keeps counting as vacant until the **effective date** (Bangkok time), then the cycle closes and the row is shown as "ไม่ว่าง"; a date of today or earlier closes immediately, and HR may switch back to In Progress before the date.
+
+### Scheduled job (no external cron)
+`apps/api/src/server.ts` runs `closeDueCycles()` (`apps/api/src/jobs.ts`) at start and every hour: it closes cycles whose effective date has come. It is idempotent and writes audit rows as user `system`.
+**On Azure App Service enable *Always On*** (Configuration → General settings), otherwise the process can be unloaded when idle and the hourly timer will not run (the job also runs on the next start).
