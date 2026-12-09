@@ -38,3 +38,7 @@ button, input, select (Radix), checkbox (Radix), badge, card, tooltip, dialog, a
 - `components/KpiCard.tsx`: shadcn-Card look in Tailwind (left accent bar by tone, big value + unit, basis line, "ดูรายการ →" with chevron, hover/focus ring, Skeleton while loading, "ข้อมูลไม่เพียงพอ" when null).
 - `components/BarCard.tsx`: Card of clickable bars (button + chevron) for every Dashboard breakdown and the Recruiter workload. Same drill-down query strings as before.
 - Removed legacy `.tile` / `.bar` CSS.
+
+## Phase 5 filter toolbar
+- `components/FilterBar.tsx`: toolbar card (Input + `FilterSelect` (shadcn Select, '' = all so URL/API contract is unchanged) + Export Button), result count, removable filter chips (Badge + X), "ล้างตัวกรอง". "แสดงตำแหน่งที่ไม่ว่าง" = shadcn Checkbox + Tooltip. TooltipProvider is mounted in `main.tsx`.
+- Removed legacy `.filters`, `.chip`, `.toggle` CSS.

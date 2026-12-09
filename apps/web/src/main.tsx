@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import '@fontsource/noto-sans-thai/400.css';
 import '@fontsource/noto-sans-thai/500.css';
 import '@fontsource/noto-sans-thai/600.css';
@@ -7,4 +8,4 @@ import '@fontsource/noto-sans-thai/700.css';
 import './theme.css';
 import './tailwind.css';
 import './styles.css';
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<TooltipProvider delayDuration={200}><App /></TooltipProvider>);

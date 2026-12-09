@@ -27,17 +27,17 @@ main{padding:20px 24px;max-width:1440px;margin:auto}
 
 
 /* filters & inputs */
-.filters{display:flex;gap:8px;flex-wrap:nowrap;align-items:center;margin-bottom:14px;background:#fff;padding:10px 12px;border-radius:var(--r);box-shadow:var(--sh)}
+
 input,select,textarea{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;transition:.15s}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px rgba(48,111,199,.18)}
 /* one line on a 1366px screen: controls shrink (ellipsis) but never grow past ~220px */
-.filters input{flex:1.4 1 140px;min-width:110px;max-width:260px}
-.filters select{flex:1 1 90px;min-width:80px;max-width:220px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
-.filters .count{margin-left:auto;color:var(--mut);white-space:nowrap;flex:none;padding-left:4px}
-.filters button{flex:none;white-space:nowrap}
+
+
+
+
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-6px 0 14px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--blue-l);color:var(--blue-d);border:1px solid var(--blue);border-radius:999px;padding:3px 6px 3px 12px;font-size:12px}
-.chip button{background:none;border:0;color:var(--blue-d);cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
+
+
 button.sec{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--blue);border:1px solid var(--blue);padding:7px 14px;border-radius:8px;cursor:pointer;font:inherit;font-weight:600;transition:.15s}
 button.sec:hover{background:var(--blue-l);color:var(--blue-d)}button.sec:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(48,111,199,.25)}button.sec:disabled{opacity:.5;cursor:not-allowed}
 
@@ -93,7 +93,7 @@ header .who button{margin-left:4px}
 .modalbox h3{margin:0 0 6px;color:var(--blue-d)}
 .pill.st-InProgress{background:var(--blue)}.pill.st-PromoteDone,.pill.st-TransferDone{background:var(--green)}
 .cycles td,.cycles th{font-size:12px}.reopenbox{background:var(--yellow-l);border-radius:8px;padding:10px 12px;margin:10px 0}
-@media(max-width:760px){header{padding:0 12px;gap:8px}header h1{font-size:14px}.filters input{min-width:0;flex:1}main{padding:12px}}
+@media(max-width:760px){header{padding:0 12px;gap:8px}header h1{font-size:14px}main{padding:12px}}
 
 .addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.addrow input{min-width:220px}
 .warn{background:var(--yellow-l);border-left:4px solid var(--yellow);padding:9px 12px;border-radius:8px;font-size:13px;margin:8px 0}
@@ -109,15 +109,15 @@ details.budget tr.me td{background:var(--yellow-l);font-weight:600}
 tr.filled td,tr.closedrow td{background:#f3f4f7;color:#8a93a6}tr.filled{cursor:default}
 tr.filled:hover td,tr.closedrow:hover td{background:#eceef3}
 .pill.grey{background:#e1e4ec;color:#6b7488;border:1px solid #cdd2de;font-weight:500}
-.toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--blue-d);cursor:pointer;margin-right:6px}.toggle input{min-width:0;width:auto}
+
 
 .adminbox{border:1px solid #306FC7;border-radius:6px;padding:8px;margin:8px 0;background:#f4f8fd}
 .adminbox .chk{display:flex;gap:6px;align-items:center;font-weight:500}
 .adminbox small{display:block;color:#555;margin-top:4px}
 .modal.confirm .modalbox h3{margin-top:0;color:#306FC7}
 button.danger{background:#DA3832;border-color:#DA3832;color:#fff}
-.count .hidden-rows{background:#FFF3D6;border:1px solid #F6C24A;color:#7a5200;border-radius:6px;padding:3px 8px}
-.filters button.sec.alert{border-color:#DA3832;color:#DA3832;font-weight:600}
+
+
 .pill.wait{background:#fff3d6;color:#7a5200;border:1px solid var(--yellow)}
 .pill.pending{background:#e8f5f3;color:#2c6e6a;border:1px solid var(--green);font-weight:600}
 .cell-note{display:block;margin-top:3px}
@@ -165,7 +165,7 @@ nav button[aria-current=page]{background:#fff;color:var(--blue-d);opacity:1;font
 button.pri .spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.6);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:-1px}@keyframes spin{to{transform:rotate(360deg)}}
 .savestate{font-size:11px;color:var(--mut)}
 /* tablet / mobile */
-@media(max-width:1100px){.filters{flex-wrap:wrap}.filters input,.filters select{max-width:none;flex:1 1 150px}}
+
 @media(max-width:760px){
   th{position:static}
   table.dt thead{position:absolute;left:-9999px}

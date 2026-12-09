@@ -10,7 +10,13 @@ import { BarCard } from './components/BarCard';
 import { SkeletonCards, SkeletonTable } from './components/Skeleton';
 import { EmptyState } from './components/EmptyState';
 import { Toast } from './components/Toast';
-import { FilterBar } from './components/FilterBar';
+import { FilterBar, FilterSelect } from './components/FilterBar';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Download } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 import { DataGrid, type GridColumn } from './components/DataGrid';
 import { InlineSelect, type CellState } from './components/InlineSelect';
 import { sortRows, type SortState } from './gridSort';
@@ -479,19 +485,23 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       {me.role === 'TA' && <div className="quick" role="group" aria-label="รายการที่ต้องดำเนินการ">{QUICK.map(q => { const on = Object.entries(q.set).every(([k, v]) => f[k as keyof typeof f] === v); return <button key={q.label} aria-pressed={on} onClick={() => setF(on ? { ...f, ...Object.fromEntries(Object.keys(q.set).map(k => [k, ''])) } : { ...f, status: '', recruiter: '', plan: '', ...q.set })}>{q.label}</button>; })}</div>}
       <FilterBar hasFilter={hasFilter} alert={baseTotal !== null && posTotal < baseTotal} onClear={() => setF({ ...EMPTY_FILTERS })}
         chips={Object.entries(CHIPS).filter(([k]) => f[k as keyof typeof f]).map(([k, fmt]) => ({ key: k, text: fmt(f[k as keyof typeof f]), onRemove: () => setF({ ...f, [k]: '' }) }))}
-        count={loaded ? (showFilled && baseTotal !== null && posTotal < baseTotal ? <b className="hidden-rows">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : showFilled ? T.list.count(rows.filter(r => r.row_type === 'open').length, posTotal) : T.list.rows(rows.length)) : <span className="skeleton" style={{ width: 120 }} aria-hidden="true" />}>
-        <input placeholder="ค้นหา ตำแหน่ง/แผนก/สาขา" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} />
-        {(me.stores === null || me.stores.length > 1) && <select value={f.store} onChange={e => setF({ ...f, store: e.target.value })}><option value="">ทุกสาขา</option>{lk?.stores.map(s => <option key={s.code} value={s.code}>{s.code} {s.name}</option>)}</select>}
-        <select value={f.plan} onChange={e => setF({ ...f, plan: e.target.value })} title="Fulfillment Plan"><option value="">ทุก Plan</option>{withCur((lk?.domains.fulfillment_plan ?? []).map(o => o.code), f.plan).map(c => <option key={c} value={c}>{optLabel(c)}</option>)}</select>
-        <select value={f.status} onChange={e => setF({ ...f, status: e.target.value })} title={T.progressShort}><option value="">ทุกสถานะ</option><option value={NONE}>ยังไม่ระบุ</option>{statusOpts.map(c => <option key={c} value={c}>{optLabel(c)}</option>)}</select>
-        <select value={f.recruiter} onChange={e => setF({ ...f, recruiter: e.target.value })} title="Recruiter"><option value="">ทุก Recruiter</option><option value={NONE}>ยังไม่มี Recruiter</option>{withCur(lk?.facets.recruiters ?? [], f.recruiter === NONE ? '' : f.recruiter).map(c => <option key={c}>{c}</option>)}</select>
-        <select value={f.level} onChange={e => setF({ ...f, level: e.target.value })} title="Position Level"><option value="">ทุก Level</option>{withCur(lk?.facets.levels ?? [], f.level).map(c => <option key={c}>{c}</option>)}</select>
-        <select value={f.region} onChange={e => setF({ ...f, region: e.target.value })} title="Region"><option value="">ทุก Region</option>{withCur(lk?.facets.regions ?? [], f.region).map(c => <option key={c}>{c}</option>)}</select>
-        <button className="sec" onClick={doExport} disabled={exporting}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11" /></svg>{exporting ? 'กำลัง Export…' : 'Export Excel'}</button>
+        count={loaded ? (showFilled && baseTotal !== null && posTotal < baseTotal ? <b className="rounded-md border border-warning bg-[var(--st-wait-bg)] px-2 py-0.5 font-semibold text-warning-foreground">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : showFilled ? T.list.count(rows.filter(r => r.row_type === 'open').length, posTotal) : T.list.rows(rows.length)) : <Skeleton className="h-4 w-32" />}>
+        <Input placeholder="ค้นหา ตำแหน่ง/แผนก/สาขา" aria-label="ค้นหา ตำแหน่ง/แผนก/สาขา" className="col-span-2 sm:w-56" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} />
+        {(me.stores === null || me.stores.length > 1) && <FilterSelect ariaLabel="สาขา" allLabel="ทุกสาขา" value={f.store} onChange={v => setF({ ...f, store: v })} options={(lk?.stores ?? []).map(s => ({ value: s.code, label: `${s.code} ${s.name}` }))} />}
+        <FilterSelect ariaLabel="Fulfillment Plan" allLabel="ทุก Plan" value={f.plan} onChange={v => setF({ ...f, plan: v })} options={withCur((lk?.domains.fulfillment_plan ?? []).map(o => o.code), f.plan).map(c => ({ value: c, label: optLabel(c) }))} />
+        <FilterSelect ariaLabel={T.progressShort} allLabel="ทุกสถานะ" value={f.status} onChange={v => setF({ ...f, status: v })} options={[{ value: NONE, label: 'ยังไม่ระบุ' }, ...statusOpts.map(c => ({ value: c, label: optLabel(c) }))]} />
+        <FilterSelect ariaLabel="Recruiter" allLabel="ทุก Recruiter" value={f.recruiter} onChange={v => setF({ ...f, recruiter: v })} options={[{ value: NONE, label: 'ยังไม่มี Recruiter' }, ...withCur(lk?.facets.recruiters ?? [], f.recruiter === NONE ? '' : f.recruiter).map(c => ({ value: c, label: c }))]} />
+        <FilterSelect ariaLabel="Position Level" allLabel="ทุก Level" value={f.level} onChange={v => setF({ ...f, level: v })} options={withCur(lk?.facets.levels ?? [], f.level).map(c => ({ value: c, label: c }))} />
+        <FilterSelect ariaLabel="Region" allLabel="ทุก Region" value={f.region} onChange={v => setF({ ...f, region: v })} options={withCur(lk?.facets.regions ?? [], f.region).map(c => ({ value: c, label: c }))} />
+        <Button variant="secondary" onClick={doExport} disabled={exporting}><Download aria-hidden="true" />{exporting ? 'กำลัง Export…' : 'Export Excel'}</Button>
       </FilterBar>
-      <div className="actions">
-        <label className="toggle" title={T.list.filledToggle}><input type="checkbox" aria-describedby="filled-help" checked={showFilled} onChange={e => setF({ ...f, filled: e.target.checked ? '1' : '0' })} /> {T.list.filledLabel}</label><small id="filled-help" className="sr-only">{T.list.filledToggle}</small>
-        {me.can_add_position && <button className="pri" onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</button>}
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <Tooltip><TooltipTrigger asChild>
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground" htmlFor="show-filled">
+            <Checkbox id="show-filled" aria-describedby="filled-help" checked={showFilled} onCheckedChange={c => setF({ ...f, filled: c === true ? '1' : '0' })} />{T.list.filledLabel}
+          </label>
+        </TooltipTrigger><TooltipContent>{T.list.filledToggle}</TooltipContent></Tooltip><small id="filled-help" className="sr-only">{T.list.filledToggle}</small>
+        {me.can_add_position && <Button onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</Button>}
       </div>
       {busyNow && <Toast kind="saving" text={T.list.saving} onClose={() => undefined} />}
       {!busyNow && fb && <Toast kind={fb.kind} text={fb.text} onClose={() => setFb(null)} />}
