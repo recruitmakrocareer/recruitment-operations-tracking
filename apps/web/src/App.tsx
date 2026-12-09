@@ -1,3 +1,4 @@
+import { levelRank } from './levelOrder';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type Me, type Row } from './api';
 import { clearLegacyActing, getActing, saveActing } from './acting';
@@ -274,6 +275,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
 }
 
 const NONE = '__none__';
+const FILTER_NAME: Record<string, string> = { q: 'คำค้น', queue: 'Queue', plan: 'Plan', status: 'สถานะ', recruiter: 'Recruiter', level: 'Level', region: 'Region', department: 'แผนก', aging: 'Aging', group: 'กลุ่ม', cycle: 'รอบ', open: 'ยังเปิดอยู่' };
 const EMPTY_FILTERS = { q: '', store: '', queue: '', plan: '', status: '', recruiter: '', level: '', region: '', department: '', filled: '', aging: '', group: '', cycle: '', open: '' };
 /** filters that come from Dashboard drill-down: shown as removable chips instead of dropdowns */
 const CHIPS: Record<string, (v: string) => string> = {
@@ -311,6 +313,17 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     api.list(p.toString()).then(r => setRows(r.rows));
   }, [f, showFilled]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
+  // size of the unfiltered Budget view of the same store, so the counter can say "N of M"
+  const [baseTotal, setBaseTotal] = useState<number | null>(null);
+  const filterKeys = Object.entries(f).filter(([k, v]) => v && k !== 'filled' && k !== 'store').map(([k]) => k);
+  const filterSig = `${showFilled}|${f.store}|${filterKeys.length > 0}|${tick}`;
+  useEffect(() => {
+    if (!showFilled || filterKeys.length === 0) { setBaseTotal(null); return; }
+    const p = new URLSearchParams({ include_filled: '1' }); if (f.store) p.set('store', f.store);
+    let live = true; api.list(p.toString()).then(r => { if (live) setBaseTotal(r.rows.length); }).catch(() => {});
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterSig]);
   const [toast, setToast] = useState('');
   const [ok, setOk] = useState('');
   const [saving, setSaving] = useState<string | null>(null);
@@ -367,7 +380,10 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     const dir = sort.dir === 'desc' ? -1 : 1;
     return [...rows].sort((a, b) => {
       if (rankOf(a) !== rankOf(b)) return rankOf(a) - rankOf(b);
-      if (!col) return 0;
+      if (!col) { // default order: seniority of the level, then department A-Z (open / closed / filled keep their own group above)
+        const lr = levelRank(a.level) - levelRank(b.level); if (lr) return lr;
+        return (a.department ?? '').localeCompare(b.department ?? '', 'th', { numeric: true });
+      }
       const x = col.get(a), y = col.get(b);
       if (!x && !y) return 0; if (!x) return 1; if (!y) return -1; // empty values last
       return dir * x.localeCompare(y, 'th', { numeric: true });
@@ -397,9 +413,9 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         <select value={f.recruiter} onChange={e => setF({ ...f, recruiter: e.target.value })} title="Recruiter"><option value="">ทุก Recruiter</option><option value={NONE}>ยังไม่มี Recruiter</option>{withCur(lk?.facets.recruiters ?? [], f.recruiter === NONE ? '' : f.recruiter).map(c => <option key={c}>{c}</option>)}</select>
         <select value={f.level} onChange={e => setF({ ...f, level: e.target.value })} title="Position Level"><option value="">ทุก Level</option>{withCur(lk?.facets.levels ?? [], f.level).map(c => <option key={c}>{c}</option>)}</select>
         <select value={f.region} onChange={e => setF({ ...f, region: e.target.value })} title="Region"><option value="">ทุก Region</option>{withCur(lk?.facets.regions ?? [], f.region).map(c => <option key={c}>{c}</option>)}</select>
-        {hasFilter && <button className="sec" onClick={() => setF({ ...EMPTY_FILTERS })}>ล้างตัวกรอง</button>}
+        {hasFilter && <button className={`sec${baseTotal !== null && rows.length < baseTotal ? ' alert' : ''}`} onClick={() => setF({ ...EMPTY_FILTERS })}>ล้างตัวกรอง</button>}
         <button className="sec" onClick={doExport} disabled={exporting}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11" /></svg>{exporting ? 'กำลังส่งออก…' : 'Export Excel'}</button>
-        <span className="count">{showFilled ? `ว่าง ${rows.filter(r => r.row_type === 'open').length} · ทั้งหมด ${rows.length} ตำแหน่ง` : `${rows.length} แถว`}</span>
+        <span className="count">{showFilled && baseTotal !== null && rows.length < baseTotal ? <b className="hidden-rows">{`แสดง ${rows.length} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : showFilled ? `ว่าง ${rows.filter(r => r.row_type === 'open').length} · ทั้งหมด ${rows.length} ตำแหน่ง` : `${rows.length} แถว`}</span>
       </div>
       <div className="actions">
         {Object.entries(CHIPS).filter(([k]) => f[k as keyof typeof f]).map(([k, fmt]) => <span className="chip" key={k}>{fmt(f[k as keyof typeof f])}<button aria-label="ลบตัวกรองนี้" onClick={() => setF({ ...f, [k]: '' })}>×</button></span>)}

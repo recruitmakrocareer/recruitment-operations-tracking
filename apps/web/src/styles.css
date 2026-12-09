@@ -53,11 +53,11 @@ button.sec:hover{background:var(--blue-l);color:var(--blue-d)}button.sec:focus-v
 button.pri{background:var(--blue);color:#fff;border:0;padding:8px 16px;border-radius:8px;cursor:pointer;font:inherit;font-weight:600;transition:.15s}
 button.pri:hover{background:var(--blue-d)}button.pri:disabled{opacity:.45;cursor:not-allowed}
 /* table */
-.tablewrap{background:#fff;border-radius:var(--r);box-shadow:var(--sh);overflow:auto;max-height:calc(100vh - 220px)}
+.tablewrap{background:#fff;border-radius:var(--r);box-shadow:var(--sh);overflow-x:clip;overflow-y:visible}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th.sortable{cursor:pointer;user-select:none}th.sortable:hover{background:#d5e3f8}th .arrow{font-size:10px}
-th{background:var(--blue-l);color:var(--blue-d);font-weight:600;position:sticky;top:0;white-space:nowrap}
+th{background:var(--blue-l);color:var(--blue-d);font-weight:600;position:sticky;top:59px;z-index:4;white-space:nowrap}
 tbody tr:nth-child(even){background:#fafbfe}
 tr.row{cursor:pointer;transition:background .12s}tr.row:hover{background:var(--blue-l)}
 tr.flash{animation:fl 2s}@keyframes fl{from{background:var(--yellow)}to{background:transparent}}
@@ -124,3 +124,5 @@ tr.filled:hover td,tr.closedrow:hover td{background:#eceef3}
 .adminbox small{display:block;color:#555;margin-top:4px}
 .modal.confirm .modalbox h3{margin-top:0;color:#306FC7}
 button.danger{background:#DA3832;border-color:#DA3832;color:#fff}
+.count .hidden-rows{background:#FFF3D6;border:1px solid #F6C24A;color:#7a5200;border-radius:6px;padding:3px 8px}
+.filters button.sec.alert{border-color:#DA3832;color:#DA3832;font-weight:600}
