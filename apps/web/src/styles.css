@@ -107,3 +107,8 @@ header .who button{margin-left:4px}
 .warn{background:var(--yellow-l);border-left:4px solid var(--yellow);padding:9px 12px;border-radius:8px;font-size:13px;margin:8px 0}
 tr.inactive td{color:var(--mut)}.rowbtns{white-space:nowrap}
 button.sec.danger{color:var(--red);border-color:var(--red)}button.sec.danger:hover{background:var(--red-l)}
+
+.nb{color:var(--red)}.pill.nb{background:#fdecea;color:var(--red);border:1px solid var(--red);font-size:11px}
+.ratebar{width:30%}.ratebar i{display:block;height:10px;background:var(--yellow);border-radius:5px;min-width:2px}
+details.budget{margin:14px 0}details.budget summary{cursor:pointer;color:var(--blue-d);font-weight:600}details.budget table{width:100%;margin-top:6px}
+details.budget tr.me td{background:var(--yellow-l);font-weight:600}

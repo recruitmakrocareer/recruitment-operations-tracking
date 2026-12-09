@@ -78,7 +78,7 @@ export default function App() {
         <nav><button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>รายการ</button><button className={tab === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>Dashboard</button>{me.can_config_owners && <button className={tab === 'owners' ? 'on' : ''} onClick={() => setTab('owners')}>ตั้งค่า Owner</button>}</nav>
         <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>สลับผู้ใช้</button>}<i className={`live ${live ? 'ok' : ''}`} /> {me.name} · {me.role}{me.role !== 'EXEC' && <> · ผู้ดำเนินการ: {stored || 'ยังไม่ระบุชื่อ'} <button onClick={change}>เปลี่ยน</button></>}</span>
       </header>
-      <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : tab === 'dash' ? <Dash tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} /> : <Owners me={me} />}</main>
+      <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : tab === 'dash' ? <Dash me={me} tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} /> : <Owners me={me} />}</main>
       {ask && <NameModal email={me.email} initial={ask.initial} onSubmit={finish} onCancel={() => finish(null)} />}
     </ActingCtx.Provider>
   );
@@ -172,10 +172,12 @@ function Owners({ me }: { me: Me }) {
   );
 }
 
-function Dash({ tick, onDrill }: { tick: number; onDrill: (qs: string) => void }) {
+function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: string) => void }) {
   const [k, setK] = useState<Row | null>(null);
+  const [bud, setBud] = useState<Row | null>(null);
+  const [nb, setNb] = useState<{ rows: Row[]; groups: number; open_vacancy_hc: number } | null>(null);
   const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null);
-  useEffect(() => { api.kpi().then(setK); api.lookups().then(setLk); }, [tick]);
+  useEffect(() => { api.kpi().then(setK); api.lookups().then(setLk); api.budgetSummary().then(setBud).catch(() => setBud(null)); if (me.role === 'ADMIN' || me.role === 'TA') api.budgetNoBudget().then(setNb).catch(() => setNb(null)); }, [tick, me.role]);
   if (!k) return <>กำลังโหลด…</>;
   const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
   /** every bar / card opens the list with the filter that yields exactly the same rows */
@@ -197,6 +199,23 @@ function Dash({ tick, onDrill }: { tick: number; onDrill: (qs: string) => void }
         <div className="tile"><b>{(k.confirmed_7d * 100).toFixed(0)}%</b><span>ยืนยันภายใน 7 วัน</span></div>
         <div className="tile green"><b>{k.time_to_fill.avg_days === null ? '-' : k.time_to_fill.avg_days}</b><span>Time to Fill เฉลี่ย (วัน) · จาก {k.time_to_fill.cycles} รอบที่ปิดแล้ว</span></div>
       </div>
+      {bud && <>
+        <div className="tiles">
+          <div className="tile"><b>{bud.budget_hc.toLocaleString('th-TH')}</b><span>Budget HC (Section Manager ขึ้นไป)</span></div>
+          <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{bud.open_vacancy_hc.toLocaleString('th-TH')}</b><span>Open Vacancy HC{bud.no_budget_hc > 0 ? ` · ไม่มี Budget ${bud.no_budget_hc} HC` : ''}</span></div>
+          <div className="tile yellow"><b>{bud.vacancy_rate === null ? '-' : `${(bud.vacancy_rate * 100).toFixed(1)}%`}</b><span>Vacancy Rate · Open HC (กลุ่มที่มี Budget) ÷ Budget HC</span></div>
+          <div className={`tile ${bud.over_budget_groups > 0 ? 'red' : ''}`}><b>{bud.over_budget_groups}</b><span>กลุ่มที่ Vacancy เกิน Budget</span></div>
+        </div>
+        <div className="card"><h3>Budget vs Vacancy ตาม Position Level (คลิกเพื่อดูรายการ)</h3>
+          <div className="tablewrap" style={{ maxHeight: 'none' }}><table><thead><tr><th>Position Level</th><th>Budget HC</th><th>Open Vacancy HC</th><th>Vacancy Rate</th><th></th></tr></thead>
+            <tbody>{(bud.by_level as Row[]).map(l => <tr key={l.key} className="row" onClick={() => onDrill(q({ level: l.key, open: '1' }))}><td>{l.key}</td><td>{l.budget_hc}</td><td>{l.vacancy_hc}{l.no_budget_hc > 0 && <small className="nb"> (ไม่มี Budget {l.no_budget_hc})</small>}</td>
+              <td>{l.vacancy_rate === null ? '-' : `${(l.vacancy_rate * 100).toFixed(1)}%`}</td>
+              <td className="ratebar"><i style={{ width: `${Math.min(100, (l.vacancy_rate ?? 0) * 100)}%` }} /></td></tr>)}</tbody></table></div></div>
+      </>}
+      {nb && nb.groups > 0 && <div className="card"><h3>Vacancy ที่ไม่มี Budget · {nb.groups} กลุ่ม · Open {nb.open_vacancy_hc} HC</h3>
+        <div className="tablewrap" style={{ maxHeight: 320 }}><table><thead><tr><th>สาขา</th><th>Department</th><th>Position Level</th><th>Open HC</th><th>ตำแหน่งทั้งหมด</th></tr></thead>
+          <tbody>{nb.rows.map(r => <tr key={`${r.store_code}|${r.department}|${r.level}`} className="row" onClick={() => onDrill(q({ store: r.store_code, department: r.department, level: r.level }))}>
+            <td>{r.store_code} {r.store_name}</td><td>{r.department}</td><td>{r.level}</td><td>{r.vacancy_hc}</td><td>{r.vacancy_rows}</td></tr>)}</tbody></table></div></div>}
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
         {bars('Queue Group', k.by_queue, 'var(--blue)', false, key => q({ queue: key }))}
         {bars('Aging (วัน นับจากเริ่มสรรหา · รอบที่ยังไม่ปิด)', k.aging, 'var(--yellow)', true, key => q({ aging: key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : key }))}
@@ -217,9 +236,10 @@ function Dash({ tick, onDrill }: { tick: number; onDrill: (qs: string) => void }
 }
 
 const NONE = '__none__';
-const EMPTY_FILTERS = { q: '', store: '', queue: '', plan: '', status: '', recruiter: '', level: '', region: '', aging: '', group: '', cycle: '', open: '' };
+const EMPTY_FILTERS = { q: '', store: '', queue: '', plan: '', status: '', recruiter: '', level: '', region: '', department: '', aging: '', group: '', cycle: '', open: '' };
 /** filters that come from Dashboard drill-down: shown as removable chips instead of dropdowns */
 const CHIPS: Record<string, (v: string) => string> = {
+  department: v => `แผนก ${v}`,
   aging: v => `Aging ${v === 'not_started' ? 'ยังไม่เริ่มสรรหา' : v + ' วัน'}`, group: v => (v === 'external' ? 'External / Parallel' : v === 'internal' ? 'Internal' : v),
   cycle: v => (v === 'open' ? 'รอบที่ยังไม่ปิด' : v), open: () => 'ยังเปิดอยู่ (ไม่รวม CLOSED)',
 };
@@ -435,6 +455,8 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
     if (DATES.has(k)) return <input type="date" value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value || null })} />;
     return <input value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value })} />;
   };
+  const [budget, setBudget] = useState<Row[] | null>(null);
+  useEffect(() => { if (row?.store_code) api.budgetStore(String(row.store_code).trim()).then(r => setBudget(r.rows)).catch(() => setBudget(null)); }, [row]);
   const noteProblem = note.trim() ? textProblem(note, 'Note') : null;
   const dirty = Object.keys(draft).length > 0;
   const unsaved = dirty || note.trim() !== '' || reopening !== null;
@@ -473,6 +495,11 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
             <small>ระบบจะล้าง Plan / สถานะ / Recruiter (Recruiter เติมจาก Default Owner ของแผนก) และเริ่มรอบใหม่ ประวัติรอบเดิมยังอยู่</small>
             <p><button className="pri" disabled={busy || !reopening.reason || (reopening.reason === 'other' && !!textProblem(reopening.text, 'เหตุผล'))} onClick={doReopen}>ยืนยันเปิดหาทดแทน</button> <button onClick={() => setReopening(null)}>ยกเลิก</button></p></div>
         : <p><button className="pri" onClick={() => setReopening({ reason: '', text: '' })}>เปิดหาทดแทน</button></p>)}
+      {!isNew && budget && budget.length > 0 && <details className="budget"><summary>Budget vs Vacancy ของสาขา {cur.store_code} (แผนก × Level)</summary>
+        <table><thead><tr><th>Department</th><th>Level</th><th>Budget</th><th>Open</th><th>Rate</th></tr></thead>
+          <tbody>{budget.map(b => <tr key={`${b.department}|${b.level}`} className={b.department === cur.department && b.level === cur.level ? 'me' : ''}>
+            <td>{b.department}</td><td>{b.level}</td><td>{b.no_budget ? <span className="pill nb">ไม่มี Budget</span> : b.budget_hc}</td><td>{b.vacancy_hc}</td>
+            <td>{b.vacancy_rate === null ? '-' : `${(b.vacancy_rate * 100).toFixed(0)}%`}{!b.no_budget && b.vacancy_hc > b.budget_hc && <span className="pill nb">เกิน</span>}</td></tr>)}</tbody></table></details>}
       {cycles.length > 0 && <><h3>รอบการสรรหา</h3><table className="cycles"><thead><tr><th>รอบ</th><th>เปิดรอบ</th><th>เริ่มสรรหา</th><th>ปิด</th><th>วัน</th></tr></thead>
         <tbody>{cycles.map(c => <tr key={c.cycle_no}><td>{c.cycle_no}</td><td>{fmtDt(c.opened_at)}{c.reopen_reason && <div><small>{c.reopen_reason}{c.reopened_by ? ` · ${c.reopened_by}` : ''}</small></div>}</td>
           <td>{c.recruiting_started_at ? fmtDt(c.recruiting_started_at) : 'ยังไม่เริ่ม'}</td><td>{c.closed_at ? fmtDt(c.closed_at) : 'ยังไม่ปิด'}</td><td>{c.days ?? '-'}</td></tr>)}</tbody></table></>}

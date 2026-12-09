@@ -40,6 +40,22 @@ for (const r of stores)
             WHEN NOT MATCHED THEN INSERT (store_code,name_th,name_en,format,store_type,subregion,regional_group,area_hr,area_manager,province_th,hrm_email)
             VALUES (@c,@th,@en,@f,@t,@sr,@rg,@ah,@am,@pv,@em);`);
 
+// Manpower Budget: one MERGE from JSON (insert / update changed / delete rows of the same phase that left the file). Vacancy and cycle data are not touched.
+const budget = read('manpower_budget');
+{
+  const rs = await pool.request().input('j', sql.NVarChar(sql.MAX), JSON.stringify(budget.map(r => ({ store_code: r.store_code, department: r.department, level: r.level, budget_hc: Number(r.budget_hc), src_dept: nz(r.src_dept), src_pos: nz(r.src_pos), budget_phase: r.budget_phase }))))
+    .query(`MERGE core.manpower_budget AS t
+      USING (SELECT * FROM OPENJSON(@j) WITH (store_code char(3), department nvarchar(80), level nvarchar(60), budget_hc int, src_dept nvarchar(80), src_pos nvarchar(80), budget_phase varchar(20))) AS s
+        ON t.store_code = s.store_code AND t.department = s.department AND t.level = s.level
+      WHEN MATCHED AND (t.budget_hc <> s.budget_hc OR ISNULL(t.src_dept, N'') <> ISNULL(s.src_dept, N'') OR ISNULL(t.src_pos, N'') <> ISNULL(s.src_pos, N'') OR t.budget_phase <> s.budget_phase)
+        THEN UPDATE SET budget_hc = s.budget_hc, src_dept = s.src_dept, src_pos = s.src_pos, budget_phase = s.budget_phase, updated_at = SYSUTCDATETIME(), updated_by = N'seed'
+      WHEN NOT MATCHED BY TARGET THEN INSERT (store_code, department, level, budget_hc, src_dept, src_pos, budget_phase, updated_by) VALUES (s.store_code, s.department, s.level, s.budget_hc, s.src_dept, s.src_pos, s.budget_phase, N'seed')
+      WHEN NOT MATCHED BY SOURCE AND t.budget_phase IN (SELECT DISTINCT budget_phase FROM OPENJSON(@j) WITH (budget_phase varchar(20))) THEN DELETE
+      OUTPUT $action AS a;`);
+  const n = (a: string) => rs.recordset.filter((x: { a: string }) => x.a === a).length;
+  console.log(`budget: ${budget.length} rows in file; inserted ${n('INSERT')}, updated ${n('UPDATE')}, deleted ${n('DELETE')}`);
+}
+
 let inserted = 0;
 for (const r of vac) {
   const res = await pool.request().input('sk', sql.VarChar(40), r.source_key).input('st', sql.Char(3), r.store_code).input('d', sql.NVarChar(80), r.department)

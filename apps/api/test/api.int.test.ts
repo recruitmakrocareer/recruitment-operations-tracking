@@ -2,6 +2,9 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import { createApp } from '../src/app.js';
 import { closePool, getPool } from '../src/db.js';
@@ -466,5 +469,89 @@ describe('recruiter master list + dashboard drill-down', () => {
     for (const [key, n] of Object.entries(kh.aging)) assert.equal((await list(hrEmail, `aging=${key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : enc(key)}`)).length, n, `HR aging ${key}`);
     // unknown drill values return nothing instead of everything
     for (const q of ['aging=zzz', 'group=zzz', 'cycle=zzz', 'open=0']) assert.equal(await count(q), 0, q);
+  });
+});
+
+describe('manpower budget', () => {
+  const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th', EXEC = 'exec.test@cpaxtra.co.th';
+  const enc = encodeURIComponent;
+  const csv = readFileSync(fileURLToPath(new URL('../../../db/seed/manpower_budget.csv', import.meta.url)), 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(','));
+  const summary = async (who: string, qs = '') => { const r = await app.inject({ url: `/api/budget/summary${qs ? `?${qs}` : ''}`, headers: as(who) }); assert.equal(r.statusCode, 200, r.body); return r.json(); };
+  const list = async (who: string, qs: string) => (await app.inject({ url: `/api/vacancies?${qs}`, headers: as(who) })).json().rows as any[];
+  const sum = (rows: any[], f: (r: any) => number) => rows.reduce((a, r) => a + f(r), 0);
+  const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
+
+  it('seed: budget table matches the CSV, re-running the seed changes nothing, same-phase leftovers are removed, other phases are kept', async () => {
+    const dbRows = await q(`SELECT COUNT(*) n, SUM(budget_hc) hc, COUNT(DISTINCT store_code) stores FROM core.manpower_budget WHERE budget_phase = 'Phase 38'`);
+    assert.equal(dbRows[0].n, csv.length); assert.equal(dbRows[0].hc, csv.reduce((a, c) => a + Number(c[3]), 0)); assert.equal(dbRows[0].stores, new Set(csv.map(c => c[0])).size);
+    assert.equal(csv.length, 2833); assert.equal(dbRows[0].hc, 2961); assert.equal(dbRows[0].stores, 162);
+    // a duplicate key is rejected; negative HC is rejected
+    await assert.rejects(q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase) SELECT TOP 1 store_code, department, level, 1, 'Phase 38' FROM core.manpower_budget`));
+    await assert.rejects(q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase) VALUES ('001', N'Zz Neg', N'Section Manager', -1, 'Phase 38')`));
+    const vacBefore = (await q(`SELECT COUNT(*) n, SUM(CAST(row_version AS bigint)) rv FROM vm.vacancy`))[0];
+    await q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase) VALUES ('001', N'Zz Gone', N'Section Manager', 1, 'Phase 38'), ('001', N'Zz Other Phase', N'Section Manager', 1, 'Phase 99')`);
+    const cwd = fileURLToPath(new URL('../', import.meta.url));
+    try {
+      const out1 = execFileSync('npx', ['tsx', 'scripts/seed.ts'], { cwd, env: process.env, encoding: 'utf8' });
+      assert.match(out1, /budget: 2833 rows in file; inserted 0, updated 0, deleted 1/, out1);
+      const out2 = execFileSync('npx', ['tsx', 'scripts/seed.ts'], { cwd, env: process.env, encoding: 'utf8' });
+      assert.match(out2, /budget: 2833 rows in file; inserted 0, updated 0, deleted 0/, out2);
+      assert.equal((await q(`SELECT COUNT(*) n FROM core.manpower_budget WHERE department = N'Zz Gone'`))[0].n, 0, 'same phase, not in file -> deleted');
+      assert.equal((await q(`SELECT COUNT(*) n FROM core.manpower_budget WHERE department = N'Zz Other Phase'`))[0].n, 1, 'other phase is left alone');
+      const vacAfter = (await q(`SELECT COUNT(*) n, SUM(CAST(row_version AS bigint)) rv FROM vm.vacancy`))[0];
+      assert.deepEqual(vacAfter, vacBefore, 'vacancies untouched by the budget seed');
+    } finally { await q(`DELETE FROM core.manpower_budget WHERE department IN (N'Zz Gone', N'Zz Other Phase')`); }
+  });
+
+  it('summary: totals, by level / region / subregion add up and equal the drill-down lists', async () => {
+    const s = await summary(ADMIN);
+    assert.equal(s.budget_hc, (await q(`SELECT SUM(budget_hc) hc FROM core.manpower_budget`))[0].hc);
+    for (const key of ['by_level', 'by_region', 'by_subregion']) {
+      assert.equal(sum(s[key], r => r.budget_hc), s.budget_hc, `${key} budget adds up`); assert.equal(sum(s[key], r => r.vacancy_hc), s.open_vacancy_hc, `${key} open HC adds up`);
+    }
+    const open = await list(TA, 'open=1');
+    assert.equal(s.open_vacancy_hc, sum(open, r => r.headcount), 'Open Vacancy HC = sum of headcount of open vacancies (Dashboard "open")');
+    assert.equal(s.vacancy_hc_budgeted + s.no_budget_hc, s.open_vacancy_hc);
+    assert.ok(Math.abs(s.vacancy_rate - s.vacancy_hc_budgeted / s.budget_hc) < 1e-9);
+    for (const l of s.by_level) assert.equal(l.vacancy_hc, sum(await list(TA, `level=${enc(l.key)}&open=1`), r => r.headcount), `level ${l.key} == list`);
+    // filters narrow the numbers consistently
+    const lvl = s.by_level[0]; const f = await summary(ADMIN, `level=${enc(lvl.key)}`);
+    assert.equal(f.budget_hc, lvl.budget_hc); assert.equal(f.open_vacancy_hc, lvl.vacancy_hc); assert.equal(f.by_level.length, 1);
+    const reg = s.by_region.find((r: any) => r.key !== '-'); const fr = await summary(ADMIN, `region=${enc(reg.key)}`);
+    assert.equal(fr.budget_hc, reg.budget_hc); assert.equal(fr.open_vacancy_hc, reg.vacancy_hc);
+    const sub = s.by_subregion.find((r: any) => r.key !== '-'); assert.equal((await summary(ADMIN, `subregion=${enc(sub.key)}`)).budget_hc, sub.budget_hc);
+    // special characters never break it
+    for (const v of ["'", "' OR 1=1 --", '%', '[']) for (const k of ['store', 'region', 'subregion', 'level', 'department']) assert.equal((await summary(ADMIN, `${k}=${enc(v)}`)).budget_hc, 0);
+  });
+
+  it('no_budget groups from the 27 Oct data: 36 groups, none over budget', async () => {
+    const s = await summary(ADMIN); assert.equal(s.over_budget_groups, 0, 'no vacancy group exceeds its Budget HC');
+    const r = await app.inject({ url: '/api/budget/no-budget', headers: as(ADMIN) }); assert.equal(r.statusCode, 200);
+    const rows = (r.json().rows as any[]).filter(x => !x.department.startsWith('Test Dept'));
+    assert.equal(rows.length, 36);
+    const n = (f: (x: any) => boolean) => rows.filter(f).length;
+    assert.equal(n(x => x.level === 'ASGM'), 13); assert.equal(n(x => x.department === 'Credit Sales' && x.level === 'Section Manager'), 9);
+    assert.equal(n(x => x.department === 'B2B Sales' && x.level === 'Section Manager'), 5); assert.equal(n(x => x.department === 'O2O Delivery'), 2);
+    assert.equal(n(x => x.level === 'SGM' && x.store_code === '150'), 1); assert.equal(n(x => ['174', '176'].includes(x.store_code) && x.level !== 'ASGM'), 6);
+    assert.ok(rows.every(x => x.no_budget === true && x.budget_hc === 0));
+    assert.equal(r.json().rows.length >= 36, true);
+    assert.equal((await app.inject({ url: '/api/budget/no-budget', headers: as(TA) })).statusCode, 200);
+  });
+
+  it('RBAC: HR sees only own store; no-budget list is ADMIN/TA only; EXEC can read the summary', async () => {
+    const hr = await summary(hrEmail);
+    assert.equal(hr.budget_hc, (await q(`SELECT COALESCE(SUM(budget_hc), 0) hc FROM core.manpower_budget WHERE store_code = @s`, { s: hrStore }))[0].hc);
+    assert.equal(hr.open_vacancy_hc, sum(await list(hrEmail, 'open=1'), r => r.headcount));
+    const all = await summary(ADMIN); assert.ok(hr.budget_hc < all.budget_hc, 'narrower than the company total');
+    assert.equal((await summary(hrEmail, `store=${otherStore}`)).budget_hc, 0, 'cannot widen scope with the store filter');
+    const own = await app.inject({ url: `/api/budget/store/${hrStore}`, headers: as(hrEmail) }); assert.equal(own.statusCode, 200);
+    assert.ok(own.json().rows.length > 0 && own.json().rows.every((r: any) => r.store_code === hrStore));
+    assert.equal((await app.inject({ url: `/api/budget/store/${otherStore}`, headers: as(hrEmail) })).statusCode, 404);
+    assert.equal((await app.inject({ url: `/api/budget/store/${otherStore}`, headers: as(TA) })).statusCode, 200);
+    assert.equal((await app.inject({ url: '/api/budget/no-budget', headers: as(hrEmail) })).statusCode, 403);
+    assert.equal((await app.inject({ url: '/api/budget/no-budget', headers: as(EXEC) })).statusCode, 403);
+    const ex = await app.inject({ url: '/api/budget/summary', headers: as(EXEC) }); assert.equal(ex.statusCode, 200);
+    assert.ok(!/remark|comment|note/i.test(ex.body), 'no notes / hr_remark in budget responses');
+    assert.equal((await app.inject({ url: '/api/budget/summary' })).statusCode, 401);
   });
 });

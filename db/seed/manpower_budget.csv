@@ -1,0 +1,2834 @@
+store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
+001,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+001,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+001,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+001,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+001,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+001,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+001,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+001,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+001,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+001,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+001,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+001,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+001,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+001,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+001,HR,Section Manager,1,Human Resources,SM.,Phase 38
+001,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+001,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+001,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+001,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+001,SGM,SGM,1,GM Office,SGM,Phase 38
+002,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+002,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+002,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+002,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+002,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+002,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+002,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+002,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+002,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+002,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+002,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+002,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+002,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+002,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+002,HR,Section Manager,1,Human Resources,SM.,Phase 38
+002,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+002,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+002,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+002,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+002,SGM,SGM,1,GM Office,SGM,Phase 38
+003,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+003,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+003,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+003,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+003,Credit Sales,KAM,2,Credit Sales,09. KAM,Phase 38
+003,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+003,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+003,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+003,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+003,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+003,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+003,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+003,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+003,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+003,HR,Section Manager,1,Human Resources,SM.,Phase 38
+003,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+003,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+003,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+003,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+003,SGM,SGM,1,GM Office,SGM,Phase 38
+004,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+004,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+004,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+004,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+004,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+004,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+004,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+004,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+004,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+004,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+004,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+004,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+004,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+004,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+004,HR,Section Manager,1,Human Resources,SM.,Phase 38
+004,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+004,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+004,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+004,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+004,SGM,SGM,1,GM Office,SGM,Phase 38
+005,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+005,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+005,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+005,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+005,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+005,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+005,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+005,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+005,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+005,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+005,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+005,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+005,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+005,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+005,HR,Section Manager,1,Human Resources,SM.,Phase 38
+005,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+005,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+005,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+005,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+005,SGM,SGM,1,GM Office,SGM,Phase 38
+006,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+006,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+006,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+006,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+006,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+006,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+006,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+006,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+006,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+006,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+006,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+006,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+006,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+006,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+006,HR,Section Manager,1,Human Resources,SM.,Phase 38
+006,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+006,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+006,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+006,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+006,SGM,SGM,1,GM Office,SGM,Phase 38
+007,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+007,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+007,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+007,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+007,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+007,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+007,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+007,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+007,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+007,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+007,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+007,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+007,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+007,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+007,HR,Section Manager,1,Human Resources,SM.,Phase 38
+007,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+007,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+007,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+007,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+007,SGM,SGM,1,GM Office,SGM,Phase 38
+008,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+008,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+008,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+008,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+008,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+008,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+008,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+008,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+008,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+008,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+008,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+008,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+008,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+008,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+008,HR,Section Manager,1,Human Resources,SM.,Phase 38
+008,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+008,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+008,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+008,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+008,SGM,SGM,1,GM Office,SGM,Phase 38
+009,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+009,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+009,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+009,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+009,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+009,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+009,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+009,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+009,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+009,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+009,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+009,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+009,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+009,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+009,HR,Section Manager,1,Human Resources,SM.,Phase 38
+009,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+009,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+009,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+009,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+009,SGM,SGM,1,GM Office,SGM,Phase 38
+010,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+010,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+010,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+010,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+010,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+010,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+010,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+010,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+010,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+010,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+010,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+010,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+010,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+010,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+010,HR,Section Manager,1,Human Resources,SM.,Phase 38
+010,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+010,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+010,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+010,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+010,SGM,SGM,1,GM Office,SGM,Phase 38
+011,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+011,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+011,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+011,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+011,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+011,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+011,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+011,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+011,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+011,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+011,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+011,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+011,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+011,HR,Section Manager,1,Human Resources,SM.,Phase 38
+011,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+011,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+011,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+011,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+011,SGM,SGM,1,GM Office,SGM,Phase 38
+012,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+012,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+012,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+012,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+012,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+012,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+012,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+012,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+012,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+012,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+012,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+012,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+012,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+012,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+012,HR,Section Manager,1,Human Resources,SM.,Phase 38
+012,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+012,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+012,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+012,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+012,SGM,SGM,1,GM Office,SGM,Phase 38
+013,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+013,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+013,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+013,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+013,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+013,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+013,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+013,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+013,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+013,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+013,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+013,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+013,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+013,HR,Section Manager,1,Human Resources,SM.,Phase 38
+013,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+013,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+013,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+013,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+013,SGM,SGM,1,GM Office,SGM,Phase 38
+014,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+014,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+014,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+014,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+014,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+014,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+014,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+014,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+014,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+014,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+014,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+014,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+014,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+014,HR,Section Manager,1,Human Resources,SM.,Phase 38
+014,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+014,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+014,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+014,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+014,SGM,SGM,1,GM Office,SGM,Phase 38
+015,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+015,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+015,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+015,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+015,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+015,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+015,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+015,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+015,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+015,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+015,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+015,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+015,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+015,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+015,HR,Section Manager,1,Human Resources,SM.,Phase 38
+015,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+015,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+015,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+015,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+015,SGM,SGM,1,GM Office,SGM,Phase 38
+016,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+016,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+016,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+016,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+016,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+016,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+016,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+016,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+016,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+016,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+016,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+016,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+016,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+016,HR,Section Manager,1,Human Resources,SM.,Phase 38
+016,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+016,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+016,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+016,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+016,SGM,SGM,1,GM Office,SGM,Phase 38
+017,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+017,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+017,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+017,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+017,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+017,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+017,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+017,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+017,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+017,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+017,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+017,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+017,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+017,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+017,HR,Section Manager,1,Human Resources,SM.,Phase 38
+017,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+017,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+017,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+017,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+017,SGM,SGM,1,GM Office,SGM,Phase 38
+018,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+018,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+018,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+018,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+018,Credit Sales,KAM,2,Credit Sales,09. KAM,Phase 38
+018,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+018,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+018,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+018,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+018,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+018,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+018,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+018,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+018,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+018,HR,Section Manager,1,Human Resources,SM.,Phase 38
+018,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+018,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+018,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+018,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+018,SGM,SGM,1,GM Office,SGM,Phase 38
+019,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+019,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+019,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+019,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+019,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+019,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+019,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+019,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+019,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+019,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+019,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+019,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+019,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+019,HR,Section Manager,1,Human Resources,SM.,Phase 38
+019,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+019,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+019,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+019,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+019,SGM,SGM,1,GM Office,SGM,Phase 38
+020,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+020,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+020,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+020,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+020,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+020,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+020,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+020,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+020,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+020,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+020,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+020,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+020,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+020,HR,Section Manager,1,Human Resources,SM.,Phase 38
+020,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+020,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+020,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+020,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+020,SGM,SGM,1,GM Office,SGM,Phase 38
+021,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+021,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+021,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+021,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+021,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+021,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+021,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+021,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+021,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+021,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+021,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+021,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+021,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+021,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+021,HR,Section Manager,1,Human Resources,SM.,Phase 38
+021,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+021,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+021,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+021,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+021,SGM,SGM,1,GM Office,SGM,Phase 38
+022,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+022,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+022,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+022,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+022,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+022,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+022,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+022,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+022,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+022,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+022,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+022,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+022,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+022,HR,Section Manager,1,Human Resources,SM.,Phase 38
+022,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+022,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+022,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+022,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+022,SGM,SGM,1,GM Office,SGM,Phase 38
+023,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+023,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+023,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+023,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+023,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+023,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+023,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+023,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+023,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+023,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+023,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+023,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+023,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+023,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+023,HR,Section Manager,1,Human Resources,SM.,Phase 38
+023,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+023,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+023,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+023,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+023,SGM,SGM,1,GM Office,SGM,Phase 38
+024,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+024,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+024,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+024,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+024,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+024,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+024,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+024,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+024,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+024,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+024,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+024,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+024,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+024,HR,Section Manager,1,Human Resources,SM.,Phase 38
+024,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+024,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+024,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+024,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+024,SGM,SGM,1,GM Office,SGM,Phase 38
+025,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+025,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+025,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+025,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+025,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+025,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+025,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+025,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+025,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+025,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+025,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+025,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+025,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+025,HR,Section Manager,1,Human Resources,SM.,Phase 38
+025,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+025,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+025,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+025,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+025,SGM,SGM,1,GM Office,SGM,Phase 38
+026,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+026,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+026,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+026,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+026,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+026,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+026,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+026,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+026,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+026,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+026,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+026,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+026,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+026,HR,Section Manager,1,Human Resources,SM.,Phase 38
+026,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+026,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+026,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+026,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+026,SGM,SGM,1,GM Office,SGM,Phase 38
+027,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+027,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+027,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+027,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+027,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+027,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+027,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+027,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+027,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+027,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+027,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+027,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+027,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+027,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+027,HR,Section Manager,1,Human Resources,SM.,Phase 38
+027,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+027,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+027,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+027,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+027,SGM,SGM,1,GM Office,SGM,Phase 38
+028,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+028,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+028,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+028,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+028,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+028,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+028,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+028,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+028,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+028,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+028,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+028,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+028,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+028,HR,Section Manager,1,Human Resources,SM.,Phase 38
+028,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+028,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+028,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+028,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+028,SGM,SGM,1,GM Office,SGM,Phase 38
+029,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+029,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+029,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+029,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+029,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+029,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+029,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+029,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+029,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+029,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+029,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+029,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+029,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+029,HR,Section Manager,1,Human Resources,SM.,Phase 38
+029,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+029,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+029,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+029,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+029,SGM,SGM,1,GM Office,SGM,Phase 38
+030,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+030,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+030,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+030,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+030,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+030,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+030,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+030,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+030,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+030,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+030,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+030,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+030,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+030,HR,Section Manager,1,Human Resources,SM.,Phase 38
+030,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+030,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+030,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+030,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+030,SGM,SGM,1,GM Office,SGM,Phase 38
+031,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+031,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+031,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+031,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+031,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+031,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+031,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+031,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+031,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+031,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+031,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+031,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+031,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+031,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+031,HR,Section Manager,1,Human Resources,SM.,Phase 38
+031,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+031,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+031,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+031,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+031,SGM,SGM,1,GM Office,SGM,Phase 38
+032,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+032,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+032,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+032,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+032,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+032,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+032,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+032,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+032,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+032,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+032,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+032,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+032,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+032,HR,Section Manager,1,Human Resources,SM.,Phase 38
+032,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+032,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+032,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+032,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+032,SGM,SGM,1,GM Office,SGM,Phase 38
+033,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+033,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+033,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+033,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+033,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+033,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+033,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+033,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+033,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+033,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+033,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+033,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+033,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+033,HR,Section Manager,1,Human Resources,SM.,Phase 38
+033,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+033,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+033,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+033,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+033,SGM,SGM,1,GM Office,SGM,Phase 38
+034,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+034,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+034,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+034,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+034,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+034,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+034,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+034,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+034,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+034,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+034,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+034,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+034,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+034,HR,Section Manager,1,Human Resources,SM.,Phase 38
+034,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+034,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+034,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+034,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+034,SGM,SGM,1,GM Office,SGM,Phase 38
+035,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+035,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+035,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+035,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+035,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+035,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+035,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+035,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+035,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+035,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+035,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+035,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+035,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+035,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+035,HR,Section Manager,1,Human Resources,SM.,Phase 38
+035,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+035,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+035,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+035,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+035,SGM,SGM,1,GM Office,SGM,Phase 38
+036,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+036,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+036,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+036,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+036,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+036,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+036,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+036,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+036,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+036,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+036,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+036,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+036,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+036,HR,Section Manager,1,Human Resources,SM.,Phase 38
+036,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+036,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+036,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+036,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+036,SGM,SGM,1,GM Office,SGM,Phase 38
+037,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+037,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+037,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+037,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+037,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+037,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+037,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+037,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+037,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+037,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+037,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+037,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+037,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+037,HR,Section Manager,1,Human Resources,SM.,Phase 38
+037,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+037,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+037,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+037,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+037,SGM,SGM,1,GM Office,SGM,Phase 38
+038,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+038,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+038,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+038,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+038,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+038,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+038,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+038,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+038,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+038,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+038,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+038,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+038,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+038,HR,Section Manager,1,Human Resources,SM.,Phase 38
+038,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+038,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+038,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+038,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+038,SGM,SGM,1,GM Office,SGM,Phase 38
+039,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+039,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+039,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+039,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+039,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+039,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+039,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+039,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+039,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+039,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+039,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+039,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+039,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+039,HR,Section Manager,1,Human Resources,SM.,Phase 38
+039,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+039,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+039,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+039,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+039,SGM,SGM,1,GM Office,SGM,Phase 38
+040,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+040,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+040,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+040,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+040,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+040,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+040,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+040,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+040,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+040,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+040,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+040,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+040,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+040,HR,Section Manager,1,Human Resources,SM.,Phase 38
+040,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+040,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+040,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+040,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+040,SGM,SGM,1,GM Office,SGM,Phase 38
+041,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+041,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+041,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+041,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+041,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+041,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+041,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+041,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+041,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+041,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+041,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+041,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+041,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+041,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+041,HR,Section Manager,1,Human Resources,SM.,Phase 38
+041,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+041,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+041,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+041,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+041,SGM,SGM,1,GM Office,SGM,Phase 38
+042,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+042,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+042,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+042,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+042,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+042,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+042,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+042,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+042,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+042,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+042,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+042,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+042,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+042,HR,Section Manager,1,Human Resources,SM.,Phase 38
+042,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+042,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+042,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+042,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+042,SGM,SGM,1,GM Office,SGM,Phase 38
+043,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+043,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+043,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+043,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+043,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+043,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+043,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+043,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+043,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+043,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+043,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+043,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+043,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+043,HR,Section Manager,1,Human Resources,SM.,Phase 38
+043,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+043,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+043,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+043,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+043,SGM,SGM,1,GM Office,SGM,Phase 38
+044,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+044,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+044,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+044,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+044,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+044,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+044,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+044,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+044,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+044,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+044,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+044,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+044,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+044,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+044,HR,Section Manager,1,Human Resources,SM.,Phase 38
+044,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+044,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+044,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+044,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+044,SGM,SGM,1,GM Office,SGM,Phase 38
+045,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+045,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+045,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+045,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+045,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+045,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+045,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+045,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+045,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+045,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+045,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+045,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+045,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+045,HR,Section Manager,1,Human Resources,SM.,Phase 38
+045,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+045,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+045,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+045,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+045,SGM,SGM,1,GM Office,SGM,Phase 38
+046,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+046,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+046,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+046,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+046,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+046,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+046,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+046,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+046,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+046,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+046,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+046,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+046,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+046,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+046,HR,Section Manager,1,Human Resources,SM.,Phase 38
+046,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+046,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+046,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+046,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+046,SGM,SGM,1,GM Office,SGM,Phase 38
+047,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+047,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+047,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+047,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+047,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+047,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+047,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+047,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+047,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+047,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+047,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+047,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+047,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+047,HR,Section Manager,1,Human Resources,SM.,Phase 38
+047,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+047,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+047,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+047,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+047,SGM,SGM,1,GM Office,SGM,Phase 38
+048,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+048,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+048,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+048,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+048,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+048,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+048,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+048,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+048,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+048,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+048,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+048,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+048,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+048,HR,Section Manager,1,Human Resources,SM.,Phase 38
+048,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+048,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+048,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+048,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+048,SGM,SGM,1,GM Office,SGM,Phase 38
+049,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+049,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+049,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+049,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+049,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+049,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+049,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+049,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+049,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+049,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+049,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+049,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+049,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+049,HR,Section Manager,1,Human Resources,SM.,Phase 38
+049,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+049,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+049,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+049,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+049,SGM,SGM,1,GM Office,SGM,Phase 38
+050,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+050,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+050,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+050,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+050,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+050,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+050,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+050,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+050,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+050,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+050,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+050,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+050,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+050,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+050,HR,Section Manager,1,Human Resources,SM.,Phase 38
+050,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+050,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+050,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+050,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+050,SGM,SGM,1,GM Office,SGM,Phase 38
+051,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+051,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+051,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+051,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+051,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+051,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+051,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+051,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+051,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+051,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+051,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+051,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+051,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+051,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+051,HR,Section Manager,1,Human Resources,SM.,Phase 38
+051,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+051,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+051,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+051,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+051,SGM,SGM,1,GM Office,SGM,Phase 38
+052,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+052,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+052,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+052,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+052,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+052,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+052,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+052,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+052,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+052,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+052,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+052,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+052,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+052,HR,Section Manager,1,Human Resources,SM.,Phase 38
+052,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+052,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+052,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+052,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+052,SGM,SGM,1,GM Office,SGM,Phase 38
+053,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+053,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+053,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+053,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+053,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+053,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+053,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+053,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+053,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+053,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+053,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+053,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+053,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+053,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+053,HR,Section Manager,1,Human Resources,SM.,Phase 38
+053,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+053,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+053,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+053,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+053,SGM,SGM,1,GM Office,SGM,Phase 38
+054,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+054,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+054,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+054,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+054,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+054,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+054,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+054,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+054,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+054,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+054,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+054,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+054,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+054,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+054,HR,Section Manager,1,Human Resources,SM.,Phase 38
+054,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+054,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+054,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+054,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+054,SGM,SGM,1,GM Office,SGM,Phase 38
+055,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+055,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+055,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+055,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+055,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+055,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+055,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+055,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+055,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+055,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+055,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+055,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+055,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+055,HR,Section Manager,1,Human Resources,SM.,Phase 38
+055,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+055,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+055,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+055,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+055,SGM,SGM,1,GM Office,SGM,Phase 38
+056,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+056,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+056,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+056,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+056,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+056,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+056,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+056,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+056,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+056,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+056,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+056,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+056,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+056,HR,Section Manager,1,Human Resources,SM.,Phase 38
+056,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+056,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+056,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+056,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+056,SGM,SGM,1,GM Office,SGM,Phase 38
+057,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+057,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+057,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+057,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+057,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+057,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+057,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+057,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+057,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+057,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+057,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+057,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+057,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+057,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+057,HR,Section Manager,1,Human Resources,SM.,Phase 38
+057,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+057,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+057,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+057,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+057,SGM,SGM,1,GM Office,SGM,Phase 38
+058,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+058,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+058,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+058,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+058,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+058,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+058,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+058,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+058,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+058,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+058,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+058,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+058,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+058,HR,Section Manager,1,Human Resources,SM.,Phase 38
+058,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+058,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+058,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+058,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+058,SGM,SGM,1,GM Office,SGM,Phase 38
+059,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+059,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+059,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+059,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+059,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+059,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+059,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+059,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+059,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+059,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+059,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+059,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+059,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+059,HR,Section Manager,1,Human Resources,SM.,Phase 38
+059,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+059,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+059,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+059,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+059,SGM,SGM,1,GM Office,SGM,Phase 38
+060,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+060,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+060,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+060,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+060,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+060,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+060,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+060,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+060,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+060,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+060,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+060,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+060,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+060,HR,Section Manager,1,Human Resources,SM.,Phase 38
+060,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+060,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+060,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+060,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+060,SGM,SGM,1,GM Office,SGM,Phase 38
+061,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+061,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+061,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+061,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+061,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+061,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+061,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+061,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+061,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+061,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+061,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+061,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+061,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+061,HR,Section Manager,1,Human Resources,SM.,Phase 38
+061,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+061,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+061,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+061,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+061,SGM,SGM,1,GM Office,SGM,Phase 38
+062,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+062,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+062,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+062,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+062,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+062,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+062,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+062,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+062,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+062,HR,Section Manager,1,Human Resources,SM.,Phase 38
+062,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+062,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+063,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+063,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+063,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+063,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+063,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+063,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+063,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+063,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+063,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+063,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+063,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+063,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+063,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+063,HR,Section Manager,1,Human Resources,SM.,Phase 38
+063,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+063,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+063,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+063,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+063,SGM,SGM,1,GM Office,SGM,Phase 38
+064,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+064,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+064,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+064,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+064,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+064,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+064,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+064,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+064,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+064,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+064,HR,Section Manager,1,Human Resources,SM.,Phase 38
+064,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+064,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+065,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+065,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+065,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+065,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+065,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+065,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+065,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+065,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+065,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+065,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+065,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+065,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+065,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+065,HR,Section Manager,1,Human Resources,SM.,Phase 38
+065,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+065,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+065,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+065,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+065,SGM,SGM,1,GM Office,SGM,Phase 38
+066,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+066,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+066,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+066,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+066,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+066,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+066,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+066,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+066,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+066,HR,Section Manager,1,Human Resources,SM.,Phase 38
+066,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+066,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+067,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+067,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+067,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+067,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+067,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+067,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+067,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+067,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+067,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+067,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+067,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+067,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+067,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+067,HR,Section Manager,1,Human Resources,SM.,Phase 38
+067,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+067,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+067,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+067,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+067,SGM,SGM,1,GM Office,SGM,Phase 38
+068,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+068,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+068,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+068,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+068,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+068,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+068,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+068,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+068,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+068,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+068,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+068,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+068,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+068,HR,Section Manager,1,Human Resources,SM.,Phase 38
+068,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+068,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+068,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+068,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+068,SGM,SGM,1,GM Office,SGM,Phase 38
+069,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+069,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+069,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+069,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+069,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+069,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+069,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+069,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+069,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+069,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+069,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+069,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+069,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+069,HR,Section Manager,1,Human Resources,SM.,Phase 38
+069,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+069,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+069,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+069,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+069,SGM,SGM,1,GM Office,SGM,Phase 38
+070,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+070,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+070,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+070,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+070,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+070,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+070,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+070,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+070,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+070,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+070,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+070,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+070,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+070,HR,Section Manager,1,Human Resources,SM.,Phase 38
+070,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+070,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+070,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+070,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+070,SGM,SGM,1,GM Office,SGM,Phase 38
+071,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+071,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+071,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+071,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+071,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+071,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+071,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+071,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+071,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+071,HR,Section Manager,1,Human Resources,SM.,Phase 38
+071,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+071,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+072,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+072,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+072,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+072,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+072,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+072,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+072,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+072,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+072,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+072,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+072,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+072,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+072,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+072,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+072,HR,Section Manager,1,Human Resources,SM.,Phase 38
+072,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+072,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+072,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+072,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+072,SGM,SGM,1,GM Office,SGM,Phase 38
+073,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+073,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+073,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+073,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+073,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+073,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+073,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+073,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+073,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+073,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+073,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+073,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+073,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+073,HR,Section Manager,1,Human Resources,SM.,Phase 38
+073,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+073,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+073,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+073,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+073,SGM,SGM,1,GM Office,SGM,Phase 38
+074,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+074,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+074,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+074,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+074,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+074,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+074,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+074,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+074,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+074,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+074,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+074,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+074,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+074,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+074,HR,Section Manager,1,Human Resources,SM.,Phase 38
+074,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+074,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+074,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+074,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+074,SGM,SGM,1,GM Office,SGM,Phase 38
+075,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+075,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+075,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+075,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+075,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+075,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+075,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+075,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+075,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+075,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+075,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+075,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+075,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+075,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+075,HR,Section Manager,1,Human Resources,SM.,Phase 38
+075,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+075,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+075,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+075,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+075,SGM,SGM,1,GM Office,SGM,Phase 38
+076,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+076,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+076,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+076,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+076,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+076,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+076,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+076,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+076,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+076,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+076,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+076,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+076,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+076,HR,Section Manager,1,Human Resources,SM.,Phase 38
+076,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+076,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+076,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+076,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+076,SGM,SGM,1,GM Office,SGM,Phase 38
+077,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+077,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+077,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+077,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+077,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+077,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+077,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+077,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+077,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+077,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+077,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+077,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+077,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+077,HR,Section Manager,1,Human Resources,SM.,Phase 38
+077,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+077,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+077,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+077,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+077,SGM,SGM,1,GM Office,SGM,Phase 38
+078,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+078,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+078,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+078,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+078,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+078,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+078,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+078,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+078,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+078,HR,Section Manager,1,Human Resources,SM.,Phase 38
+078,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+078,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+079,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+079,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+079,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+079,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+079,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+079,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+079,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+079,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+079,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+079,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+079,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+079,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+079,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+079,HR,Section Manager,1,Human Resources,SM.,Phase 38
+079,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+079,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+079,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+079,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+079,SGM,SGM,1,GM Office,SGM,Phase 38
+080,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+080,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+080,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+080,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+080,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+080,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+080,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+080,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+080,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+080,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+080,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+080,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+080,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+080,HR,Section Manager,1,Human Resources,SM.,Phase 38
+080,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+080,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+080,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+080,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+080,SGM,SGM,1,GM Office,SGM,Phase 38
+081,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+081,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+081,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+081,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+081,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+081,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+081,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+081,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+081,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+081,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+081,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+081,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+081,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+081,HR,Section Manager,1,Human Resources,SM.,Phase 38
+081,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+081,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+081,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+081,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+081,SGM,SGM,1,GM Office,SGM,Phase 38
+082,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+082,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+082,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+082,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+082,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+082,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+082,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+082,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+082,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+082,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+082,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+082,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+082,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+082,HR,Section Manager,1,Human Resources,SM.,Phase 38
+082,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+082,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+082,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+082,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+082,SGM,SGM,1,GM Office,SGM,Phase 38
+083,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+083,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+083,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+083,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+083,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+083,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+083,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+083,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+083,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+083,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+083,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+083,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+083,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+083,HR,Section Manager,1,Human Resources,SM.,Phase 38
+083,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+083,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+083,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+083,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+083,SGM,SGM,1,GM Office,SGM,Phase 38
+084,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+084,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+084,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+084,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+084,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+084,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+084,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+084,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+084,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+084,HR,Section Manager,1,Human Resources,SM.,Phase 38
+084,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+084,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+085,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+085,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+085,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+085,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+085,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+085,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+085,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+085,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+085,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+085,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+085,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+085,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+085,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+085,HR,Section Manager,1,Human Resources,SM.,Phase 38
+085,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+085,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+085,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+085,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+085,SGM,SGM,1,GM Office,SGM,Phase 38
+086,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+086,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+086,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+086,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+086,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+086,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+086,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+086,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+086,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+086,HR,Section Manager,1,Human Resources,SM.,Phase 38
+086,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+086,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+087,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+087,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+087,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+087,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+087,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+087,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+087,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+087,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+087,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+087,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+087,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+087,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+087,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+087,HR,Section Manager,1,Human Resources,SM.,Phase 38
+087,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+087,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+087,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+087,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+087,SGM,SGM,1,GM Office,SGM,Phase 38
+089,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+089,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+089,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+089,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+089,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+089,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+089,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+089,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+089,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+089,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+089,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+089,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+089,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+089,HR,Section Manager,1,Human Resources,SM.,Phase 38
+089,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+089,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+089,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+089,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+089,SGM,SGM,1,GM Office,SGM,Phase 38
+091,Siam Frozen,Section Manager,1,Siam Frozen,SM.,Phase 38
+100,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+100,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+100,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+100,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+100,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+100,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+100,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+100,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+100,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+100,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+100,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+100,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+100,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+100,HR,Section Manager,1,Human Resources,SM.,Phase 38
+100,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+100,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+100,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+100,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+100,SGM,SGM,1,GM Office,SGM,Phase 38
+101,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+101,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+101,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+101,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+101,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+101,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+101,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+101,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+101,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+101,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+101,HR,Section Manager,1,Human Resources,SM.,Phase 38
+101,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+101,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+102,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+102,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+102,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+102,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+102,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+102,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+102,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+102,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+102,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+102,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+102,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+102,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+102,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+102,HR,Section Manager,1,Human Resources,SM.,Phase 38
+102,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+102,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+102,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+102,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+102,SGM,SGM,1,GM Office,SGM,Phase 38
+103,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+103,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+103,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+103,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+103,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+103,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+103,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+103,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+103,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+103,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+103,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+103,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+103,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+103,HR,Section Manager,1,Human Resources,SM.,Phase 38
+103,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+103,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+103,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+103,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+103,SGM,SGM,1,GM Office,SGM,Phase 38
+104,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+104,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+104,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+104,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+104,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+104,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+104,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+104,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+104,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+104,HR,Section Manager,1,Human Resources,SM.,Phase 38
+104,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+104,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+105,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+105,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+105,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+105,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+105,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+105,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+105,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+105,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+105,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+105,HR,Section Manager,1,Human Resources,SM.,Phase 38
+105,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+105,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+106,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+106,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+106,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+106,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+106,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+106,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+106,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+106,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+106,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+106,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+106,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+106,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+106,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+106,HR,Section Manager,1,Human Resources,SM.,Phase 38
+106,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+106,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+106,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+106,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+106,SGM,SGM,1,GM Office,SGM,Phase 38
+107,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+107,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+107,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+107,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+107,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+107,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+107,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+107,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+107,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+107,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+107,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+107,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+107,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+107,HR,Section Manager,1,Human Resources,SM.,Phase 38
+107,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+107,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+107,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+107,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+107,SGM,SGM,1,GM Office,SGM,Phase 38
+108,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+108,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+108,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+108,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+108,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+108,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+108,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+108,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+108,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+108,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+108,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+108,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+108,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+108,HR,Section Manager,1,Human Resources,SM.,Phase 38
+108,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+108,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+108,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+108,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+108,SGM,SGM,1,GM Office,SGM,Phase 38
+109,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+109,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+109,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+109,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+109,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+109,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+109,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+109,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+109,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+109,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+109,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+109,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+109,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+109,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+109,HR,Section Manager,1,Human Resources,SM.,Phase 38
+109,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+109,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+109,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+109,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+109,SGM,SGM,1,GM Office,SGM,Phase 38
+110,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+110,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+110,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+110,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+110,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+110,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+110,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+110,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+110,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+110,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+110,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+110,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+110,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+110,HR,Section Manager,1,Human Resources,SM.,Phase 38
+110,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+110,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+110,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+110,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+110,SGM,SGM,1,GM Office,SGM,Phase 38
+111,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+111,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+111,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+111,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+111,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+111,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+111,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+111,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+111,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+111,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+111,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+111,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+111,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+111,HR,Section Manager,1,Human Resources,SM.,Phase 38
+111,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+111,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+111,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+111,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+111,SGM,SGM,1,GM Office,SGM,Phase 38
+113,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+113,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+113,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+113,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+113,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+113,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+113,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+113,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+113,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+113,HR,Section Manager,1,Human Resources,SM.,Phase 38
+113,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+113,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+114,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+114,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+114,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+114,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+114,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+114,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+114,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+114,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+114,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+114,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+114,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+114,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+114,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+114,HR,Section Manager,1,Human Resources,SM.,Phase 38
+114,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+114,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+114,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+114,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+114,SGM,SGM,1,GM Office,SGM,Phase 38
+115,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+115,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+115,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+115,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+115,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+115,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+115,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+115,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+115,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+115,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+115,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+115,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+115,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+115,HR,Section Manager,1,Human Resources,SM.,Phase 38
+115,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+115,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+115,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+115,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+115,SGM,SGM,1,GM Office,SGM,Phase 38
+116,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+116,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+116,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+116,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+116,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+116,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+116,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+116,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+116,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+116,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+116,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+116,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+116,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+116,HR,Section Manager,1,Human Resources,SM.,Phase 38
+116,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+116,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+116,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+116,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+116,SGM,SGM,1,GM Office,SGM,Phase 38
+117,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+117,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+117,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+117,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+117,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+117,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+117,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+117,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+117,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+117,HR,Section Manager,1,Human Resources,SM.,Phase 38
+117,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+117,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+118,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+118,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+118,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+118,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+118,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+118,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+118,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+118,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+118,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+118,HR,Section Manager,1,Human Resources,SM.,Phase 38
+118,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+118,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+119,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+119,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+119,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+119,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+119,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+119,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+119,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+119,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+119,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+119,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+119,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+119,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+119,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+119,HR,Section Manager,1,Human Resources,SM.,Phase 38
+119,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+119,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+119,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+119,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+119,SGM,SGM,1,GM Office,SGM,Phase 38
+120,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+120,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+120,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+120,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+120,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+120,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+120,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+120,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+120,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+120,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+120,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+120,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+120,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+120,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+120,HR,Section Manager,1,Human Resources,SM.,Phase 38
+120,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+120,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+120,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+120,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+120,SGM,SGM,1,GM Office,SGM,Phase 38
+121,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+121,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+121,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+121,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+121,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+121,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+121,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+121,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+121,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+121,HR,Section Manager,1,Human Resources,SM.,Phase 38
+121,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+121,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+122,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+122,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+122,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+122,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+122,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+122,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+122,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+122,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+122,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+122,HR,Section Manager,1,Human Resources,SM.,Phase 38
+122,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+122,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+123,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+123,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+123,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+123,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+123,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+123,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+123,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+123,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+123,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+123,HR,Section Manager,1,Human Resources,SM.,Phase 38
+123,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+123,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+124,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+124,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+124,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+124,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+124,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+124,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+124,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+124,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+124,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+124,HR,Section Manager,1,Human Resources,SM.,Phase 38
+124,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+124,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+125,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+125,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+125,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+125,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+125,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+125,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+125,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+125,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+125,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+125,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+125,HR,Section Manager,1,Human Resources,SM.,Phase 38
+125,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+125,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+126,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+126,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+126,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+126,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+126,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+126,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+126,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+126,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+126,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+126,HR,Section Manager,1,Human Resources,SM.,Phase 38
+126,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+126,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+127,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+127,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+127,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+127,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+127,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+127,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+127,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+127,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+127,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+127,HR,Section Manager,1,Human Resources,SM.,Phase 38
+127,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+127,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+128,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+128,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+128,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+128,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+128,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+128,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+128,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+128,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+128,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+128,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+128,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+128,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+128,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+128,HR,Section Manager,1,Human Resources,SM.,Phase 38
+128,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+128,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+128,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+128,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+128,SGM,SGM,1,GM Office,SGM,Phase 38
+129,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+129,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+129,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+129,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+129,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+129,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+129,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+129,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+129,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+129,HR,Section Manager,1,Human Resources,SM.,Phase 38
+129,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+129,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+130,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+130,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+130,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+130,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+130,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+130,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+130,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+130,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+130,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+130,HR,Section Manager,1,Human Resources,SM.,Phase 38
+130,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+130,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+131,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+131,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+131,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+131,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+131,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+131,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+131,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+131,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+131,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+131,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+131,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+131,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+131,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+131,HR,Section Manager,1,Human Resources,SM.,Phase 38
+131,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+131,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+131,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+131,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+131,SGM,SGM,1,GM Office,SGM,Phase 38
+132,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+132,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+132,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+132,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+132,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+132,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+132,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+132,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+132,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+132,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+132,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+132,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+132,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+132,HR,Section Manager,1,Human Resources,SM.,Phase 38
+132,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+132,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+132,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+132,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+132,SGM,SGM,1,GM Office,SGM,Phase 38
+133,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+133,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+133,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+133,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+133,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+133,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+133,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+133,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+133,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+133,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+133,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+133,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+133,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+133,HR,Section Manager,1,Human Resources,SM.,Phase 38
+133,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+133,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+133,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+133,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+133,SGM,SGM,1,GM Office,SGM,Phase 38
+134,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+134,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+134,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+134,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+134,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+134,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+134,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+134,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+134,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+134,HR,Section Manager,1,Human Resources,SM.,Phase 38
+134,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+134,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+135,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+135,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+135,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+135,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+135,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+135,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+135,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+135,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+135,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+135,HR,Section Manager,1,Human Resources,SM.,Phase 38
+135,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+135,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+136,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+136,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+136,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+136,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+136,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+136,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+136,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+136,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+136,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+136,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+136,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+136,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+136,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+136,HR,Section Manager,1,Human Resources,SM.,Phase 38
+136,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+136,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+136,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+136,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+136,SGM,SGM,1,GM Office,SGM,Phase 38
+137,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+137,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+137,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+137,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+137,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+137,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+137,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+137,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+137,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+137,HR,Section Manager,1,Human Resources,SM.,Phase 38
+137,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+137,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+138,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+138,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+138,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+138,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+138,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+138,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+138,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+138,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+138,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+138,HR,Section Manager,1,Human Resources,SM.,Phase 38
+138,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+138,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+139,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+139,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+139,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+139,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+139,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+139,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+139,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+139,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+139,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+139,HR,Section Manager,1,Human Resources,SM.,Phase 38
+139,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+139,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+140,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+140,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+140,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+140,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+140,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+140,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+140,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+140,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+140,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+140,HR,Section Manager,1,Human Resources,SM.,Phase 38
+140,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+140,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+141,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+141,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+141,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+141,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+141,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+141,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+141,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+141,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+141,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+141,HR,Section Manager,1,Human Resources,SM.,Phase 38
+141,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+141,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+142,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+142,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+142,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+142,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+142,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+142,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+142,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+142,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+142,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+142,HR,Section Manager,1,Human Resources,SM.,Phase 38
+142,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+142,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+143,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+143,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+143,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+143,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+143,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+143,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+143,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+143,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+143,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+143,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+143,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+143,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+143,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+143,HR,Section Manager,1,Human Resources,SM.,Phase 38
+143,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+143,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+143,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+143,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+143,SGM,SGM,1,GM Office,SGM,Phase 38
+144,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+144,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+144,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+144,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+144,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+144,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+144,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+144,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+144,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+144,HR,Section Manager,1,Human Resources,SM.,Phase 38
+144,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+144,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+145,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+145,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+145,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+145,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+145,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+145,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+145,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+145,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+145,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+145,HR,Section Manager,1,Human Resources,SM.,Phase 38
+145,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+145,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+146,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+146,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+146,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+146,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+146,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+146,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+146,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+146,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+146,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+146,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+146,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+146,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+146,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+146,HR,Section Manager,1,Human Resources,SM.,Phase 38
+146,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+146,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+146,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+146,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+146,SGM,SGM,1,GM Office,SGM,Phase 38
+147,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+147,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+147,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+147,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+147,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+147,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+147,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+147,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+147,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+147,HR,Section Manager,1,Human Resources,SM.,Phase 38
+147,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+147,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+148,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+148,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+148,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+148,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+148,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+148,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+148,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+148,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+148,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+148,HR,Section Manager,1,Human Resources,SM.,Phase 38
+148,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+148,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+149,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+149,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+149,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+149,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+149,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+149,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+149,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+149,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+149,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+149,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+149,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+149,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+149,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+149,HR,Section Manager,1,Human Resources,SM.,Phase 38
+149,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+149,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+149,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+149,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+149,SGM,SGM,1,GM Office,SGM,Phase 38
+150,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+150,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+150,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+150,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+150,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+150,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+150,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+150,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+150,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+150,HR,Section Manager,1,Human Resources,SM.,Phase 38
+150,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+150,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+151,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+151,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+151,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+151,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+151,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+151,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+151,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+151,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+151,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+151,HR,Section Manager,1,Human Resources,SM.,Phase 38
+151,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+151,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+152,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+152,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+152,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+152,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+152,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+152,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+152,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+152,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+152,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+152,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+152,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+152,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+152,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+152,HR,Section Manager,1,Human Resources,SM.,Phase 38
+152,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+152,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+152,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+152,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+152,SGM,SGM,1,GM Office,SGM,Phase 38
+153,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+153,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+153,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+153,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+153,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+153,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+153,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+153,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+153,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+153,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+153,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+153,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+153,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+153,HR,Section Manager,1,Human Resources,SM.,Phase 38
+153,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+153,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+153,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+153,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+153,SGM,SGM,1,GM Office,SGM,Phase 38
+154,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+154,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+154,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+154,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+154,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+154,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+154,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+154,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+154,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+154,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+154,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+154,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+154,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+154,HR,Section Manager,1,Human Resources,SM.,Phase 38
+154,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+154,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+154,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+154,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+154,SGM,SGM,1,GM Office,SGM,Phase 38
+155,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+155,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+155,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+155,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+155,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+155,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+155,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+155,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+155,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+155,HR,Section Manager,1,Human Resources,SM.,Phase 38
+155,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+155,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+156,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+156,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+156,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+156,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+156,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+156,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+156,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+156,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+156,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+156,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+156,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+156,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+156,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+156,HR,Section Manager,1,Human Resources,SM.,Phase 38
+156,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+156,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+156,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+156,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+156,SGM,SGM,1,GM Office,SGM,Phase 38
+157,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+157,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+157,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+157,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+157,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+157,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+157,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+157,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+157,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+157,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+157,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+157,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+157,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+157,HR,Section Manager,1,Human Resources,SM.,Phase 38
+157,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+157,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+157,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+157,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+157,SGM,SGM,1,GM Office,SGM,Phase 38
+158,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+158,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+158,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+158,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+158,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+158,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+158,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+158,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+158,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+158,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+158,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+158,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+158,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+158,HR,Section Manager,1,Human Resources,SM.,Phase 38
+158,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+158,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+158,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+158,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+158,SGM,SGM,1,GM Office,SGM,Phase 38
+159,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+159,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+159,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+159,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+159,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+159,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+159,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+159,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+159,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+159,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+159,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+159,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+159,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+159,HR,Section Manager,1,Human Resources,SM.,Phase 38
+159,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+159,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+159,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+159,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+159,SGM,SGM,1,GM Office,SGM,Phase 38
+160,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+160,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+160,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+160,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+160,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+160,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+160,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+160,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+160,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+160,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+160,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+160,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+160,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+160,HR,Section Manager,1,Human Resources,SM.,Phase 38
+160,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+160,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+160,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+160,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+160,SGM,SGM,1,GM Office,SGM,Phase 38
+161,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+161,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+161,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+161,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+161,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+161,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+161,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+161,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+161,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+161,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+161,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+161,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+161,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+161,HR,Section Manager,1,Human Resources,SM.,Phase 38
+161,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+161,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+161,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+161,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+161,SGM,SGM,1,GM Office,SGM,Phase 38
+162,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+162,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+162,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+162,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+162,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+162,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+162,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+162,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+162,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+162,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+162,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+162,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+162,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+162,HR,Section Manager,1,Human Resources,SM.,Phase 38
+162,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+162,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+162,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+162,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+162,SGM,SGM,1,GM Office,SGM,Phase 38
+163,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+163,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+163,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+163,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+163,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+163,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+163,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+163,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+163,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+163,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+163,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+163,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+163,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+163,HR,Section Manager,1,Human Resources,SM.,Phase 38
+163,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+163,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+163,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+163,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+163,SGM,SGM,1,GM Office,SGM,Phase 38
+164,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+164,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+164,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+164,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+164,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+164,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+164,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+164,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+164,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+164,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+164,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+164,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+164,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+164,HR,Section Manager,1,Human Resources,SM.,Phase 38
+164,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+164,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+164,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+164,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+164,SGM,SGM,1,GM Office,SGM,Phase 38
+165,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+165,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+165,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+165,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+165,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+165,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+165,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+165,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+165,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+165,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+165,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+165,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+165,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+165,HR,Section Manager,1,Human Resources,SM.,Phase 38
+165,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+165,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+165,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+165,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+165,SGM,SGM,1,GM Office,SGM,Phase 38
+166,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+166,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+166,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+166,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+166,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+166,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+166,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+166,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+166,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+166,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+166,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+166,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+166,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+166,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+166,HR,Section Manager,1,Human Resources,SM.,Phase 38
+166,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+166,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+166,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+166,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+166,SGM,SGM,1,GM Office,SGM,Phase 38
+167,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+167,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+167,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+167,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+167,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+167,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+167,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+167,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+167,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+167,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+167,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+167,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+167,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+167,HR,Section Manager,1,Human Resources,SM.,Phase 38
+167,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+167,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+167,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+167,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+167,SGM,SGM,1,GM Office,SGM,Phase 38
+168,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+168,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+168,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+168,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+168,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+168,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+168,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+168,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+168,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+168,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+168,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+168,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+168,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+168,HR,Section Manager,1,Human Resources,SM.,Phase 38
+168,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+168,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+168,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+168,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+168,SGM,SGM,1,GM Office,SGM,Phase 38
+169,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+169,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+169,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+169,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+169,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+169,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+169,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+169,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+169,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+169,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+169,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+169,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+169,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+169,HR,Section Manager,1,Human Resources,SM.,Phase 38
+169,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+169,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+169,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+169,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+169,SGM,SGM,1,GM Office,SGM,Phase 38
+170,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+170,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+170,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+170,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+170,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+170,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+170,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+170,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+170,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+170,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+170,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+170,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+170,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+170,HR,Section Manager,1,Human Resources,SM.,Phase 38
+170,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+170,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+170,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+170,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+170,SGM,SGM,1,GM Office,SGM,Phase 38
+171,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+171,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+171,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+171,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+171,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+171,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+171,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+171,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+171,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+171,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+171,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+171,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+171,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+171,HR,Section Manager,1,Human Resources,SM.,Phase 38
+171,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+171,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+171,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+171,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+171,SGM,SGM,1,GM Office,SGM,Phase 38
+172,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+172,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+172,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+172,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+172,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+172,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+172,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+172,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+172,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+172,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+172,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+172,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+172,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+172,HR,Section Manager,1,Human Resources,SM.,Phase 38
+172,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+172,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+172,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+172,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+172,SGM,SGM,1,GM Office,SGM,Phase 38
+175,ASGM,ASGM,4,ASGM,02.1 ASGM,Phase 38
+175,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+175,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+175,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+175,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+175,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+175,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+175,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+175,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+175,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+175,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+175,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+175,HR,Section Manager,1,Human Resources,SM.,Phase 38
+175,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+175,SGM,SGM,1,GM Office,SGM,Phase 38

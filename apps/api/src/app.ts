@@ -177,7 +177,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const where = [scopeSql(p, rq)];
     const store = str('store', 3), queue = str('queue', 10), text = str('q', 100), plan = str('plan', 60), status = str('status', 60),
       recruiter = str('recruiter', 100), level = str('level', 80), region = str('region', 60),
-      aging = str('aging', 12), group = str('group', 10), cycle = str('cycle', 10), open = str('open', 2);
+      department = str('department', 80), aging = str('aging', 12), group = str('group', 10), cycle = str('cycle', 10), open = str('open', 2);
     if (store) { rq.input('store', sql.Char(3), store); where.push('v.store_code = @store'); }
     if (queue) { rq.input('queue', sql.VarChar(10), queue); where.push('v.queue_group = @queue'); }
     if (text) { rq.input('q', sql.NVarChar(100), `%${text.replace(/[\\%_[]/g, '\\$&')}%`); where.push(`(v.position_title LIKE @q ESCAPE '\\' OR v.department LIKE @q ESCAPE '\\' OR s.name_th LIKE @q ESCAPE '\\')`); }
@@ -189,6 +189,7 @@ export async function createApp(): Promise<FastifyInstance> {
     if (recruiter === NONE) where.push(`(v.recruiter IS NULL OR v.recruiter = N'')`);
     else if (recruiter) { rq.input('recruiter', sql.NVarChar(100), recruiter); where.push('v.recruiter = @recruiter'); }
     if (level) { rq.input('level', sql.NVarChar(80), level); where.push('v.level = @level'); }
+    if (department) { rq.input('department', sql.NVarChar(80), department); where.push('v.department = @department'); }
     if (region === NONE) where.push('s.regional_group IS NULL');
     else if (region) { rq.input('region', sql.NVarChar(60), region); where.push('s.regional_group = @region'); }
     // Dashboard drill-down filters (whitelisted values only, never user text in SQL)
@@ -236,7 +237,7 @@ export async function createApp(): Promise<FastifyInstance> {
       });
     }
     const buf = Buffer.from(await wb.xlsx.writeBuffer());
-    const filters = JSON.stringify(Object.fromEntries(['q', 'store', 'queue', 'plan', 'status', 'recruiter', 'level', 'region'].filter(k => typeof q[k] === 'string' && q[k]).map(k => [k, String(q[k]).slice(0, 40)])));
+    const filters = JSON.stringify(Object.fromEntries(['q', 'store', 'queue', 'plan', 'status', 'recruiter', 'level', 'region', 'department'].filter(k => typeof q[k] === 'string' && q[k]).map(k => [k, String(q[k]).slice(0, 40)])));
     await (await getPool()).request().input('e', sql.NVarChar(256), p.email).input('role', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip)
       .input('n', sql.NVarChar(1000), String(rs.recordset.length)).input('note', sql.NVarChar(300), filters.slice(0, 300))
       .query(`INSERT INTO vm.audit_log (user_email, role, ip, action, field, new_value, note) VALUES (@e, @role, @ip, 'EXPORT', 'rows', @n, @note)`);
@@ -419,6 +420,58 @@ export async function createApp(): Promise<FastifyInstance> {
       aging, by_region: by(region), pipeline, pipeline_internal, workload, by_plan,
       time_to_fill: { cycles: t.n, avg_days: t.n ? Math.round(t.avg_days * 10) / 10 : null },
     };
+  });
+
+  // ---- Manpower Budget vs open vacancy (rpt.v_budget_vs_vacancy). Same store scope as the vacancy list (HR_STORE / AREA_HR only see their stores). ----
+  const budgetRows = async (p: Principal, q: Record<string, unknown>, extra = '') => {
+    const rq = (await getPool()).request(); const where = [scopeSql(p, rq, 's')];
+    const str = (k: string, max: number) => (typeof q[k] === 'string' && q[k] ? (q[k] as string).slice(0, max) : '');
+    const store = str('store', 3), region = str('region', 60), subregion = str('subregion', 60), level = str('level', 60), department = str('department', 80);
+    if (store) { rq.input('store', sql.Char(3), store); where.push('b.store_code = @store'); }
+    if (region === NONE) where.push('s.regional_group IS NULL'); else if (region) { rq.input('region', sql.NVarChar(60), region); where.push('s.regional_group = @region'); }
+    if (subregion === NONE) where.push('s.subregion IS NULL'); else if (subregion) { rq.input('subregion', sql.NVarChar(60), subregion); where.push('s.subregion = @subregion'); }
+    if (level) { rq.input('level', sql.NVarChar(60), level); where.push('b.level = @level'); }
+    if (department) { rq.input('department', sql.NVarChar(80), department); where.push('b.department = @department'); }
+    const rs = await rq.query(`SELECT b.store_code, s.name_th AS store_name, s.regional_group, s.subregion, b.department, b.level, b.budget_hc, b.vacancy_hc, b.vacancy_rows,
+        CAST(b.vacancy_rate AS float) AS vacancy_rate, b.no_budget
+      FROM rpt.v_budget_vs_vacancy b JOIN core.store s ON s.store_code = b.store_code WHERE ${where.join(' AND ')} ${extra} ORDER BY b.store_code, b.department, b.level`);
+    return rs.recordset.map(r => ({ ...r, store_code: String(r.store_code).trim(), no_budget: !!r.no_budget }));
+  };
+
+  app.get('/api/budget/summary', async req => {
+    const rows = await budgetRows(req.principal, req.query as Record<string, unknown>);
+    // rate = open vacancy HC of budgeted groups / budget HC (vacancies without a budget row are reported separately)
+    const agg = (key: (r: Row) => string) => {
+      const m = new Map<string, { budget_hc: number; vacancy_hc: number; vacancy_hc_budgeted: number; no_budget_hc: number }>();
+      for (const r of rows) {
+        const e = m.get(key(r)) ?? { budget_hc: 0, vacancy_hc: 0, vacancy_hc_budgeted: 0, no_budget_hc: 0 };
+        e.budget_hc += r.budget_hc; e.vacancy_hc += r.vacancy_hc; if (r.no_budget) e.no_budget_hc += r.vacancy_hc; else e.vacancy_hc_budgeted += r.vacancy_hc;
+        m.set(key(r), e);
+      }
+      return [...m.entries()].map(([k, e]) => ({ key: k, ...e, vacancy_rate: e.budget_hc ? e.vacancy_hc_budgeted / e.budget_hc : null }))
+        .sort((a, b) => b.budget_hc - a.budget_hc || b.vacancy_hc - a.vacancy_hc || a.key.localeCompare(b.key, 'th'));
+    };
+    const total = agg(() => 'all')[0] ?? { budget_hc: 0, vacancy_hc: 0, vacancy_hc_budgeted: 0, no_budget_hc: 0, vacancy_rate: null };
+    return {
+      budget_hc: total.budget_hc, open_vacancy_hc: total.vacancy_hc, vacancy_hc_budgeted: total.vacancy_hc_budgeted, no_budget_hc: total.no_budget_hc,
+      vacancy_rate: total.vacancy_rate,
+      no_budget_groups: rows.filter(r => r.no_budget).length, over_budget_groups: rows.filter(r => !r.no_budget && r.vacancy_hc > r.budget_hc).length,
+      by_level: agg(r => r.level), by_region: agg(r => r.regional_group ?? '-'), by_subregion: agg(r => r.subregion ?? '-'),
+    };
+  });
+
+  // budget vs vacancy of one store (department x level), used by the drawer
+  app.get('/api/budget/store/:code', async (req, reply) => {
+    const code = String((req.params as any).code ?? '').slice(0, 3);
+    if (!canSeeStore(req.principal, code)) return reply.code(404).send({ error: 'not_found' });
+    return { store_code: code, rows: await budgetRows(req.principal, { store: code }) };
+  });
+
+  // vacancies (store x department x level groups) that have no budget row: ADMIN / TA only
+  app.get('/api/budget/no-budget', async (req, reply) => {
+    if (req.principal.role !== 'ADMIN' && req.principal.role !== 'TA') return reply.code(403).send({ error: 'forbidden', message: 'เฉพาะ ADMIN / TA' });
+    const rows = (await budgetRows(req.principal, req.query as Record<string, unknown>, 'AND b.no_budget = 1')).sort((a, b) => b.vacancy_hc - a.vacancy_hc || a.store_code.localeCompare(b.store_code) || a.department.localeCompare(b.department));
+    return { rows, groups: rows.length, open_vacancy_hc: rows.reduce((a, r) => a + r.vacancy_hc, 0) };
   });
 
   app.get('/api/vacancies/:id/audit', async (req, reply) => {

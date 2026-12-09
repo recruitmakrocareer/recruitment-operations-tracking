@@ -35,5 +35,8 @@ export const api = {
   addRecruiter: (display_name: string, email: string, acting_name: string) => call<Row>('/api/admin/recruiters', { method: 'POST', body: JSON.stringify({ display_name, email: email || null, acting_name }) }),
   updateRecruiter: (id: number, changes: Row, acting_name: string) => call<Row>(`/api/admin/recruiters/${id}`, { method: 'PATCH', body: JSON.stringify({ ...changes, acting_name }) }),
   deleteRecruiter: (id: number) => call<Row>(`/api/admin/recruiters/${id}`, { method: 'DELETE' }),
+  budgetSummary: (qs = '') => call<Row>(`/api/budget/summary?${qs}`),
+  budgetStore: (code: string) => call<{ store_code: string; rows: Row[] }>(`/api/budget/store/${code}`),
+  budgetNoBudget: () => call<{ rows: Row[]; groups: number; open_vacancy_hc: number }>('/api/budget/no-budget'),
   audit: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/audit`),
 };
