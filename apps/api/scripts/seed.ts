@@ -51,7 +51,7 @@ for (const r of vac) {
         recruitment_status, last_confirmed_on, opened_on, updated_by)
       OUTPUT inserted.vacancy_id
       VALUES (@sk,@st,@d,@lv,@pt,@hc,@fp,@is,@rs,@lc,'2026-10-27','seed')`);
-  const id = res.recordset[0]?.vacancy_id as number | undefined;
+  const id = res.recordset?.[0]?.vacancy_id as number | undefined; // recordset is undefined when the vacancy already exists (INSERT skipped)
   if (id !== undefined) {
     inserted++;
     // legacy HR / TA remarks become the first notes (author recorded as imported)
