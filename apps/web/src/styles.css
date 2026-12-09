@@ -160,3 +160,4 @@ header .logo{height:30px;width:auto;display:block}
 header .brandname{display:none}
 @media(max-width:760px){header .logo{height:24px;width:auto}header h1{gap:8px;line-height:1.2}header .brandname{display:inline;font-size:17px;font-weight:700}header .tagline{display:none}}
 .storebox{padding:6px 14px;margin-bottom:10px}
+.drawer input:disabled,.drawer select:disabled{background:#f1f4f9;color:var(--mut);cursor:not-allowed}
