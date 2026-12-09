@@ -284,7 +284,6 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
         <KpiCard label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => onDrill('')} />
         <KpiCard tone="green" label={T.dash.open} value={k.open} unit={T.units.item} onClick={() => onDrill(q({ open: '1' }))} basis={T.dash.openHcHint} />
         <KpiCard tone="yellow" label={T.dash.dq(k.dq_rows)} value={`${(k.dq_rate * 100).toFixed(1)}%`} basis={T.dash.dqBasis} />
-        <KpiCard label={T.dash.confirmed} value={`${(k.confirmed_7d * 100).toFixed(0)}%`} basis={T.dash.confirmedBasis} />
         <KpiCard tone="green" label={T.dash.timeToFill} value={k.time_to_fill.avg_days} unit={T.units.day} basis={T.dash.timeToFillBasis(k.time_to_fill.cycles)} />
       </div>
       {bud === undefined && <SkeletonCards n={4} />}
@@ -440,17 +439,10 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     ? <><InlineSelect ariaLabel="Recruiter" value={r.recruiter ?? ''} emptyLabel="- ไม่ระบุ -" state={cs(r, 'recruiter')} onChange={v => quickSave(r, 'recruiter', v)}
         options={[...(r.recruiter && !(lk?.recruiters ?? []).some(o => o.toLowerCase() === r.recruiter.toLowerCase()) ? [{ value: r.recruiter, label: `${r.recruiter} (ไม่อยู่ในรายชื่อ)` }] : []), ...(lk?.recruiters ?? []).map(n => ({ value: n, label: n }))]} />{r.recruiter_unlisted && <Unlisted />}</>
     : <>{r.recruiter ?? '-'}{r.recruiter_unlisted && <> <Unlisted /></>}</>);
-  // weekly store confirmation (HR_STORE / AREA_HR): confirms every open vacancy of the store is accurate
+  // store header box (HR_STORE / AREA_HR); the weekly store-confirmation UI was removed (API endpoint kept, not called)
   const canConfirm = me.role === 'HR_STORE' || me.role === 'AREA_HR';
   const confirmStore = f.store || (me.stores && me.stores.length === 1 ? me.stores[0] : '');
   const confirmInfo = lk?.stores.find(x => x.code === confirmStore);
-  const doConfirm = async () => {
-    if (!(await confirm({ title: 'ยืนยันข้อมูลสาขา', message: `ยืนยันว่าข้อมูลตำแหน่งงานของสาขา ${confirmStore} ${confirmInfo?.name ?? ''} ถูกต้องและเป็นปัจจุบัน?`, confirmLabel: 'ยืนยันข้อมูลถูกต้อง', cancelLabel: 'ยกเลิก' }))) return;
-    const name = await ensure(); if (!name) return;
-    setSaving('confirm'); setToast(''); setOk('');
-    try { const r = await api.confirmStore(confirmStore, name); setOk(`ยืนยันข้อมูลสาขา ${r.store_code} แล้ว (${r.confirmed} ตำแหน่ง) เมื่อ ${fmtDate(r.confirmed_on)}`); api.lookups().then(setLk); load(); }
-    catch (e) { setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e)); } finally { setSaving(null); }
-  };
   const posTotal = useMemo(() => positionTotal(rows), [rows]);
   const hasFilter = Object.entries(f).some(([k, v]) => v);
   const sortedRows = useMemo(() => sortRows(rows, sort), [rows, sort]);
@@ -504,8 +496,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       <div className="pagehead"><h2>{T.nav.list}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}</div>
       {canConfirm && <div className="storebox"><div><div><small>{T.list.storeTasks}</small></div><b>{confirmStore ? `สาขา ${confirmStore}${confirmInfo?.name ? ` ${confirmInfo.name}` : ''}` : 'เลือกสาขาก่อน'}</b></div>
         <span>{T.list.budgetSummary(rows.filter(r => r.row_type === 'open').length, rows.filter(r => r.row_type === 'filled').length)}</span>
-        <span style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><small>{confirmStore ? `ยืนยันข้อมูลล่าสุด: ${confirmInfo?.last_confirmed_on ? fmtDate(confirmInfo.last_confirmed_on) : 'ยังไม่เคยยืนยัน'}` : 'เลือกสาขาก่อนจึงจะยืนยันได้'}</small>
-          <Button disabled={!confirmStore || saving === 'confirm'} onClick={doConfirm}>{saving === 'confirm' && <Loader2 aria-hidden="true" />}ยืนยันข้อมูลสาขาถูกต้อง</Button></span></div>}
+</div>}
       {me.role === 'TA' && <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="รายการที่ต้องดำเนินการ">{QUICK.map(q => { const on = Object.entries(q.set).every(([k, v]) => f[k as keyof typeof f] === v); return <Button key={q.label} size="sm" variant={on ? 'default' : 'secondary'} className="rounded-full" aria-pressed={on} onClick={() => setF(on ? { ...f, ...Object.fromEntries(Object.keys(q.set).map(k => [k, ''])) } : { ...f, status: '', recruiter: '', plan: '', ...q.set })}>{q.label}</Button>; })}</div>}
       <FilterToolbar filters={chipsList} onRemove={removeChip} onClearAll={() => setF({ ...EMPTY_FILTERS })} canClear={hasFilter} alert={baseTotal !== null && posTotal < baseTotal}
         count={<span aria-live="polite">{loaded ? (baseTotal !== null && posTotal < baseTotal ? <b className="rounded-md border border-warning bg-[var(--st-wait-bg)] px-2 py-0.5 font-semibold text-warning-foreground">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : T.list.count(rows.filter(r => r.row_type === 'open').length, posTotal)) : <Skeleton className="h-4 w-32" />}</span>}

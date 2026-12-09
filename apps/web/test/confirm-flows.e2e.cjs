@@ -1,4 +1,4 @@
-// Playwright mock: confirmation dialogs (report vacancy, confirm store) + double-submit guard + Toast feedback.
+// Playwright mock: confirmation dialogs (report vacancy) + double-submit guard + Toast feedback; store-confirm UI must be absent.
 // Run (vite preview on :4173): NODE_PATH=$(npm root -g) node apps/web/test/confirm-flows.e2e.cjs
 const { chromium } = require('playwright');
 const filled = { row_type: 'filled', row_key: 'f:1', vacancy_id: null, store_code: '001', store_name: 'ลาดพร้าว', department: 'Bakery', level: 'Section Manager', position_title: 'Bakery Manager', filled_hc: 1, budget_hc: 1, closed_vacancy_id: null, has_budget: true, dq: [] };
@@ -16,13 +16,8 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
     return j({ rows: [] }); });
   await pg.addInitScript(() => localStorage.setItem('actingName:u@x.co', JSON.stringify({ name: 'Test User' })));
   await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label]');
-  // confirm store: cancel first, then confirm -> toast
-  await pg.getByRole('button', { name: 'ยืนยันข้อมูลสาขาถูกต้อง' }).click();
-  check('confirm-store: AlertDialog opens', await pg.getByRole('alertdialog').count() === 1);
-  await pg.getByRole('button', { name: 'ยกเลิก' }).click(); await pg.waitForTimeout(150);
-  check('confirm-store: cancel sends nothing', confirms === 0 && await pg.getByRole('alertdialog').count() === 0);
-  await pg.getByRole('button', { name: 'ยืนยันข้อมูลสาขาถูกต้อง' }).click(); await pg.getByRole('button', { name: 'ยืนยันข้อมูลถูกต้อง' }).click(); await pg.waitForTimeout(500);
-  check('confirm-store: sent once + success toast', confirms === 1 && (await pg.locator('[data-sonner-toast]').allInnerTexts()).join().includes('ยืนยันข้อมูลสาขา'));
+  // store confirmation UI is gone (item 3): no button, no date
+  check('no store-confirmation button or last-confirmed date', await pg.getByRole('button', { name: 'ยืนยันข้อมูลสาขาถูกต้อง' }).count() === 0 && !(await pg.locator('main').innerText()).includes('ยืนยันข้อมูลล่าสุด') && confirms === 0);
   // report vacancy: form -> confirm dialog -> double click guard
   await pg.locator('tbody').getByRole('button', { name: 'แจ้งตำแหน่งว่าง' }).click(); await pg.waitForSelector('.drawer');
   await pg.locator('.infobox select').selectOption('Resignation');
