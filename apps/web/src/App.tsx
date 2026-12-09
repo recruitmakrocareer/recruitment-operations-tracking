@@ -40,6 +40,29 @@ function ComboSelect({ value, options, onChange }: { value: string; options: str
 }
 const Unlisted = () => <span className="pill unlisted" title="ชื่อนี้ไม่อยู่ในรายชื่อ Recruiter ที่ใช้งานอยู่ — ให้ ADMIN เพิ่มชื่อ หรือเลือกชื่อใหม่">ไม่อยู่ในรายชื่อ</span>;
 
+interface ConfirmOpts { title?: string; message: string; confirmLabel: string; cancelLabel: string; danger?: boolean }
+/** in-page confirmation (replaces window.confirm): resolves true when the user confirms, false on cancel / Esc / click outside */
+const ConfirmCtx = createContext<(o: ConfirmOpts) => Promise<boolean>>(async () => false);
+const useConfirm = () => useContext(ConfirmCtx);
+function ConfirmModal({ opts, onAnswer }: { opts: ConfirmOpts; onAnswer: (yes: boolean) => void }) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onAnswer(false); } };
+    window.addEventListener('keydown', h, true); return () => window.removeEventListener('keydown', h, true);
+  }, [onAnswer]);
+  return (
+    <div className="modal confirm" role="dialog" aria-modal="true" onMouseDown={e => { if (e.target === e.currentTarget) onAnswer(false); }}>
+      <div className="modalbox">
+        {opts.title && <h3>{opts.title}</h3>}
+        <p>{opts.message}</p>
+        <p style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button autoFocus className="sec" onClick={() => onAnswer(false)}>{opts.cancelLabel}</button>
+          <button className={opts.danger ? 'pri danger' : 'pri'} onClick={() => onAnswer(true)}>{opts.confirmLabel}</button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 const ActingCtx = createContext<{ ensure: () => Promise<string | null> }>({ ensure: async () => null });
 const useActing = () => useContext(ActingCtx);
 
@@ -52,6 +75,7 @@ export default function App() {
   const [tick, setTick] = useState(0);
   const flash = useRef<Set<number>>(new Set());
   const [ask, setAsk] = useState<{ initial: string; resolve: (n: string | null) => void } | null>(null);
+  const [confirmAsk, setConfirmAsk] = useState<{ opts: ConfirmOpts; resolve: (yes: boolean) => void } | null>(null);
   const [, setAck] = useState(0); // bump to re-render after the name changes (localStorage is not React state)
   useEffect(clearLegacyActing, []);
 
@@ -82,6 +106,7 @@ export default function App() {
   const change = () => setAsk({ initial: stored, resolve: () => undefined });
   const finish = (name: string | null) => { if (name) { saveActing(me.email, name); setAck(n => n + 1); } ask?.resolve(name); setAsk(null); };
   return (
+    <ConfirmCtx.Provider value={opts => new Promise<boolean>(resolve => setConfirmAsk({ opts, resolve }))}>
     <ActingCtx.Provider value={{ ensure }}>
       <header>
         <h1>Vacancy Management · CP AXTRA</h1>
@@ -90,7 +115,9 @@ export default function App() {
       </header>
       <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : tab === 'dash' ? <Dash me={me} tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} /> : <Owners me={me} />}</main>
       {ask && <NameModal email={me.email} initial={ask.initial} onSubmit={finish} onCancel={() => finish(null)} />}
+      {confirmAsk && <ConfirmModal opts={confirmAsk.opts} onAnswer={yes => { confirmAsk.resolve(yes); setConfirmAsk(null); }} />}
     </ActingCtx.Provider>
+    </ConfirmCtx.Provider>
   );
 }
 
@@ -113,6 +140,7 @@ function NameModal({ email, initial, onSubmit, onCancel }: { email: string; init
 }
 
 function Owners({ me }: { me: Me }) {
+  const confirm = useConfirm();
   const [data, setData] = useState<{ rows: Row[]; recruiters: string[] } | null>(null);
   const [master, setMaster] = useState<{ rows: Row[]; unlisted: { display_name: string; vacancies: number }[] } | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -166,7 +194,7 @@ function Owners({ me }: { me: Me }) {
               : <><button className="sec" onClick={() => setEditing({ id: r.recruiter_id, name: r.display_name, email: r.email ?? '' })}>แก้ไข</button>{' '}
                 <button className="sec" disabled={busy === k} onClick={() => act(k, async n => { await api.updateRecruiter(r.recruiter_id, { is_active: !r.is_active }, n); return `${r.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'} ${r.display_name} แล้ว`; })}>{r.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</button>{' '}
                 <button className="sec danger" disabled={busy === k || r.vacancies > 0 || r.owner_departments > 0} title={r.vacancies > 0 || r.owner_departments > 0 ? 'ยังมีตำแหน่ง/แผนกใช้ชื่อนี้ — ปิดใช้งานแทน' : ''}
-                  onClick={() => { if (window.confirm(`ลบ ${r.display_name} ออกจากรายชื่อ?`)) act(k, async () => { await api.deleteRecruiter(r.recruiter_id); return `ลบ ${r.display_name} แล้ว`; }); }}>ลบ</button></>}</td></tr>; })}
+                  onClick={async () => { if (await confirm({ title: 'ลบ Recruiter', message: `ลบ ${r.display_name} ออกจากรายชื่อ?`, confirmLabel: 'ลบ', cancelLabel: 'ยกเลิก', danger: true })) act(k, async () => { await api.deleteRecruiter(r.recruiter_id); return `ลบ ${r.display_name} แล้ว`; }); }}>ลบ</button></>}</td></tr>; })}
         </tbody></table></div>
       <div className="card"><h3>Default Recruiter (Owner) ตามแผนก</h3>
         <p><small>ตำแหน่งใหม่ของแผนกจะได้ Recruiter นี้อัตโนมัติ และเมื่อบันทึก ระบบจะเติมให้ตำแหน่งที่ยังไม่มี Recruiter (ไม่รวม CLOSED) ตำแหน่งที่มี Recruiter อยู่แล้วจะไม่ถูกทับ เลือก "- ไม่ระบุ -" แล้วบันทึกเพื่อยกเลิก</small></p>
@@ -261,6 +289,7 @@ const SORT_COLS: { key: string; get: (r: Row) => string }[] = [
 ];
 
 function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> }) {
+  const confirm = useConfirm();
   const [rows, setRows] = useState<Row[]>([]);
   const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null);
   // filters + sort live in the URL (?plan=...&sort=store&dir=desc) so a link restores the same view
@@ -325,7 +354,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const confirmStore = f.store || (me.stores && me.stores.length === 1 ? me.stores[0] : '');
   const confirmInfo = lk?.stores.find(x => x.code === confirmStore);
   const doConfirm = async () => {
-    if (!window.confirm(`ยืนยันว่าข้อมูลตำแหน่งงานของสาขา ${confirmStore} ${confirmInfo?.name ?? ''} ถูกต้องและเป็นปัจจุบัน?`)) return;
+    if (!(await confirm({ title: 'ยืนยันข้อมูลสาขา', message: `ยืนยันว่าข้อมูลตำแหน่งงานของสาขา ${confirmStore} ${confirmInfo?.name ?? ''} ถูกต้องและเป็นปัจจุบัน?`, confirmLabel: 'ยืนยันข้อมูลถูกต้อง', cancelLabel: 'ยกเลิก' }))) return;
     const name = await ensure(); if (!name) return;
     setSaving('confirm'); setToast(''); setOk('');
     try { const r = await api.confirmStore(confirmStore, name); setOk(`ยืนยันข้อมูลสาขา ${r.store_code} แล้ว (${r.confirmed} ตำแหน่ง) เมื่อ ${fmtDate(r.confirmed_on)}`); api.lookups().then(setLk); load(); }
@@ -375,7 +404,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       <div className="actions">
         {Object.entries(CHIPS).filter(([k]) => f[k as keyof typeof f]).map(([k, fmt]) => <span className="chip" key={k}>{fmt(f[k as keyof typeof f])}<button aria-label="ลบตัวกรองนี้" onClick={() => setF({ ...f, [k]: '' })}>×</button></span>)}
         <label className="toggle" title="ตำแหน่งตาม Manpower Budget ที่ไม่ว่าง (ไม่ใช้กับตัวกรอง Plan / สถานะ / Recruiter / Queue)"><input type="checkbox" checked={showFilled} onChange={e => setF({ ...f, filled: e.target.checked ? '1' : '0' })} /> แสดงตำแหน่งที่ไม่ว่าง</label>
-        {me.can_create && <button className="pri" onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</button>}
+        {me.can_add_position && <button className="pri" onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</button>}
         {canConfirm && <><button className="pri conf" disabled={!confirmStore || saving === 'confirm'} onClick={doConfirm}>ยืนยันข้อมูลสาขาถูกต้อง</button>
           <small>{confirmStore ? `สาขา ${confirmStore}: ยืนยันล่าสุด ${confirmInfo?.last_confirmed_on ? fmtDate(confirmInfo.last_confirmed_on) : 'ยังไม่เคยยืนยัน'}` : 'เลือกสาขาก่อนจึงจะยืนยันได้'}</small></>}
       </div>
@@ -392,7 +421,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
             <td>{r.level}</td>
             {filled
               ? <><td>-</td><td><span className="pill grey">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</span></td>
-                  <td onClick={stop}>{me.can_create && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title })}>แจ้งตำแหน่งว่าง</button>}</td></>
+                  <td onClick={stop}>{me.can_report_vacancy && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title })}>แจ้งตำแหน่งว่าง</button>}</td></>
               : <><td onClick={stop}>{quickSelect(r, 'fulfillment_plan')}</td>
                   <td onClick={stop}>{closed ? <span className="pill grey">Closed</span> : quickSelect(r, 'recruitment_status')}</td>
                   <td onClick={stop}>{quickRecruiter(r)}</td></>}
@@ -411,6 +440,7 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
   const { ensure } = useActing();
   const [err, setErr] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [addBudget, setAddBudget] = useState(true); const [makeVacancy, setMakeVacancy] = useState(true); const [budgetHc, setBudgetHc] = useState('1');
   const [audit, setAudit] = useState<Row[]>([]);
   const [cycles, setCycles] = useState<Row[]>([]);
   const [reopening, setReopening] = useState<{ reason: string; text: string } | null>(null);
@@ -436,7 +466,12 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
     const name = await ensure(); if (!name) return;
     setBusy(true); setErr([]);
     try {
-      if (isNew) await api.create({ ...draft, store_code: draft.store_code, department: draft.department, level: draft.level, position_title: draft.position_title, acting_name: name });
+      if (isNew) {
+        const adminExtra: Row = me.can_add_position && !locked ? { add_to_budget: addBudget, create_vacancy: makeVacancy, ...(addBudget ? { budget_hc: Number(budgetHc) } : {}) } : {};
+        if (adminExtra.add_to_budget && !(Number.isInteger(Number(budgetHc)) && Number(budgetHc) >= 1)) { setErr(['Budget HC ต้องเป็นจำนวนเต็มตั้งแต่ 1']); setBusy(false); return; }
+        if (me.can_add_position && !locked && !addBudget && !makeVacancy) { setErr(['เลือกอย่างน้อย 1 อย่าง: สร้าง Vacancy หรือ เพิ่มเข้า Budget']); setBusy(false); return; }
+        await api.create({ ...draft, store_code: draft.store_code, department: draft.department, level: draft.level, position_title: draft.position_title, acting_name: name, ...adminExtra });
+      }
       else { const r = await api.patch(cur.vacancy_id, cur.row_version, name, draft); setCur(r); setDraft({}); loadHistory(cur.vacancy_id); }
       onClose();
     } catch (e) {
@@ -491,7 +526,12 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
   const dirty = Object.keys(draft).length > 0;
   const unsaved = Object.keys(draft).some(k => draft[k] !== (prefill ?? {})[k]) || note.trim() !== '' || reopening !== null; // a prefilled new-position form is not "unsaved" until edited
   // Esc / click outside close the drawer; unsaved edits ask first
-  const tryClose = useCallback(() => { if (!unsaved || window.confirm('มีข้อมูลที่ยังไม่ได้บันทึก ต้องการปิดโดยไม่บันทึกหรือไม่?')) onClose(); }, [unsaved, onClose]);
+  const confirm = useConfirm(); const asking = useRef(false);
+  const tryClose = useCallback(async () => {
+    if (asking.current) return;
+    if (unsaved) { asking.current = true; const discard = await confirm({ title: 'มีข้อมูลที่ยังไม่ได้บันทึก', message: 'ต้องการปิดโดยทิ้งข้อมูลที่แก้ไขไว้หรือไม่?', confirmLabel: 'ทิ้งข้อมูล', cancelLabel: 'กลับไปแก้ไข', danger: true }); asking.current = false; if (!discard) return; }
+    onClose();
+  }, [unsaved, onClose, confirm]);
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.modal')) tryClose(); };
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
@@ -513,6 +553,13 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
         <label>แผนก{!locked && budget && budget.length > 0 && <small> · เลือกจาก Budget ของสาขา หรือพิมพ์ค่าอื่น</small>}</label>{locked ? <input disabled value={draft.department ?? ''} /> : <ComboSelect key={`dep-${draft.store_code}`} value={draft.department ?? ''} options={budgetDepts} onChange={v => setDraft({ ...draft, department: v })} />}
         <label>Level</label>{locked ? <input disabled value={draft.level ?? ''} /> : <ComboSelect key={`lvl-${draft.store_code}`} value={draft.level ?? ''} options={budgetLevels} onChange={v => setDraft({ ...draft, level: v })} />}
         <label>ชื่อตำแหน่ง</label><input value={draft.position_title ?? ''} onChange={e => setDraft({ ...draft, position_title: e.target.value })} />
+        {me.can_add_position && !locked && <div className="adminbox">
+          <label className="chk"><input type="checkbox" checked={makeVacancy} onChange={e => setMakeVacancy(e.target.checked)} /> สร้าง Vacancy (แจ้งตำแหน่งว่าง)</label>
+          <label className="chk"><input type="checkbox" checked={addBudget} onChange={e => setAddBudget(e.target.checked)} /> เพิ่มเข้า Budget ด้วย</label>
+          {addBudget && <><label>Budget HC (เพิ่ม)</label><input type="number" min={1} step={1} value={budgetHc} onChange={e => setBudgetHc(e.target.value)} /></>}
+          {!addBudget && makeVacancy && <small>ตำแหน่งนี้จะแสดงเป็น "ไม่มี Budget" ถ้าไม่อยู่ใน Budget</small>}
+          {addBudget && !makeVacancy && <small>เพิ่มเฉพาะ Budget — ตำแหน่งจะแสดงเป็นแถว "ไม่ว่าง" (filled) จนกว่าจะแจ้งว่าง</small>}
+        </div>}
       </>}
       {(locked ? fields.filter(k => k === 'fulfillment_plan') : fields).map(k => <div key={k}><label>{k === 'recruitment_status' ? statusLabel : (FIELD_LABEL[k] ?? k)}</label>{input(k)}</div>)}
       {!isNew && cur.start_date && !fields.includes('start_date') && cur.recruitment_status === 'Onboarding' && <p>วันเริ่มงาน: <b>{fmtDate(cur.start_date)}</b></p>}

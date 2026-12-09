@@ -33,7 +33,10 @@ export function editableFields(role: Role): readonly string[] {
   }
 }
 export const canConfigureOwners = (role: Role) => role === 'ADMIN';
-export const canCreate = (role: Role) => role === 'HR_STORE' || role === 'AREA_HR' || role === 'ADMIN';
+/** report a vacancy inside the Manpower Budget ("แจ้งตำแหน่งว่าง") */
+export const canReportVacancy = (role: Role) => role === 'HR_STORE' || role === 'AREA_HR' || role === 'ADMIN';
+/** the position structure is fixed by the Budget: only ADMIN may add a position that is not in it (and add positions to the Budget) */
+export const canAddPosition = (role: Role) => role === 'ADMIN';
 export const canSeeStore = (p: Principal, store: string) => p.stores === null || p.stores.includes(store);
 /** Notes/comments may contain employee names (PDPA): hidden from EXEC, and EXEC cannot write them */
 export const canSeeRemark = (role: Role) => role !== 'EXEC';

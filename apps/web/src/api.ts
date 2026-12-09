@@ -1,5 +1,5 @@
 export type Row = Record<string, any>;
-export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_create: boolean; can_comment: boolean; can_config_owners: boolean; can_reopen: boolean; status_edit: { external: boolean; internal: boolean } }
+export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_report_vacancy: boolean; can_add_position: boolean; can_comment: boolean; can_config_owners: boolean; can_reopen: boolean; status_edit: { external: boolean; internal: boolean } }
 export class ApiError extends Error { constructor(public status: number, public body: any) { super(body?.message ?? body?.error ?? `HTTP ${status}`); } }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {

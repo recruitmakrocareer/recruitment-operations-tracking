@@ -47,7 +47,7 @@ const budget = read('manpower_budget');
     .query(`MERGE core.manpower_budget AS t
       USING (SELECT * FROM OPENJSON(@j) WITH (store_code char(3), department nvarchar(80), level nvarchar(60), budget_hc int, src_dept nvarchar(80), src_pos nvarchar(80), budget_phase varchar(20))) AS s
         ON t.store_code = s.store_code AND t.department = s.department AND t.level = s.level
-      WHEN MATCHED AND (t.budget_hc <> s.budget_hc OR ISNULL(t.src_dept, N'') <> ISNULL(s.src_dept, N'') OR ISNULL(t.src_pos, N'') <> ISNULL(s.src_pos, N'') OR t.budget_phase <> s.budget_phase)
+      WHEN MATCHED AND t.budget_phase <> 'Manual' AND (t.budget_hc <> s.budget_hc OR ISNULL(t.src_dept, N'') <> ISNULL(s.src_dept, N'') OR ISNULL(t.src_pos, N'') <> ISNULL(s.src_pos, N'') OR t.budget_phase <> s.budget_phase)
         THEN UPDATE SET budget_hc = s.budget_hc, src_dept = s.src_dept, src_pos = s.src_pos, budget_phase = s.budget_phase, updated_at = SYSUTCDATETIME(), updated_by = N'seed'
       WHEN NOT MATCHED BY TARGET THEN INSERT (store_code, department, level, budget_hc, src_dept, src_pos, budget_phase, updated_by) VALUES (s.store_code, s.department, s.level, s.budget_hc, s.src_dept, s.src_pos, s.budget_phase, N'seed')
       WHEN NOT MATCHED BY SOURCE AND t.budget_phase IN (SELECT DISTINCT budget_phase FROM OPENJSON(@j) WITH (budget_phase varchar(20))) THEN DELETE

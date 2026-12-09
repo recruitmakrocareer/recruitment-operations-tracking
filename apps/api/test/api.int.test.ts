@@ -77,7 +77,7 @@ describe('api', () => {
     assert.equal(res.statusCode, 400);
   });
   it('TA sets recruitment status -> change date and author recorded', async () => {
-    const created = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(hrEmail), payload: { acting_name: 'Test HR', store_code: hrStore, department: 'Test Dept Cycle', level: 'Section Manager', position_title: 'Status Test ' + Date.now() } });
+    const created = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: 'Test Dept Cycle', level: 'Section Manager', position_title: 'Status Test ' + Date.now() } });
     const r = created.json();
     const plan = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: r.row_version, changes: { fulfillment_plan: 'External Recruit' } } });
     assert.equal(plan.statusCode, 200, plan.body);
@@ -106,7 +106,7 @@ describe('api', () => {
       // own data: this department has no Default Owner, and two open vacancies -- one with 'Existing Owner', one with recruiter NULL
       if (originalOwner) assert.equal((await setOwner('')).statusCode, 200);
       for (let i = 0; i < 2; i++) {
-        const v = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(hrEmail), payload: { acting_name: 'Test HR', store_code: hrStore, department: dept, level: 'Test Level', position_title: `Owner Test Position ${i}` } });
+        const v = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: dept, level: 'Test Level', position_title: `Owner Test Position ${i}` } });
         assert.equal(v.statusCode, 201, v.body); created.push(v.json().vacancy_id);
       }
       await pool.request().input('a', created[0]).input('b', created[1]).query(`UPDATE vm.vacancy SET recruiter = N'Existing Owner' WHERE vacancy_id = @a; UPDATE vm.vacancy SET recruiter = NULL WHERE vacancy_id = @b`);
@@ -172,7 +172,7 @@ describe('api', () => {
   // ---- Recruitment Status by Fulfillment Plan, cycles, reopen (each test creates its own vacancy: independent of leftover data) ----
   const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th', EXEC = 'exec.test@cpaxtra.co.th';
   const newVacancy = async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(hrEmail), payload: { acting_name: 'Test HR', store_code: hrStore, department: 'Test Dept Cycle', level: 'Section Manager', position_title: 'Cycle Test ' + Date.now() } });
+    const res = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: 'Test Dept Cycle', level: 'Section Manager', position_title: 'Cycle Test ' + Date.now() } });
     assert.equal(res.statusCode, 201, res.body); return res.json().vacancy_id as number;
   };
   const getRow = async (id: number) => (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json();
@@ -380,7 +380,7 @@ describe('recruiter master list + dashboard drill-down', () => {
   const master = async () => (await app.inject({ url: '/api/admin/recruiters', headers: A })).json().rows as any[];
   const enc = encodeURIComponent;
   const newVac = async (dept = 'Test Dept Recruiter') => {
-    const res = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(hrEmail), payload: { acting_name: 'Test HR', store_code: hrStore, department: dept, level: 'Test Level', position_title: 'Recruiter Test Position' } });
+    const res = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: dept, level: 'Test Level', position_title: 'Recruiter Test Position' } });
     assert.equal(res.statusCode, 201, res.body); return res.json();
   };
   const patch = (who: string, v: any, changes: Record<string, unknown>) => app.inject({ method: 'PATCH', url: `/api/vacancies/${v.vacancy_id}`, headers: as(who), payload: { acting_name: 'Test User', row_version: v.row_version, changes } });
@@ -643,7 +643,7 @@ describe('create from a "not vacant" Budget row / new position outside the Budge
   const ADMIN = 'admin.test@cpaxtra.co.th';
   const enc = encodeURIComponent;
   const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
-  const create = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(hrEmail), payload: { acting_name: 'Test HR', store_code: hrStore, ...payload } });
+  const create = (payload: Record<string, unknown>, who = hrEmail) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(who), payload: { acting_name: 'Test User', store_code: hrStore, ...payload } });
   const dept = 'Test Dept Budget Form', level = 'Test Level Budget';
 
   it('POST for a store x department x level that is in the Budget: filled_hc drops, the new row is open; same group outside the Budget is accepted as no_budget', async () => {
@@ -663,17 +663,18 @@ describe('create from a "not vacant" Budget row / new position outside the Budge
       assert.equal(after.filter(r => r.row_type === 'open').length, 1);
       const grp = ((await app.inject({ url: `/api/budget/store/${hrStore}`, headers: as(hrEmail) })).json().rows as any[]).find(r => r.department === dept && r.level === level);
       assert.equal(grp.budget_hc, 3); assert.equal(grp.vacancy_hc, 1); assert.equal(grp.no_budget, false);
-      // outside the Budget: not blocked, simply reported as no_budget by the existing views
-      const other = await create({ department: dept, level: level + ' Other', position_title: 'Outside Budget Position' });
+      // outside the Budget: HR is blocked, ADMIN is not and the position is reported as no_budget by the existing views
+      assert.equal((await create({ department: dept, level: level + ' Other', position_title: 'Outside Budget Position' })).statusCode, 422);
+      const other = await create({ department: dept, level: level + ' Other', position_title: 'Outside Budget Position' }, ADMIN);
       assert.equal(other.statusCode, 201, other.body); made.push(other.json().vacancy_id);
       const nb = ((await app.inject({ url: '/api/budget/no-budget', headers: as(ADMIN) })).json().rows as any[]).find(r => r.store_code === hrStore && r.department === dept && r.level === level + ' Other');
       assert.ok(nb && nb.no_budget === true && nb.vacancy_hc === 1, 'shown as no_budget');
       const grp2 = ((await app.inject({ url: `/api/budget/store/${hrStore}`, headers: as(hrEmail) })).json().rows as any[]).find(r => r.level === level + ' Other');
       assert.equal(grp2.no_budget, true);
-      // a brand-new department / level typed by hand is accepted too
-      const typed = await create({ department: 'Test Dept Typed ' + Date.now(), level: 'Typed Level', position_title: 'Typed Position' }); assert.equal(typed.statusCode, 201, typed.body); made.push(typed.json().vacancy_id);
+      // a brand-new department / level typed by hand: ADMIN only
+      const typed = await create({ department: 'Test Dept Typed ' + Date.now(), level: 'Typed Level', position_title: 'Typed Position' }, ADMIN); assert.equal(typed.statusCode, 201, typed.body); made.push(typed.json().vacancy_id);
       // validation is unchanged: missing fields still 422
-      assert.equal((await create({ department: dept, level })).statusCode, 422, 'position_title required');
+      assert.equal((await create({ department: dept, level }, ADMIN)).statusCode, 422, 'position_title required');
     } finally {
       if (made.length) {
         const ids = made.map(Number).join(',');
@@ -688,5 +689,96 @@ describe('create from a "not vacant" Budget row / new position outside the Budge
     const rows = r.json().rows as any[]; assert.ok(rows.every(x => x.store_code === hrStore));
     assert.ok(new Set(rows.map(x => x.department)).size >= 1 && new Set(rows.map(x => x.level)).size >= 1);
     assert.equal((await app.inject({ url: `/api/budget/store/${otherStore}`, headers: as(hrEmail) })).statusCode, 404);
+  });
+});
+
+describe('position structure is locked to the Manpower Budget', () => {
+  const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th', EXEC = 'exec.test@cpaxtra.co.th';
+  const MSG = 'ตำแหน่งนี้ไม่อยู่ใน Budget หรือว่างครบตาม Budget แล้ว กรุณาติดต่อ Admin';
+  const dept = 'Test Dept Lock';
+  const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
+  const post = (who: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(who), payload: { acting_name: 'Test User', store_code: hrStore, ...payload } });
+  const made: number[] = [];
+  const mk = async (who: string, payload: Record<string, unknown>) => { const r = await post(who, payload); if (r.statusCode === 201 && r.json().vacancy_id) made.push(r.json().vacancy_id); return r; };
+
+  it('/api/me: can_report_vacancy for HR / ADMIN, can_add_position for ADMIN only', async () => {
+    const me = async (who: string) => (await app.inject({ url: '/api/me', headers: as(who) })).json();
+    for (const [who, report, add] of [[hrEmail, true, false], [ADMIN, true, true], [TA, false, false], [EXEC, false, false]] as const) {
+      const m = await me(who); assert.equal(m.can_report_vacancy, report, `${who} can_report_vacancy`); assert.equal(m.can_add_position, add, `${who} can_add_position`); assert.ok(!('can_create' in m));
+    }
+  });
+
+  it('HR: outside the Budget or over budget_hc -> 422 (Thai message); inside -> 201; TA / EXEC -> 403; ADMIN outside the Budget -> 201', async () => {
+    await q(`DELETE FROM core.manpower_budget WHERE store_code = @s AND department = @d`, { s: hrStore, d: dept });
+    await q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase, updated_by) VALUES (@s, @d, N'Test Level Lock', 2, 'Test', N'test')`, { s: hrStore, d: dept });
+    try {
+      const base = { department: dept, level: 'Test Level Lock', position_title: 'Lock Test Position' };
+      const out = await post(hrEmail, { ...base, level: 'Not In Budget' }); assert.equal(out.statusCode, 422); assert.equal(out.json().message, MSG); assert.deepEqual(out.json().errors, [MSG]);
+      assert.equal((await post(hrEmail, { ...base, department: 'Test Dept Nowhere' })).statusCode, 422, 'department outside the Budget');
+      assert.equal((await post(hrEmail, { ...base, headcount: 3 })).statusCode, 422, 'headcount above budget_hc');
+      assert.equal((await mk(hrEmail, base)).statusCode, 201, 'report a vacancy inside the Budget (1/2)');
+      assert.equal((await post(hrEmail, { ...base, headcount: 2 })).statusCode, 422, '1 open + 2 > 2');
+      assert.equal((await mk(hrEmail, base)).statusCode, 201, '2/2');
+      const full = await post(hrEmail, base); assert.equal(full.statusCode, 422, 'group fully vacant'); assert.equal(full.json().message, MSG);
+      // flags that only ADMIN may use
+      for (const f of [{ add_to_budget: true, budget_hc: 1 }, { create_vacancy: false }, { budget_hc: 1 }]) assert.equal((await post(hrEmail, { ...base, ...f })).statusCode, 403, JSON.stringify(f));
+      // roles without the right
+      assert.equal((await post(TA, base)).statusCode, 403); assert.equal((await post(EXEC, base)).statusCode, 403);
+      // ADMIN is not restricted by the Budget (shows up as no_budget)
+      const adm = await mk(ADMIN, { ...base, level: 'Admin Outside' }); assert.equal(adm.statusCode, 201, adm.body);
+      const nb = ((await app.inject({ url: '/api/budget/no-budget', headers: as(ADMIN) })).json().rows as any[]).find(r => r.store_code === hrStore && r.department === dept && r.level === 'Admin Outside');
+      assert.ok(nb && nb.no_budget === true);
+      // a closed vacancy no longer counts against the budget: close one of the two (Cancel) and report again
+      const first = (await app.inject({ url: `/api/vacancies/${made[0]}`, headers: as(hrEmail) })).json();
+      assert.equal((await app.inject({ method: 'PATCH', url: `/api/vacancies/${made[0]}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: first.row_version, changes: { fulfillment_plan: 'Cancel / No Replacement' } } })).statusCode, 200);
+      assert.equal((await mk(hrEmail, base)).statusCode, 201, 'closed vacancy frees the slot');
+    } finally {
+      if (made.length) { const ids = made.map(Number).join(','); await q(`DELETE FROM vm.vacancy_comment WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy_cycle WHERE vacancy_id IN (${ids}); DELETE FROM vm.audit_log WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy WHERE vacancy_id IN (${ids});`); made.length = 0; }
+      await q(`DELETE FROM core.manpower_budget WHERE store_code = @s AND department = @d`, { s: hrStore, d: dept });
+    }
+  });
+
+  it('ADMIN adds a position to the Budget (Manual row, audited, optional vacancy); the seed keeps Manual rows', async () => {
+    const row = async (level: string) => (await q(`SELECT budget_hc, budget_phase, src_pos, updated_by FROM core.manpower_budget WHERE store_code = @s AND department = @d AND level = @l`, { s: hrStore, d: dept, l: level }))[0];
+    const csvRow = (await q(`SELECT TOP 1 store_code, department, level, budget_hc, src_dept, src_pos, budget_phase FROM core.manpower_budget WHERE budget_phase = 'Phase 38' ORDER BY store_code, department, level`))[0];
+    const cleanup = async () => {
+      if (made.length) { const ids = made.map(Number).join(','); await q(`DELETE FROM vm.vacancy_comment WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy_cycle WHERE vacancy_id IN (${ids}); DELETE FROM vm.audit_log WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy WHERE vacancy_id IN (${ids});`); made.length = 0; }
+      await q(`DELETE FROM core.manpower_budget WHERE department = @d`, { d: dept }); await q(`DELETE FROM vm.audit_log WHERE action = 'BUDGET' AND note LIKE N'%' + @d + N'%'`, { d: dept });
+    };
+    await cleanup();
+    try {
+      const body = { department: dept, level: 'Admin Added', add_to_budget: true, budget_hc: 2, create_vacancy: false };
+      for (const bad of [{ budget_hc: 0 }, { budget_hc: 'x' }, { budget_hc: 1000 }]) assert.equal((await post(ADMIN, { ...body, ...bad })).statusCode, 422, JSON.stringify(bad));
+      assert.equal((await post(ADMIN, { department: dept, level: 'Admin Added', create_vacancy: false })).statusCode, 422, 'nothing selected');
+      assert.equal((await post(ADMIN, { ...body, store_code: 'ZZZ' })).statusCode, 422, 'unknown store');
+      const r = await post(ADMIN, body); assert.equal(r.statusCode, 201, r.body); assert.equal(r.json().budget.budget_hc, 2); assert.ok(!('vacancy_id' in r.json()), 'budget only: no vacancy');
+      const added = await row('Admin Added'); assert.equal(added.budget_hc, 2); assert.equal(added.budget_phase, 'Manual'); assert.equal(added.src_pos, 'Added by Admin'); assert.equal(added.updated_by, ADMIN);
+      // the position shows up as a "not vacant" row for the store's HR
+      const filled = ((await app.inject({ url: `/api/vacancies?include_filled=1&department=${encodeURIComponent(dept)}`, headers: as(hrEmail) })).json().rows as any[]).filter(x => x.row_type === 'filled');
+      assert.equal(filled.length, 1); assert.equal(filled[0].filled_hc, 2);
+      // same group again: budget_hc increases (and a vacancy is created in the same call)
+      const again = await mk(ADMIN, { department: dept, level: 'Admin Added', position_title: 'Admin Added Position', add_to_budget: true, budget_hc: 1 });
+      assert.equal(again.statusCode, 201, again.body); assert.equal(again.json().budget.budget_hc, 3); assert.ok(again.json().vacancy_id);
+      assert.equal((await row('Admin Added')).budget_hc, 3);
+      // every change is in the audit log
+      const aud = await q(`SELECT old_value, new_value, user_email, acting_name, role FROM vm.audit_log WHERE action = 'BUDGET' AND note LIKE N'%' + @d + N'%' ORDER BY audit_id`, { d: dept });
+      assert.deepEqual(aud.map(a => [a.old_value, a.new_value]), [[null, '2'], ['2', '3']]); assert.ok(aud.every(a => a.user_email === ADMIN && a.role === 'ADMIN' && a.acting_name === 'Test User'));
+      // an existing CSV group raised by ADMIN becomes a Manual row and the seed does not overwrite it
+      if (csvRow) {
+        const r2 = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(ADMIN), payload: { acting_name: 'Test User', store_code: String(csvRow.store_code).trim(), department: csvRow.department, level: csvRow.level, add_to_budget: true, budget_hc: 1, create_vacancy: false } });
+        assert.equal(r2.statusCode, 201, r2.body);
+      }
+      const out = execFileSync('npx', ['tsx', 'scripts/seed.ts'], { cwd: fileURLToPath(new URL('../', import.meta.url)), env: process.env, encoding: 'utf8' });
+      assert.match(out, /deleted 0/, out);
+      assert.equal((await row('Admin Added')).budget_hc, 3, 'Manual row survives the seed'); assert.equal((await row('Admin Added')).budget_phase, 'Manual');
+      if (csvRow) {
+        const kept = (await q(`SELECT budget_hc, budget_phase FROM core.manpower_budget WHERE store_code = @s AND department = @d AND level = @l`, { s: csvRow.store_code, d: csvRow.department, l: csvRow.level }))[0];
+        assert.equal(kept.budget_hc, csvRow.budget_hc + 1, 'Manual increase over a CSV group is not reset by the seed'); assert.equal(kept.budget_phase, 'Manual');
+      }
+    } finally {
+      await cleanup();
+      if (csvRow) await q(`UPDATE core.manpower_budget SET budget_hc = @hc, budget_phase = @ph, src_pos = @sp, src_dept = @sd WHERE store_code = @s AND department = @d AND level = @l`, { hc: csvRow.budget_hc, ph: csvRow.budget_phase, sp: csvRow.src_pos, sd: csvRow.src_dept, s: csvRow.store_code, d: csvRow.department, l: csvRow.level });
+      await q(`DELETE FROM vm.audit_log WHERE action = 'BUDGET' AND user_email = @e AND acting_name = N'Test User'`, { e: ADMIN });
+    }
   });
 });

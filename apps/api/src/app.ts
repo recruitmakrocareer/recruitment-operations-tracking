@@ -8,7 +8,7 @@ import { config } from './config.js';
 import { getPool, sql } from './db.js';
 import { publish, subscribe } from './realtime.js';
 import {
-  CORE_FIELDS, DATE_FIELDS, HR_FIELDS, INTERNAL_PLANS, LOOKUP_DOMAIN, canComment, canConfigureOwners, canCreate, canEditStatus, canReopen, canSeeRemark, canSeeStore, editableFields,
+  CORE_FIELDS, DATE_FIELDS, HR_FIELDS, INTERNAL_PLANS, LOOKUP_DOMAIN, canComment, canAddPosition, canConfigureOwners, canEditStatus, canReopen, canReportVacancy, canSeeRemark, canSeeStore, editableFields,
   type Principal,
 } from './rbac.js';
 import { textProblem } from './validate.js';
@@ -150,7 +150,7 @@ export async function createApp(): Promise<FastifyInstance> {
 
   app.get('/api/me', async req => {
     const p = req.principal;
-    return { email: p.email, name: p.displayName, role: p.role, stores: p.stores, editable: editableFields(p.role), can_create: canCreate(p.role), can_comment: canComment(p.role), can_config_owners: canConfigureOwners(p.role), can_reopen: canReopen(p.role),
+    return { email: p.email, name: p.displayName, role: p.role, stores: p.stores, editable: editableFields(p.role), can_report_vacancy: canReportVacancy(p.role), can_add_position: canAddPosition(p.role), can_comment: canComment(p.role), can_config_owners: canConfigureOwners(p.role), can_reopen: canReopen(p.role),
       status_edit: { external: canEditStatus(p.role, 'external'), internal: canEditStatus(p.role, 'internal') } };
   });
 
@@ -287,22 +287,55 @@ export async function createApp(): Promise<FastifyInstance> {
     return shape(req.principal, r);
   });
 
+  const OUT_OF_BUDGET = 'ตำแหน่งนี้ไม่อยู่ใน Budget หรือว่างครบตาม Budget แล้ว กรุณาติดต่อ Admin';
   app.post('/api/vacancies', async (req, reply) => {
     const p = req.principal; const b = (req.body ?? {}) as Row;
-    if (!canCreate(p.role)) return reply.code(403).send({ error: 'forbidden', message: 'role นี้เพิ่มตำแหน่งไม่ได้' });
+    if (!canReportVacancy(p.role)) return reply.code(403).send({ error: 'forbidden', message: 'role นี้เพิ่มตำแหน่งไม่ได้' });
     { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const store = String(b.store_code ?? '');
     if (!canSeeStore(p, store)) return reply.code(403).send({ error: 'forbidden_store', message: 'เพิ่มตำแหน่งได้เฉพาะสาขาของตัวเอง' });
+    const isAdmin = canAddPosition(p.role);
+    // only ADMIN may touch the Budget or create a position without a vacancy
+    if (!isAdmin && (b.add_to_budget !== undefined || b.create_vacancy !== undefined || b.budget_hc !== undefined)) return reply.code(403).send({ error: 'forbidden', message: 'เฉพาะ ADMIN เพิ่มตำแหน่งเข้า Budget ได้' });
+    const addBudget = isAdmin && b.add_to_budget === true;
+    const createVacancy = !(isAdmin && b.create_vacancy === false);
     const [clean, errors] = await cleanFields(b, [...CORE_FIELDS, ...HR_FIELDS]);
-    for (const k of ['department', 'level', 'position_title']) if (!clean[k]) errors.push(`${k} จำเป็นต้องกรอก`);
+    for (const k of createVacancy ? ['department', 'level', 'position_title'] : ['department', 'level']) if (!clean[k]) errors.push(`${k} จำเป็นต้องกรอก`);
+    if (!createVacancy && !addBudget) errors.push('ต้องเลือกสร้าง Vacancy หรือเพิ่มเข้า Budget อย่างน้อยหนึ่งอย่าง');
+    const budgetHc = addBudget ? Number(b.budget_hc) : 0;
+    if (addBudget && (!Number.isInteger(budgetHc) || budgetHc < 1 || budgetHc > 999)) errors.push('Budget HC ต้องเป็นจำนวนเต็ม 1–999');
     if (clean.headcount === undefined) clean.headcount = 1;
     if (errors.length) return reply.code(422).send({ error: 'validation', errors });
     // default Recruiter (owner) of the department, configured by ADMIN
-    const own = await (await getPool()).request().input('d', sql.NVarChar(80), clean.department).query(`SELECT recruiter FROM vm.department_owner WHERE department = @d`);
-    { const o = own.recordset[0] && recruiterCache.byLower.get(String(own.recordset[0].recruiter).trim().toLowerCase()); if (o) clean.recruiter = o; } // only an active master name
+    if (createVacancy) {
+      const own = await (await getPool()).request().input('d', sql.NVarChar(80), clean.department).query(`SELECT recruiter FROM vm.department_owner WHERE department = @d`);
+      const o = own.recordset[0] && recruiterCache.byLower.get(String(own.recordset[0].recruiter).trim().toLowerCase()); if (o) clean.recruiter = o; // only an active master name
+    }
 
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
+      const by = () => new sql.Request(tx).input('store', sql.Char(3), store).input('dept', sql.NVarChar(80), clean.department).input('lvl', sql.NVarChar(60), clean.level)
+        .input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim()).input('r', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip);
+      let budget: Row | null = null;
+      if (!isAdmin) {
+        // the structure is fixed by the Budget: the group must exist and the open vacancies (+ the new one) must fit in budget_hc
+        const g = (await by().input('hc', sql.Int, clean.headcount).query(`SELECT b.budget_hc,
+            (SELECT COALESCE(SUM(v.headcount), 0) FROM vm.vacancy v WITH (UPDLOCK, HOLDLOCK) WHERE v.store_code = b.store_code AND v.department = b.department AND v.level = b.level AND v.queue_group <> 'CLOSED') AS open_hc
+          FROM core.manpower_budget b WHERE b.store_code = @store AND b.department = @dept AND b.level = @lvl`)).recordset[0];
+        if (!g || g.open_hc + clean.headcount > g.budget_hc) { await tx.rollback(); return reply.code(422).send({ error: 'out_of_budget', message: OUT_OF_BUDGET, errors: [OUT_OF_BUDGET] }); }
+      }
+      if (addBudget) {
+        if (!(await by().query(`SELECT 1 AS x FROM core.store WHERE store_code = @store`)).recordset.length) { await tx.rollback(); return reply.code(422).send({ error: 'validation', errors: ['ไม่พบสาขานี้'] }); }
+        // upsert: a group that already exists gets budget_hc increased; the row becomes a 'Manual' row so the seed never overwrites or deletes it
+        const old = (await by().query(`SELECT budget_hc FROM core.manpower_budget WITH (UPDLOCK, HOLDLOCK) WHERE store_code = @store AND department = @dept AND level = @lvl`)).recordset[0];
+        const next = (old?.budget_hc ?? 0) + budgetHc;
+        if (old) await by().input('hc', sql.Int, next).query(`UPDATE core.manpower_budget SET budget_hc = @hc, budget_phase = 'Manual', src_pos = N'Added by Admin', updated_at = SYSUTCDATETIME(), updated_by = @e WHERE store_code = @store AND department = @dept AND level = @lvl`);
+        else await by().input('hc', sql.Int, next).query(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, src_dept, src_pos, budget_phase, updated_by) VALUES (@store, @dept, @lvl, @hc, @dept, N'Added by Admin', 'Manual', @e)`);
+        await by().input('old', sql.NVarChar(1000), old ? String(old.budget_hc) : null).input('new', sql.NVarChar(1000), String(next)).input('note', sql.NVarChar(300), `Budget ${store} · ${clean.department} · ${clean.level}${old ? '' : ' (กลุ่มใหม่)'}`.slice(0, 300))
+          .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, action, field, old_value, new_value, note) VALUES (@e, @n, @r, @ip, 'BUDGET', 'budget_hc', @old, @new, @note)`);
+        budget = { store_code: store, department: clean.department, level: clean.level, budget_hc: next, added: budgetHc };
+      }
+      if (!createVacancy) { await tx.commit(); publish({ type: 'vacancy.created', id: 0, store_code: store, by: b.acting_name.trim(), at: new Date().toISOString() }); return reply.code(201).send({ budget }); }
       const keys = Object.keys(clean); const rq = new sql.Request(tx);
       rq.input('store', sql.Char(3), store).input('by', sql.NVarChar(256), p.email).input('name', sql.NVarChar(200), b.acting_name.trim());
       keys.forEach((k, i) => rq.input(`p${i}`, k === 'headcount' ? sql.Int : DATE_FIELDS.has(k) ? sql.Date : sql.NVarChar(1000), clean[k]));
@@ -315,7 +348,8 @@ export async function createApp(): Promise<FastifyInstance> {
                 INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at) VALUES (@id, 1, SYSUTCDATETIME());`);
       await tx.commit();
       publish({ type: 'vacancy.created', id, store_code: store, by: b.acting_name.trim(), at: new Date().toISOString() });
-      return reply.code(201).send(shape(p, (await getOne(id))!));
+      const out = shape(p, (await getOne(id))!);
+      return reply.code(201).send(budget ? { ...out, budget } : out);
     } catch (e) { await tx.rollback(); throw e; }
   });
 
