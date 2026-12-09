@@ -112,3 +112,9 @@ button.sec.danger{color:var(--red);border-color:var(--red)}button.sec.danger:hov
 .ratebar{width:30%}.ratebar i{display:block;height:10px;background:var(--yellow);border-radius:5px;min-width:2px}
 details.budget{margin:14px 0}details.budget summary{cursor:pointer;color:var(--blue-d);font-weight:600}details.budget table{width:100%;margin-top:6px}
 details.budget tr.me td{background:var(--yellow-l);font-weight:600}
+
+/* rows of the Manpower Budget that are not vacant */
+tr.filled td,tr.closedrow td{background:#f3f4f7;color:#8a93a6}tr.filled{cursor:default}
+tr.filled:hover td,tr.closedrow:hover td{background:#eceef3}
+.pill.grey{background:#e1e4ec;color:#6b7488;border:1px solid #cdd2de;font-weight:500}
+.toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--blue-d);cursor:pointer;margin-right:6px}.toggle input{min-width:0;width:auto}

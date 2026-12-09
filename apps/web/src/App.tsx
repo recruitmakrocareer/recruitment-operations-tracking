@@ -236,7 +236,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
 }
 
 const NONE = '__none__';
-const EMPTY_FILTERS = { q: '', store: '', queue: '', plan: '', status: '', recruiter: '', level: '', region: '', department: '', aging: '', group: '', cycle: '', open: '' };
+const EMPTY_FILTERS = { q: '', store: '', queue: '', plan: '', status: '', recruiter: '', level: '', region: '', department: '', filled: '', aging: '', group: '', cycle: '', open: '' };
 /** filters that come from Dashboard drill-down: shown as removable chips instead of dropdowns */
 const CHIPS: Record<string, (v: string) => string> = {
   department: v => `แผนก ${v}`,
@@ -262,12 +262,15 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     const qs = p.toString(); history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
   }, [f, sort]);
   const [sel, setSel] = useState<Row | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<false | Row>(false); // {} = blank form, otherwise prefilled ("แจ้งตำแหน่งว่าง")
+  // HR roles see every budget position by default; others opt in (URL: filled=1 / filled=0)
+  const showFilled = f.filled ? f.filled === '1' : me.role === 'HR_STORE' || me.role === 'AREA_HR';
   useEffect(() => { api.lookups().then(setLk); }, []);
   const load = useCallback(() => {
-    const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
+    const p = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== 'filled') as [string, string][]);
+    if (showFilled) p.set('include_filled', '1');
     api.list(p.toString()).then(r => setRows(r.rows));
-  }, [f]);
+  }, [f, showFilled]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
   const [toast, setToast] = useState('');
   const [ok, setOk] = useState('');
@@ -318,11 +321,14 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     try { const r = await api.confirmStore(confirmStore, name); setOk(`ยืนยันข้อมูลสาขา ${r.store_code} แล้ว (${r.confirmed} ตำแหน่ง) เมื่อ ${fmtDate(r.confirmed_on)}`); api.lookups().then(setLk); load(); }
     catch (e) { setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e)); } finally { setSaving(null); }
   };
-  const hasFilter = Object.values(f).some(Boolean);
+  const hasFilter = Object.entries(f).some(([k, v]) => v && k !== 'filled');
+  const rankOf = (r: Row) => (r.row_type === 'closed' ? 1 : r.row_type === 'filled' ? 2 : 0); // open first, then closed, then not vacant
   const sortedRows = useMemo(() => {
-    const col = SORT_COLS.find(c => c.key === sort.key); if (!col) return rows;
+    const col = SORT_COLS.find(c => c.key === sort.key);
     const dir = sort.dir === 'desc' ? -1 : 1;
     return [...rows].sort((a, b) => {
+      if (rankOf(a) !== rankOf(b)) return rankOf(a) - rankOf(b);
+      if (!col) return 0;
       const x = col.get(a), y = col.get(b);
       if (!x && !y) return 0; if (!x) return 1; if (!y) return -1; // empty values last
       return dir * x.localeCompare(y, 'th', { numeric: true });
@@ -334,7 +340,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const doExport = async () => {
     setExporting(true); setToast('');
     try {
-      const { blob, name } = await api.exportXlsx(new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString());
+      const { blob, name } = await api.exportXlsx(new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== 'filled') as [string, string][]).toString());
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch (e) { setToast(e instanceof ApiError ? (e.body?.message ?? e.message) : String(e)); } finally { setExporting(false); }
   };
@@ -354,38 +360,44 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         <select value={f.region} onChange={e => setF({ ...f, region: e.target.value })} title="Region"><option value="">ทุก Region</option>{withCur(lk?.facets.regions ?? [], f.region).map(c => <option key={c}>{c}</option>)}</select>
         {hasFilter && <button className="sec" onClick={() => setF({ ...EMPTY_FILTERS })}>ล้างตัวกรอง</button>}
         <button className="sec" onClick={doExport} disabled={exporting}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11" /></svg>{exporting ? 'กำลังส่งออก…' : 'Export Excel'}</button>
-        <span className="count">{rows.length} แถว</span>
+        <span className="count">{showFilled ? `ว่าง ${rows.filter(r => r.row_type === 'open').length} · ทั้งหมด ${rows.length} ตำแหน่ง` : `${rows.length} แถว`}</span>
       </div>
-      {(Object.keys(CHIPS).some(k => f[k as keyof typeof f]) || me.can_create || canConfirm) && <div className="actions">
+      <div className="actions">
         {Object.entries(CHIPS).filter(([k]) => f[k as keyof typeof f]).map(([k, fmt]) => <span className="chip" key={k}>{fmt(f[k as keyof typeof f])}<button aria-label="ลบตัวกรองนี้" onClick={() => setF({ ...f, [k]: '' })}>×</button></span>)}
-        {me.can_create && <button className="pri" onClick={() => setAdding(true)}>+ เพิ่มตำแหน่ง</button>}
+        <label className="toggle" title="ตำแหน่งตาม Manpower Budget ที่ไม่ว่าง (ไม่ใช้กับตัวกรอง Plan / สถานะ / Recruiter / Queue)"><input type="checkbox" checked={showFilled} onChange={e => setF({ ...f, filled: e.target.checked ? '1' : '0' })} /> แสดงตำแหน่งที่ไม่ว่าง</label>
+        {me.can_create && <button className="pri" onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</button>}
         {canConfirm && <><button className="pri conf" disabled={!confirmStore || saving === 'confirm'} onClick={doConfirm}>ยืนยันข้อมูลสาขาถูกต้อง</button>
           <small>{confirmStore ? `สาขา ${confirmStore}: ยืนยันล่าสุด ${confirmInfo?.last_confirmed_on ? fmtDate(confirmInfo.last_confirmed_on) : 'ยังไม่เคยยืนยัน'}` : 'เลือกสาขาก่อนจึงจะยืนยันได้'}</small></>}
-      </div>}
+      </div>
       {toast && <div className="err" onClick={() => setToast('')}>{toast}</div>}
       {ok && <div className="ok" onClick={() => setOk('')}>{ok}</div>}
       <div className="tablewrap"><table><thead><tr>{th('store', 'Store Name')}{th('department', 'Department')}{th('position', 'Position')}{th('level', 'Position Level')}{th('plan', 'Fulfillment Plan')}{th('status', 'Recruitment Status')}{th('recruiter', 'Recruiter')}</tr></thead>
-        <tbody>{sortedRows.map(r => (
-          <tr key={r.vacancy_id} className={`row ${flash.has(r.vacancy_id) ? 'flash' : ''}`} onClick={() => setSel(r)}>
+        <tbody>{sortedRows.map(r => {
+          const filled = r.row_type === 'filled', closed = r.row_type === 'closed';
+          return (
+          <tr key={r.row_key ?? r.vacancy_id} className={`row ${filled ? 'filled' : closed ? 'closedrow' : ''} ${flash.has(r.vacancy_id) ? 'flash' : ''}`} onClick={() => { if (!filled) setSel(r); }}>
             <td>{r.store_name}<br /><small>{r.store_code}</small></td>
             <td>{r.department}</td>
             <td>{r.position_title}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</td>
             <td>{r.level}</td>
-            <td onClick={stop}>{quickSelect(r, 'fulfillment_plan')}</td>
-            <td onClick={stop}>{quickSelect(r, 'recruitment_status')}</td>
-            <td onClick={stop}>{quickRecruiter(r)}</td>
-          </tr>))}
+            {filled
+              ? <><td>-</td><td><span className="pill grey">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</span></td>
+                  <td onClick={stop}>{me.can_create && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title })}>แจ้งตำแหน่งว่าง</button>}</td></>
+              : <><td onClick={stop}>{quickSelect(r, 'fulfillment_plan')}</td>
+                  <td onClick={stop}>{closed ? <span className="pill grey">Closed</span> : quickSelect(r, 'recruitment_status')}</td>
+                  <td onClick={stop}>{quickRecruiter(r)}</td></>}
+          </tr>); })}
         </tbody></table></div>
       {sel && lk && <Drawer me={me} lk={lk} row={sel} onClose={() => { setSel(null); load(); }} />}
-      {adding && lk && <Drawer me={me} lk={lk} row={null} onClose={() => { setAdding(false); load(); }} />}
+      {adding && lk && <Drawer me={me} lk={lk} row={null} prefill={adding} onClose={() => { setAdding(false); load(); }} />}
     </>
   );
 }
 
-function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeof api.lookups>>; row: Row | null; onClose: () => void }) {
+function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnType<typeof api.lookups>>; row: Row | null; onClose: () => void; prefill?: Row }) {
   const isNew = row === null;
   const [cur, setCur] = useState<Row>(row ?? { headcount: 1 });
-  const [draft, setDraft] = useState<Row>({});
+  const [draft, setDraft] = useState<Row>(prefill ?? {});
   const { ensure } = useActing();
   const [err, setErr] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -459,7 +471,7 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
   useEffect(() => { if (row?.store_code) api.budgetStore(String(row.store_code).trim()).then(r => setBudget(r.rows)).catch(() => setBudget(null)); }, [row]);
   const noteProblem = note.trim() ? textProblem(note, 'Note') : null;
   const dirty = Object.keys(draft).length > 0;
-  const unsaved = dirty || note.trim() !== '' || reopening !== null;
+  const unsaved = Object.keys(draft).some(k => draft[k] !== (prefill ?? {})[k]) || note.trim() !== '' || reopening !== null; // a prefilled new-position form is not "unsaved" until edited
   // Esc / click outside close the drawer; unsaved edits ask first
   const tryClose = useCallback(() => { if (!unsaved || window.confirm('มีข้อมูลที่ยังไม่ได้บันทึก ต้องการปิดโดยไม่บันทึกหรือไม่?')) onClose(); }, [unsaved, onClose]);
   useEffect(() => {

@@ -553,3 +553,88 @@ describe('manpower budget', () => {
     assert.equal((await app.inject({ url: '/api/budget/summary' })).statusCode, 401);
   });
 });
+
+describe('list include_filled (Manpower Budget positions that are not vacant)', () => {
+  const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th', EXEC = 'exec.test@cpaxtra.co.th';
+  const enc = encodeURIComponent;
+  const get = async (who: string, qs = '') => { const r = await app.inject({ url: `/api/vacancies${qs ? `?${qs}` : ''}`, headers: as(who) }); assert.equal(r.statusCode, 200, r.body); return r.json().rows as any[]; };
+  const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
+  const rank = (r: any) => (r.row_type === 'open' ? 0 : r.row_type === 'closed' ? 1 : 2);
+  /** store with a budget and the user that belongs to it (hrm01 = store 001 when it has a budget) */
+  const budgetStore = async () => {
+    const r = await q(`SELECT TOP 1 s.store_code, s.hrm_email FROM core.store s WHERE s.hrm_email IS NOT NULL AND EXISTS (SELECT 1 FROM core.manpower_budget b WHERE b.store_code = s.store_code) ORDER BY CASE WHEN s.store_code = '001' THEN 0 ELSE 1 END, s.store_code`);
+    return { store: String(r[0].store_code).trim(), email: r[0].hrm_email as string };
+  };
+
+  it('HR + include_filled=1: every budget group of the store, filled_hc = budget - all vacancies, open first', async () => {
+    const { store, email } = await budgetStore();
+    const rows = await get(email, 'include_filled=1');
+    assert.ok(rows.length > 0 && rows.every(r => r.store_code === store), 'only the HR\'s own store');
+    for (let i = 1; i < rows.length; i++) assert.ok(rank(rows[i - 1]) <= rank(rows[i]), 'open, then closed, then filled');
+    const groups = await q(`SELECT b.department, b.level, b.budget_hc, COALESCE((SELECT SUM(v.headcount) FROM vm.vacancy v WHERE v.store_code = b.store_code AND v.department = b.department AND v.level = b.level), 0) AS vac
+      FROM core.manpower_budget b WHERE b.store_code = @s`, { s: store });
+    assert.ok(groups.length > 0);
+    const filled = rows.filter(r => r.row_type === 'filled');
+    for (const g of groups) {
+      const f = filled.filter(r => r.department === g.department && r.level === g.level);
+      if (g.budget_hc - g.vac > 0) {
+        assert.equal(f.length, 1, `one filled row for ${g.department}/${g.level}`);
+        assert.equal(f[0].filled_hc, g.budget_hc - g.vac); assert.equal(f[0].budget_hc, g.budget_hc);
+        assert.equal(f[0].vacancy_id, null); assert.equal(f[0].recruitment_status, null);
+      } else assert.equal(f.length, 0, `no filled row when the group is fully vacant: ${g.department}/${g.level}`);
+      // every budget group is visible: either filled row(s) or its vacancies
+      const vac = rows.filter(r => r.row_type !== 'filled' && r.department === g.department && r.level === g.level);
+      assert.ok(f.length + vac.length > 0, `group ${g.department}/${g.level} is shown`);
+    }
+    assert.equal(filled.reduce((a, r) => a + r.filled_hc, 0), groups.reduce((a, g) => a + Math.max(0, g.budget_hc - g.vac), 0));
+    // vacancy rows are exactly the normal list, typed open / closed
+    const plain = await get(email);
+    assert.deepEqual(rows.filter(r => r.row_type !== 'filled').map(r => r.vacancy_id).sort((a, b) => a - b), plain.map(r => r.vacancy_id).sort((a, b) => a - b));
+    for (const r of rows.filter(x => x.row_type !== 'filled')) assert.equal(r.row_type, r.queue_group === 'CLOSED' ? 'closed' : 'open');
+    // title = the most common title of the same department + level, or the level name
+    const f0 = filled[0]; if (f0) {
+      const t = await q(`SELECT TOP 1 position_title FROM vm.vacancy WHERE department = @d AND level = @l GROUP BY position_title ORDER BY COUNT(*) DESC, position_title`, { d: f0.department, l: f0.level });
+      assert.equal(f0.position_title, t[0]?.position_title ?? f0.level);
+    }
+  });
+
+  it('scope: HR cannot widen to another store; TA sees the same rows for that store', async () => {
+    const { store, email } = await budgetStore();
+    const other = String((await q(`SELECT TOP 1 store_code FROM core.manpower_budget WHERE store_code <> @s`, { s: store }))[0].store_code).trim();
+    assert.ok((await get(email, `include_filled=1&store=${other}`)).length === 0, 'store filter cannot reach another store');
+    assert.ok((await get(email, 'include_filled=1')).every(r => r.store_code === store));
+    const ta = await get(TA, `include_filled=1&store=${store}`); const hr = await get(email, 'include_filled=1');
+    assert.deepEqual(ta.map(r => r.row_key), hr.map(r => r.row_key), 'same rows, same order');
+    assert.ok((await get(TA, 'include_filled=1')).some(r => r.store_code !== store), 'TA sees more than one store');
+    assert.equal((await app.inject({ url: '/api/vacancies?include_filled=1', headers: as(EXEC) })).statusCode, 200);
+    assert.ok(!/remark|comment/i.test((await app.inject({ url: '/api/vacancies?include_filled=1', headers: as(EXEC) })).body.replace(/"comments?_[a-z_]+"/g, '')), 'no notes / remarks for EXEC');
+  });
+
+  it('vacancy-only filters hide filled rows; dimension filters and search apply to every row', async () => {
+    const { store, email } = await budgetStore();
+    const all = await get(email, 'include_filled=1'); assert.ok(all.some(r => r.row_type === 'filled'));
+    for (const f of ['plan=External%20Recruit', 'status=Recruiting', 'status=__none__', 'recruiter=__none__', 'queue=TA', 'queue=CLOSED', 'open=1', 'aging=0-30', 'group=external', 'cycle=open'])
+      assert.ok((await get(email, `include_filled=1&${f}`)).every(r => r.row_type !== 'filled'), `${f} hides filled rows`);
+    const f1 = all.find(r => r.row_type === 'filled')!;
+    for (const [k, v] of [['department', f1.department], ['level', f1.level]] as const) {
+      const rows = await get(email, `include_filled=1&${k}=${enc(v)}`); assert.ok(rows.length > 0 && rows.every(r => r[k] === v), `${k} filter applies to every row`);
+      assert.ok(rows.some(r => r.row_type === 'filled'));
+    }
+    const sub = String((await q(`SELECT subregion FROM core.store WHERE store_code = @s`, { s: store }))[0].subregion);
+    assert.ok((await get(email, `include_filled=1&subregion=${enc(sub)}`)).length === all.length); assert.equal((await get(email, `include_filled=1&subregion=${enc(sub + 'x')}`)).length, 0);
+    const byText = await get(email, `include_filled=1&q=${enc(f1.position_title)}`); assert.ok(byText.some(r => r.row_key === f1.row_key));
+    assert.ok(byText.every(r => `${r.position_title}|${r.department}|${r.store_name}`.toLowerCase().includes(f1.position_title.toLowerCase()) || `${r.department}|${r.store_name}`.toLowerCase().includes(f1.position_title.toLowerCase())));
+    for (const v of ["'", "' OR 1=1 --", '%', '[', '_']) for (const k of ['q', 'department', 'level', 'region', 'subregion', 'store'])
+      assert.equal((await app.inject({ url: `/api/vacancies?include_filled=1&${k}=${enc(v)}`, headers: as(TA) })).statusCode, 200, `${k}=${v}`);
+    assert.equal((await get(TA, 'include_filled=1&q=%25')).length, 0, '% is literal');
+  });
+
+  it('without include_filled the list is exactly as before; export stays vacancy-only', async () => {
+    const { email } = await budgetStore();
+    const plain = await get(email); const off = await get(email, 'include_filled=0');
+    assert.deepEqual(off, plain, 'include_filled=0 == absent');
+    assert.ok(plain.every(r => r.vacancy_id !== null && !('row_type' in r) && !('row_key' in r)));
+    const ex = async (qs: string) => { const r = await app.inject({ url: `/api/vacancies/export.xlsx${qs}`, headers: as(email) }); assert.equal(r.statusCode, 200); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(r.rawPayload as any); return wb.worksheets[0].rowCount; };
+    assert.equal(await ex('?include_filled=1'), await ex('')); assert.equal((await ex('')) - 1, plain.length, 'export = vacancies only');
+  });
+});

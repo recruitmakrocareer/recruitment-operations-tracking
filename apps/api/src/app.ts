@@ -176,7 +176,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const str = (k: string, max: number) => (typeof q[k] === 'string' && q[k] ? (q[k] as string).slice(0, max) : '');
     const where = [scopeSql(p, rq)];
     const store = str('store', 3), queue = str('queue', 10), text = str('q', 100), plan = str('plan', 60), status = str('status', 60),
-      recruiter = str('recruiter', 100), level = str('level', 80), region = str('region', 60),
+      recruiter = str('recruiter', 100), level = str('level', 80), region = str('region', 60), subregion = str('subregion', 60),
       department = str('department', 80), aging = str('aging', 12), group = str('group', 10), cycle = str('cycle', 10), open = str('open', 2);
     if (store) { rq.input('store', sql.Char(3), store); where.push('v.store_code = @store'); }
     if (queue) { rq.input('queue', sql.VarChar(10), queue); where.push('v.queue_group = @queue'); }
@@ -192,6 +192,8 @@ export async function createApp(): Promise<FastifyInstance> {
     if (department) { rq.input('department', sql.NVarChar(80), department); where.push('v.department = @department'); }
     if (region === NONE) where.push('s.regional_group IS NULL');
     else if (region) { rq.input('region', sql.NVarChar(60), region); where.push('s.regional_group = @region'); }
+    if (subregion === NONE) where.push('s.subregion IS NULL');
+    else if (subregion) { rq.input('subregion', sql.NVarChar(60), subregion); where.push('s.subregion = @subregion'); }
     // Dashboard drill-down filters (whitelisted values only, never user text in SQL)
     if (aging) where.push(AGING_FILTER[aging] ? `(${AGING_FILTER[aging]})` : '1=0');
     if (group) where.push(group === 'external' ? EXTERNAL_PLAN_SQL : group === 'internal' ? INTERNAL_PLAN_SQL : '1=0');
@@ -200,11 +202,43 @@ export async function createApp(): Promise<FastifyInstance> {
     return where;
   };
 
+  // filters that only make sense for a vacancy: with any of them, "filled" placeholder rows are not returned
+  const VACANCY_ONLY = ['queue', 'plan', 'status', 'recruiter', 'aging', 'group', 'cycle', 'open'];
+
+  /** Positions of the store budget that are not vacant: one row per store x department x level, filled_hc = budget_hc - SUM(headcount of every vacancy in the group). */
+  const filledRows = async (p: Principal, q: Record<string, unknown>): Promise<Row[]> => {
+    const rq = (await getPool()).request(); const where = [scopeSql(p, rq, 's'), 'b.budget_hc - COALESCE(g.hc, 0) > 0'];
+    const str = (k: string, max: number) => (typeof q[k] === 'string' && q[k] ? (q[k] as string).slice(0, max) : '');
+    const store = str('store', 3), text = str('q', 100), level = str('level', 80), region = str('region', 60), subregion = str('subregion', 60), department = str('department', 80);
+    if (store) { rq.input('store', sql.Char(3), store); where.push('b.store_code = @store'); }
+    if (level) { rq.input('level', sql.NVarChar(80), level); where.push('b.level = @level'); }
+    if (department) { rq.input('department', sql.NVarChar(80), department); where.push('b.department = @department'); }
+    if (region === NONE) where.push('s.regional_group IS NULL'); else if (region) { rq.input('region', sql.NVarChar(60), region); where.push('s.regional_group = @region'); }
+    if (subregion === NONE) where.push('s.subregion IS NULL'); else if (subregion) { rq.input('subregion', sql.NVarChar(60), subregion); where.push('s.subregion = @subregion'); }
+    if (text) { rq.input('q', sql.NVarChar(100), `%${text.replace(/[\\%_[]/g, '\\$&')}%`); where.push(`(COALESCE(t.position_title, b.level) LIKE @q ESCAPE '\\' OR b.department LIKE @q ESCAPE '\\' OR s.name_th LIKE @q ESCAPE '\\')`); }
+    const rs = await rq.query(`WITH g AS (SELECT store_code, department, level, SUM(headcount) AS hc FROM vm.vacancy GROUP BY store_code, department, level),
+        t AS (SELECT department, level, position_title, ROW_NUMBER() OVER (PARTITION BY department, level ORDER BY COUNT(*) DESC, position_title) AS rn FROM vm.vacancy GROUP BY department, level, position_title)
+      SELECT TOP (5000) b.store_code, s.name_th AS store_name, s.subregion, s.regional_group, s.area_hr, b.department, b.level, b.budget_hc,
+             b.budget_hc - COALESCE(g.hc, 0) AS filled_hc, COALESCE(t.position_title, b.level) AS position_title
+      FROM core.manpower_budget b JOIN core.store s ON s.store_code = b.store_code
+      LEFT JOIN g ON g.store_code = b.store_code AND g.department = b.department AND g.level = b.level
+      LEFT JOIN t ON t.department = b.department AND t.level = b.level AND t.rn = 1
+      WHERE ${where.join(' AND ')} ORDER BY b.store_code, b.department, b.level`);
+    return rs.recordset.map(r => ({ ...r, store_code: String(r.store_code).trim(), row_type: 'filled', vacancy_id: null, row_key: `f:${String(r.store_code).trim()}|${r.department}|${r.level}`,
+      fulfillment_plan: null, recruitment_status: null, recruiter: null, queue_group: null, headcount: r.filled_hc, dq: [] }));
+  };
+
   app.get('/api/vacancies', async req => {
-    const p = req.principal; const rq = (await getPool()).request();
-    const where = filterWhere(p, req.query as Record<string, unknown>, rq);
+    const p = req.principal; const q = req.query as Record<string, unknown>; const rq = (await getPool()).request();
+    const where = filterWhere(p, q, rq);
     const rs = await rq.query(`SELECT TOP (2000) ${COLS} ${FROM} WHERE ${where.join(' AND ')} ORDER BY v.store_code, v.vacancy_id`);
-    return { rows: rs.recordset.map(r => shape(p, r)) };
+    const rows = rs.recordset.map(r => shape(p, r));
+    if (q.include_filled !== '1') return { rows };
+    // include_filled=1: rows get a row_type (open first, then closed, then the "not vacant" budget positions)
+    for (const r of rows) { r.row_type = r.queue_group === 'CLOSED' ? 'closed' : 'open'; r.row_key = `v:${r.vacancy_id}`; }
+    const filled = VACANCY_ONLY.some(k => typeof q[k] === 'string' && q[k]) ? [] : await filledRows(p, q);
+    const rank = (r: Row) => (r.row_type === 'open' ? 0 : r.row_type === 'closed' ? 1 : 2);
+    return { rows: [...rows, ...filled].map((r, i) => [i, r] as const).sort((a, b) => rank(a[1]) - rank(b[1]) || a[0] - b[0]).map(x => x[1]) };
   });
 
   // Excel export of the current filter: same scope / RBAC as the list; contains no notes (EXEC-safe)
