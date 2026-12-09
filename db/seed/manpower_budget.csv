@@ -1675,6 +1675,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 100,SGM,SGM,1,GM Office,SGM,Phase 38
 101,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 101,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+101,B2B Sales,Section Manager,1,B2B Sales,"Section Manager (added 2026-12-09, confirmed by TA Manager)",Phase 38
 101,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 101,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 101,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2045,6 +2046,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 124,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 125,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 125,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+125,B2B Sales,Section Manager,1,B2B Sales,"Section Manager (added 2026-12-09, confirmed by TA Manager)",Phase 38
 125,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 125,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 125,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2125,6 +2127,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 130,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 131,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 131,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+131,B2B Sales,Section Manager,1,B2B Sales,"Section Manager (added 2026-12-09, confirmed by TA Manager)",Phase 38
 131,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 131,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 131,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2495,6 +2498,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 155,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 156,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 156,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+156,B2B Sales,Section Manager,1,B2B Sales,"Section Manager (added 2026-12-09, confirmed by TA Manager)",Phase 38
 156,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 156,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 156,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2666,6 +2670,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 164,SGM,SGM,1,GM Office,SGM,Phase 38
 165,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 165,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+165,B2B Sales,Section Manager,1,B2B Sales,"Section Manager (added 2026-12-09, confirmed by TA Manager)",Phase 38
 165,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 165,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 165,Customer Service,Section Manager,1,Check out,SM.,Phase 38
