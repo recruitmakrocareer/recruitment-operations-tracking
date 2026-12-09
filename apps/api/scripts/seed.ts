@@ -49,5 +49,10 @@ for (const r of vac) {
       VALUES (@sk,@st,@d,@lv,@pt,@hc,@vc,@fp,@cc,@is,@idd,@hp,@er,@hr,@rs,@rr,@lc,'2026-10-27','seed')`);
   inserted += res.rowsAffected[0] ?? 0;
 }
+if (process.env.AUTH_MODE === 'dev') {
+  for (const [e, n, r] of [['ta@demo.local', 'TA Demo', 'TA'], ['exec@demo.local', 'Executive Demo', 'EXEC'], ['admin@demo.local', 'Admin Demo', 'ADMIN']])
+    await pool.request().input('e', e).input('n', n).input('r', r)
+      .query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email = @e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, @n, @r)`);
+}
 console.log(`seed ok: lookup ${lookup.length}, stores ${stores.length}, vacancies new ${inserted}/${vac.length}`);
 await closePool();

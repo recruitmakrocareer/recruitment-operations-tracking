@@ -8,6 +8,8 @@
     "build": "npm run build -w apps/web && npm run build -w apps/api",
     "db:migrate": "npm run db:migrate -w apps/api",
     "db:seed": "npm run db:seed -w apps/api",
+    "demo:setup": "npm run db:create -w @taw/api && npm run db:migrate && npm run db:seed && npm run build",
+    "demo:start": "npm run start -w @taw/api",
     "dev:api": "npm run dev -w apps/api",
     "dev:web": "npm run dev -w apps/web"
   }

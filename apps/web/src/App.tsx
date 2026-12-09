@@ -17,12 +17,16 @@ const LONG = new Set(['hr_remark', 'recruit_remark']);
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [err, setErr] = useState('');
+  const [devUsers, setDevUsers] = useState<{ email: string; role: string }[] | null>(null);
   const [tab, setTab] = useState<'list' | 'dash'>('list');
   const [live, setLive] = useState(false);
   const [tick, setTick] = useState(0);
   const flash = useRef<Set<number>>(new Set());
 
-  useEffect(() => { api.me().then(setMe).catch(e => setErr(e instanceof ApiError ? e.message : String(e))); }, []);
+  useEffect(() => { api.me().then(setMe).catch(async e => {
+    if (e instanceof ApiError && e.status === 401) { try { setDevUsers((await api.devUsers()).users); return; } catch { /* not dev mode */ } }
+    setErr(e instanceof ApiError ? e.message : String(e));
+  }); }, []);
   useEffect(() => {
     if (!me) return;
     const es = new EventSource('/api/events');
@@ -31,6 +35,11 @@ export default function App() {
     return () => es.close();
   }, [me]);
 
+  if (devUsers) return (
+    <main><div className="card" style={{ maxWidth: 480, margin: '40px auto' }}>
+      <h3>Demo login (โหมดทดสอบ ไม่ใช่ระบบจริง)</h3>
+      {devUsers.map(u => <p key={u.email}><button className="pri" onClick={() => { localStorage.setItem('devUser', u.email); location.reload(); }}>{u.role} · {u.email}</button></p>)}
+    </div></main>);
   if (err) return <main><div className="err">{err}</div></main>;
   if (!me) return <main>กำลังโหลด…</main>;
   return (
@@ -38,7 +47,7 @@ export default function App() {
       <header>
         <h1>Vacancy Management · CP AXTRA</h1>
         <nav><button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>รายการ</button><button className={tab === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>Dashboard</button></nav>
-        <span className="who"><i className={`live ${live ? 'ok' : ''}`} /> {me.name} · {me.role}</span>
+        <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>สลับผู้ใช้</button>}<i className={`live ${live ? 'ok' : ''}`} /> {me.name} · {me.role}</span>
       </header>
       <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : <Dash tick={tick} />}</main>
     </>

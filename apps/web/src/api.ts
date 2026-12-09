@@ -10,6 +10,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 export const api = {
+  devUsers: () => call<{ users: { email: string; role: string }[] }>('/api/dev-users'),
   me: () => call<Me>('/api/me'),
   lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string }[]; departments: string[]; levels: string[] }>('/api/lookups'),
   list: (qs: string) => call<{ rows: Row[] }>(`/api/vacancies?${qs}`),

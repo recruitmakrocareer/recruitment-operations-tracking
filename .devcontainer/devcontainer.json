@@ -1,0 +1,19 @@
+{
+  "name": "Vacancy Management (demo, private)",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/webapp",
+  "forwardPorts": [3000],
+  "portsAttributes": { "3000": { "label": "Vacancy App", "onAutoForward": "openBrowser" } },
+  "containerEnv": {
+    "AUTH_MODE": "dev",
+    "DB_SERVER": "db",
+    "DB_NAME": "vacancy",
+    "DB_USER": "sa",
+    "DB_PASSWORD": "Strong!Passw0rd",
+    "DB_TRUST_CERT": "true",
+    "PORT": "3000"
+  },
+  "postCreateCommand": "npm install --no-audit --no-fund && sleep 15 && npm run demo:setup",
+  "postAttachCommand": "npm run demo:start"
+}

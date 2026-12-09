@@ -3,6 +3,7 @@ import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { authenticate } from './auth.js';
+import { config } from './config.js';
 import { getPool, sql } from './db.js';
 import { publish, subscribe } from './realtime.js';
 import {
@@ -79,11 +80,21 @@ export async function createApp(): Promise<FastifyInstance> {
   app.get('/healthz', async () => ({ ok: true }));
 
   app.addHook('onRequest', async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!req.url.startsWith('/api/')) return;
+    if (!req.url.startsWith('/api/') || req.url.startsWith('/api/dev-users')) return;
     const p = await authenticate(req);
     if (!p) return reply.code(401).send({ error: 'unauthorized', message: 'ไม่พบสิทธิ์ใช้งาน กรุณาติดต่อ TA' });
     req.principal = p;
   });
+
+  // dev/demo only: list sign-in choices for the web login picker (never registered on Azure)
+  if (config.authMode === 'dev') {
+    app.get('/api/dev-users', async () => {
+      const pool = await getPool();
+      const demo = await pool.request().query(`SELECT email, role FROM core.app_user WHERE email LIKE '%@demo.local' ORDER BY role`);
+      const hr = await pool.request().query(`SELECT TOP 8 hrm_email AS email, 'HR_STORE' AS role FROM core.store WHERE hrm_email IS NOT NULL AND is_active = 1 ORDER BY store_code`);
+      return { users: [...demo.recordset, ...hr.recordset] };
+    });
+  }
 
   app.get('/api/me', async req => {
     const p = req.principal;
