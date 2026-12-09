@@ -38,10 +38,25 @@ describe('api', () => {
     const r = rows[0];
     const bad = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: r.row_version, changes: { recruiter: 'x' } } });
     assert.equal(bad.statusCode, 403, bad.body);
-    const ok = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: r.row_version, changes: { fulfillment_plan: r.fulfillment_plan === 'Hold' ? 'External Recruit' : 'Hold' } } });
+    // independent of leftover data: always change to a value different from the current one
+    const next = r.fulfillment_plan === 'Hold' ? 'External Recruit' : 'Hold';
+    const other = next === 'Hold' ? 'External Recruit' : 'Hold';
+    const patch = (row_version: string, changes: Record<string, unknown>) => app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version, changes } });
+    const ok = await patch(r.row_version, { fulfillment_plan: next });
     assert.equal(ok.statusCode, 200, ok.body);
-    const stale = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: r.row_version, changes: { fulfillment_plan: 'Hold' } } });
-    assert.equal(stale.statusCode, 409, stale.body);
+    assert.deepEqual(ok.json().changed, ['fulfillment_plan']);
+    const fresh = ok.json().row_version as string;
+    assert.notEqual(fresh, r.row_version);
+    // stale row_version -> 409 with current row, whether the change differs, equals the current value, or is empty
+    for (const changes of [{ fulfillment_plan: other }, { fulfillment_plan: next }, {}]) {
+      const stale = await patch(r.row_version, changes);
+      assert.equal(stale.statusCode, 409, `${JSON.stringify(changes)}: ${stale.body}`);
+      assert.equal(stale.json().current.row_version, fresh);
+      assert.equal(stale.json().current.fulfillment_plan, next);
+    }
+    // current row_version + no change -> 200, nothing changed
+    const same = await patch(fresh, { fulfillment_plan: next });
+    assert.equal(same.statusCode, 200, same.body); assert.deepEqual(same.json().changed, []);
   });
   it('missing acting_name -> 400', async () => {
     const r = ((await app.inject({ url: '/api/vacancies', headers: as(hrEmail) })).json().rows as any[])[0];

@@ -24,6 +24,7 @@ export default function App() {
   const [tick, setTick] = useState(0);
   const flash = useRef<Set<number>>(new Set());
   const [gate, setGate] = useState(false); // reopen the acting-name confirmation
+  const [, setAck] = useState(0); // bump to re-render after the name is confirmed (localStorage is not React state)
   useEffect(clearLegacyActing, []);
 
   useEffect(() => { api.me().then(setMe).catch(async e => {
@@ -48,7 +49,7 @@ export default function App() {
     </div></main>);
   if (err) return <main><div className="err">{err}</div></main>;
   if (!me) return <main>กำลังโหลด…</main>;
-  if (gate || !actingConfirmedToday(me.email)) return <ActingGate me={me} onDone={() => setGate(false)} />;
+  if (gate || !actingConfirmedToday(me.email)) return <ActingGate me={me} onDone={() => { setGate(false); setAck(n => n + 1); }} />;
   return (
     <>
       <header>
@@ -65,16 +66,16 @@ export default function App() {
 function ActingGate({ me, onDone }: { me: Me; onDone: () => void }) {
   const [name, setName] = useState(getActing(me.email));
   const problem = textProblem(name, 'ชื่อผู้ดำเนินการ');
+  const submit = (e: { preventDefault: () => void }) => { e.preventDefault(); if (problem) return; saveActing(me.email, name); onDone(); };
   return (
     <main><div className="login">
       <div className="brand"><h2>ยืนยันชื่อผู้ดำเนินการ</h2><p>{me.email}</p></div>
-      <div className="body">
+      <form className="body" onSubmit={submit}>
         <p>ระบบบันทึกชื่อนี้ในทุกการแก้ไข / Note (บัญชีสาขาใช้ร่วมกันหลายคน) กรุณายืนยันหรือแก้ไขชื่อก่อนเริ่มใช้งานวันนี้</p>
-        <input autoFocus style={{ width: '100%' }} value={name} onChange={e => setName(e.target.value)} placeholder="ชื่อ-นามสกุล ผู้ดำเนินการ" maxLength={100}
-          onKeyDown={e => { if (e.key === 'Enter' && !problem) { saveActing(me.email, name); onDone(); } }} />
+        <input autoFocus style={{ width: '100%' }} value={name} onChange={e => setName(e.target.value)} placeholder="ชื่อ-นามสกุล ผู้ดำเนินการ" maxLength={100} />
         {name.trim() !== '' && problem && <div className="err">{problem}</div>}
-        <p><button className="pri" disabled={!!problem} onClick={() => { saveActing(me.email, name); onDone(); }}>ยืนยันและเข้าใช้งาน</button></p>
-      </div>
+        <p><button className="pri" type="submit" disabled={!!problem}>ยืนยันและเข้าใช้งาน</button></p>
+      </form>
     </div></main>
   );
 }

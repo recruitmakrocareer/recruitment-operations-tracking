@@ -176,6 +176,8 @@ export async function createApp(): Promise<FastifyInstance> {
     // Promote/Transfer status only applies to Internal Promote / Transfer plans: clear it when the plan moves elsewhere
     if ('fulfillment_plan' in clean && !INTERNAL_PLANS.has(clean.fulfillment_plan) && cur.internal_status && !('internal_status' in clean) && allowed.includes('internal_status')) clean.internal_status = null;
     const diff = Object.keys(clean).filter(k => String(clean[k] ?? '') !== String(cur[k] ?? ''));
+    // optimistic lock first: a stale row_version is a conflict even when nothing would change
+    if (String(b.row_version) !== String(cur.row_version)) return reply.code(409).send({ error: 'conflict', message: 'มีคนแก้ไขแถวนี้ไปแล้ว', current: shape(p, cur) });
     if (!diff.length) return { ...shape(p, cur), changed: [] };
 
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
