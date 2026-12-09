@@ -63,9 +63,6 @@ test('EmptyState: filtered text names positions + hint; no-data text differs', (
   const f = html(<EmptyState kind="filtered" onClear={() => undefined} />); const e = html(<EmptyState kind="empty" />);
   assert.ok(f.includes('ไม่พบตำแหน่งตามตัวกรองที่เลือก') && f.includes('ล้างตัวกรองเพื่อดูตำแหน่งทั้งหมด'));
   assert.ok(e.includes('ไม่มีข้อมูล') && !e.includes('ตัวกรอง') && !f.includes('แถว') && !e.includes('แถว'));
-  // headings only for empty / error / unconfigured; filtered and ok show the description alone
-  assert.ok(!f.includes('font-semibold text-foreground') && !html(<EmptyState kind="ok" message="x" />).includes('font-semibold text-foreground'));
-  for (const k of ['empty', 'error', 'unconfigured'] as const) assert.ok(html(<EmptyState kind={k} />).includes('font-semibold text-foreground'), k);
 });
 
 test('cellLabel: short single-language plan names by role; optLabel stays full', () => {

@@ -270,7 +270,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
               <td>{l.vacancy_rate === null ? '-' : `${(l.vacancy_rate * 100).toFixed(1)}%`}</td>
               <td className="ratebar"><i style={{ width: `${Math.min(100, (l.vacancy_rate ?? 0) * 100)}%` }} /></td></tr>)}</tbody></table></div></div>
       </>}
-      {nb && nb.groups === 0 && <div className="card"><h3>{T.dash.noBudgetTitle}</h3><EmptyState kind="ok" message={T.dash.noBudgetEmpty} className="min-h-0 py-4" /></div>}
+      {nb && nb.groups === 0 && <div className="card"><h3>{T.dash.noBudgetTitle}</h3><EmptyState kind="ok" message={T.dash.noBudgetEmpty} className="py-6" /></div>}
       {nb && nb.groups > 0 && <div className="card"><h3>{T.dash.noBudgetCard(nb.groups, nb.open_vacancy_hc)}</h3>
         <div className="tablewrap" style={{ maxHeight: 320 }}><table><thead><tr><th>{T.dash.colStore}</th><th>{T.dash.colDept}</th><th>{T.dash.colLevel}</th><th>{T.dash.colOpenHcShort}</th><th>{T.dash.colAllPositions}</th></tr></thead>
           <tbody>{nb.rows.map(r => <tr key={`${r.store_code}|${r.department}|${r.level}`} className="row" onClick={() => onDrill(q({ store: r.store_code, department: r.department, level: r.level }))}>
