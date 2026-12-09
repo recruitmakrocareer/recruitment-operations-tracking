@@ -54,6 +54,12 @@ for (const r of vac) {
   const id = res.recordset?.[0]?.vacancy_id as number | undefined; // recordset is undefined when the vacancy already exists (INSERT skipped)
   if (id !== undefined) {
     inserted++;
+    // cycle 1: started = first active status, closed = Closed / Promote Done / Transfer Done or Cancel
+    await pool.request().input('id', sql.Int, id).input('fp', sql.NVarChar(60), nz(r.fulfillment_plan)).input('rs', sql.NVarChar(60), nz(r.recruitment_status))
+      .query(`INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at, recruiting_started_at, closed_at)
+        VALUES (@id, 1, '2026-10-27',
+          CASE WHEN @rs IS NOT NULL AND @rs NOT IN (N'Closed', N'Promote Done', N'Transfer Done') THEN '2026-10-27' END,
+          CASE WHEN @fp = N'Cancel / No Replacement' OR @rs IN (N'Closed', N'Promote Done', N'Transfer Done') THEN '2026-10-27' END)`);
     // legacy HR / TA remarks become the first notes (author recorded as imported)
     for (const [body, who] of [[nz(r.hr_remark), 'HR (นำเข้า)'], [nz(r.recruit_remark), 'TA (นำเข้า)']] as const)
       if (body) await pool.request().input('id', sql.Int, id).input('b', sql.NVarChar(2000), body).input('n', sql.NVarChar(200), who)

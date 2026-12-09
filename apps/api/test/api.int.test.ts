@@ -63,9 +63,12 @@ describe('api', () => {
     const res = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { row_version: r.row_version, changes: { fulfillment_plan: 'Hold' } } });
     assert.equal(res.statusCode, 400);
   });
-  it('TA sets recruitment status -> change date recorded', async () => {
-    const r = ((await app.inject({ url: '/api/vacancies', headers: as('ta.test@cpaxtra.co.th') })).json().rows as any[])[0];
-    const res = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as('ta.test@cpaxtra.co.th'), payload: { acting_name: 'Test TA', row_version: r.row_version, changes: { recruitment_status: r.recruitment_status === 'Interview' ? 'Hiring' : 'Interview' } } });
+  it('TA sets recruitment status -> change date and author recorded', async () => {
+    const created = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(hrEmail), payload: { acting_name: 'Test HR', store_code: hrStore, department: 'Test Dept Cycle', level: 'Section Manager', position_title: 'Status Test ' + Date.now() } });
+    const r = created.json();
+    const plan = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: r.row_version, changes: { fulfillment_plan: 'External Recruit' } } });
+    assert.equal(plan.statusCode, 200, plan.body);
+    const res = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as('ta.test@cpaxtra.co.th'), payload: { acting_name: 'Test TA', row_version: plan.json().row_version, changes: { recruitment_status: 'Interview' } } });
     assert.equal(res.statusCode, 200, res.body);
     assert.ok(res.json().recruitment_status_changed_at);
     assert.equal(res.json().recruitment_status_changed_by, 'Test TA');
@@ -132,5 +135,112 @@ describe('api', () => {
     assert.equal(ok.json().confirmed_on, today);
     const lk = (await app.inject({ url: '/api/lookups', headers: as(hrEmail) })).json();
     assert.equal(lk.stores.find((x: any) => x.code === hrStore).last_confirmed_on, today);
+  });
+
+  // ---- Recruitment Status by Fulfillment Plan, cycles, reopen (each test creates its own vacancy: independent of leftover data) ----
+  const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th', EXEC = 'exec.test@cpaxtra.co.th';
+  const newVacancy = async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(hrEmail), payload: { acting_name: 'Test HR', store_code: hrStore, department: 'Test Dept Cycle', level: 'Section Manager', position_title: 'Cycle Test ' + Date.now() } });
+    assert.equal(res.statusCode, 201, res.body); return res.json().vacancy_id as number;
+  };
+  const getRow = async (id: number) => (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json();
+  const patchAs = async (who: string, id: number, changes: Record<string, unknown>) =>
+    app.inject({ method: 'PATCH', url: `/api/vacancies/${id}`, headers: as(who), payload: { acting_name: 'Test User', row_version: (await getRow(id)).row_version, changes } });
+  const cyclesOf = async (id: number) => (await app.inject({ url: `/api/vacancies/${id}/cycles`, headers: as(ADMIN) })).json().rows as any[];
+
+  it('status must match plan -> 422 (Cancel/Hold have no status; Promote Done only for Promote, Transfer Done only for Transfer)', async () => {
+    const id = await newVacancy();
+    const bad: [string, string][] = [['Cancel / No Replacement', 'Hiring'], ['Hold', 'Recruiting'], ['Internal Promote', 'Transfer Done'], ['Internal Transfer', 'Promote Done'], ['External Recruit', 'In Progress'], ['Parallel Search', 'Promote Done']];
+    for (const [plan, status] of bad) {
+      const res = await patchAs(ADMIN, id, { fulfillment_plan: plan, recruitment_status: status });
+      assert.equal(res.statusCode, 422, `${plan} + ${status}: ${res.body}`);
+    }
+    assert.equal((await getRow(id)).fulfillment_plan, null, 'nothing was saved');
+    assert.equal((await patchAs(ADMIN, id, { recruitment_status: 'Recruiting' })).statusCode, 422, 'blank plan has no status');
+  });
+
+  it('status permissions: External -> TA/ADMIN, Internal -> HR/ADMIN, per plan', async () => {
+    const id = await newVacancy();
+    assert.equal((await patchAs(ADMIN, id, { fulfillment_plan: 'External Recruit' })).statusCode, 200);
+    assert.equal((await patchAs(hrEmail, id, { recruitment_status: 'Recruiting' })).statusCode, 403, 'HR cannot edit external status');
+    assert.equal((await patchAs(EXEC, id, { recruitment_status: 'Recruiting' })).statusCode, 403);
+    const ta = await patchAs(TA, id, { recruitment_status: 'Recruiting' }); assert.equal(ta.statusCode, 200, ta.body);
+    assert.equal(ta.json().recruitment_status, 'Recruiting');
+    assert.equal((await patchAs(ADMIN, id, { fulfillment_plan: 'Internal Promote' })).statusCode, 200);
+    assert.equal((await getRow(id)).recruitment_status, null, 'cross-group plan change cleared the external status');
+    assert.equal((await patchAs(TA, id, { recruitment_status: 'In Progress' })).statusCode, 403, 'TA cannot edit internal status');
+    const hr = await patchAs(hrEmail, id, { recruitment_status: 'In Progress' }); assert.equal(hr.statusCode, 200, hr.body);
+    assert.equal((await patchAs(hrEmail, id, { recruitment_status: 'Promote Done' })).statusCode, 200);
+    assert.equal((await patchAs(hrEmail, id, { recruitment_status: 'Transfer Done' })).statusCode, 422);
+  });
+
+  it('plan change clears the status in the same transaction and audits "ล้างเพราะเปลี่ยน Plan"', async () => {
+    for (const target of ['Hold', 'Cancel / No Replacement', 'Internal Transfer']) {
+      const id = await newVacancy();
+      await patchAs(ADMIN, id, { fulfillment_plan: 'External Recruit' });
+      assert.equal((await patchAs(TA, id, { recruitment_status: 'Interview' })).statusCode, 200);
+      const res = await patchAs(hrEmail, id, { fulfillment_plan: target });
+      assert.equal(res.statusCode, 200, res.body);
+      assert.equal(res.json().recruitment_status, null, `${target}: status cleared`);
+      assert.ok(res.json().cleared.includes('recruitment_status'));
+      const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })).json().rows as any[];
+      const row = audit.find(a => a.field === 'recruitment_status' && a.new_value === null && a.old_value === 'Interview');
+      assert.ok(row, `${target}: audit row`); assert.equal(row.note, 'ล้างเพราะเปลี่ยน Plan');
+    }
+  });
+
+  it('cycle: started on first Recruiting, closed on Closed; reopen creates cycle 2 (HR/ADMIN only, reason required, only when closed)', async () => {
+    const id = await newVacancy();
+    assert.equal((await cyclesOf(id)).length, 1);
+    assert.equal((await cyclesOf(id))[0].recruiting_started_at, null);
+    await patchAs(ADMIN, id, { fulfillment_plan: 'External Recruit' });
+    await patchAs(TA, id, { recruiter: 'Recruiter Test' });
+    const reopen = (who: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(who), payload: { acting_name: 'Test User', ...payload } });
+    assert.equal((await reopen(hrEmail, { reason: 'resign' })).statusCode, 409, 'cycle still open');
+    assert.equal((await patchAs(TA, id, { recruitment_status: 'Recruiting' })).statusCode, 200);
+    assert.ok((await cyclesOf(id))[0].recruiting_started_at, 'recruiting_started_at set');
+    assert.equal((await cyclesOf(id))[0].closed_at, null);
+    assert.equal((await patchAs(TA, id, { recruitment_status: 'Closed' })).statusCode, 200);
+    const c1 = (await cyclesOf(id))[0]; assert.ok(c1.closed_at); assert.ok(c1.days >= 0);
+
+    assert.equal((await reopen(TA, { reason: 'resign' })).statusCode, 403);
+    assert.equal((await reopen(EXEC, { reason: 'resign' })).statusCode, 403);
+    assert.equal((await reopen(hrEmail, {})).statusCode, 422, 'reason required');
+    assert.equal((await reopen(hrEmail, { reason: 'other' })).statusCode, 422, 'other needs text');
+    assert.equal((await reopen(hrEmail, { reason: 'other', reason_text: 'sdasd' })).statusCode, 422);
+    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(hrEmail), payload: { reason: 'resign' } })).statusCode, 400, 'acting_name required');
+
+    const ok = await reopen(hrEmail, { reason: 'other', reason_text: 'ขยายทีมเพิ่มอัตรา' });
+    assert.equal(ok.statusCode, 201, ok.body);
+    const r = ok.json();
+    assert.equal(r.fulfillment_plan, null); assert.equal(r.recruitment_status, null); assert.equal(r.recruiter, null);
+    assert.equal(r.cycle_no, 2); assert.equal(r.cycle_closed_at, null);
+    const cycles = await cyclesOf(id);
+    assert.deepEqual(cycles.map(c => c.cycle_no), [2, 1]);
+    assert.equal(cycles[0].reopen_reason, 'อื่นๆ: ขยายทีมเพิ่มอัตรา'); assert.equal(cycles[0].reopened_by, 'Test User');
+    assert.ok(cycles[1].closed_at, 'cycle 1 history kept');
+    assert.equal((await app.inject({ url: `/api/vacancies/${id}/cycles`, headers: as(EXEC) })).json().rows[0].reopen_reason, 'เปิดหาทดแทน', 'free text hidden from EXEC');
+    const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })).json().rows as any[];
+    assert.ok(audit.some(a => a.action === 'REOPEN'));
+    assert.equal((await reopen(hrEmail, { reason: 'resign' })).statusCode, 409, 'new cycle is open again');
+  });
+
+  it('Cancel closes the cycle; Internal Promote Done closes it; dashboard KPI shape', async () => {
+    const id = await newVacancy();
+    await patchAs(hrEmail, id, { fulfillment_plan: 'Internal Promote' });
+    assert.equal((await patchAs(hrEmail, id, { recruitment_status: 'In Progress' })).statusCode, 200);
+    assert.ok((await cyclesOf(id))[0].recruiting_started_at, 'In Progress starts the cycle');
+    await patchAs(hrEmail, id, { recruitment_status: 'Promote Done' });
+    assert.ok((await cyclesOf(id))[0].closed_at);
+    const id2 = await newVacancy();
+    await patchAs(hrEmail, id2, { fulfillment_plan: 'Cancel / No Replacement' });
+    assert.ok((await cyclesOf(id2))[0].closed_at, 'Cancel closes the cycle');
+
+    const k = (await app.inject({ url: '/api/kpi', headers: as(ADMIN) })).json();
+    assert.deepEqual(Object.keys(k.aging), ['0-30', '31-60', '61-90', '>90', 'ยังไม่เริ่มสรรหา']);
+    assert.deepEqual(Object.keys(k.pipeline), ['ยังไม่ระบุสถานะ', 'Recruiting', 'Review CV', 'Interview', 'Hiring', 'Onboarding']);
+    assert.deepEqual(Object.keys(k.pipeline_internal), ['ยังไม่ระบุสถานะ', 'In Progress', 'Done']);
+    assert.ok(k.pipeline_internal.Done >= 1);
+    assert.ok(k.time_to_fill.cycles >= 1 && typeof k.time_to_fill.avg_days === 'number');
   });
 });

@@ -9,14 +9,18 @@ export interface Principal {
 }
 
 export const HR_FIELDS = ['fulfillment_plan', 'internal_status'] as const;
-export const TA_FIELDS = ['recruitment_status', 'recruiter', 'start_date'] as const;
+export const TA_FIELDS = ['recruiter', 'start_date'] as const;
+/** Recruitment Status is edited per plan group, not per role: External/Parallel -> TA/ADMIN; Internal Promote/Transfer -> HR_STORE/AREA_HR/ADMIN; Hold/Cancel -> nobody */
+export const STATUS_EDIT_ROLES = { external: ['TA', 'ADMIN'], internal: ['HR_STORE', 'AREA_HR', 'ADMIN'] } as const;
+export const canEditStatus = (role: Role, group: 'external' | 'internal' | 'none') => group !== 'none' && (STATUS_EDIT_ROLES[group] as readonly string[]).includes(role);
+export const canReopen = (role: Role) => role === 'HR_STORE' || role === 'AREA_HR' || role === 'ADMIN';
 /** identity of a vacancy: set when created, afterwards only ADMIN may change */
 export const CORE_FIELDS = ['department', 'level', 'position_title', 'headcount'] as const;
 
 export const DATE_FIELDS = new Set(['start_date']);
 /** lookup domain used to validate each field (free-text fields are absent) */
 export const LOOKUP_DOMAIN: Record<string, string> = {
-  fulfillment_plan: 'fulfillment_plan', internal_status: 'internal_status', recruitment_status: 'recruitment_status',
+  fulfillment_plan: 'fulfillment_plan', internal_status: 'internal_status',
 };
 
 export function editableFields(role: Role): readonly string[] {

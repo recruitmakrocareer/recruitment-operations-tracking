@@ -3,19 +3,24 @@ import { api, ApiError, type Me, type Row } from './api';
 import { clearLegacyActing, getActing, saveActing } from './acting';
 import { ACTION_TH, FIELD_TH, fmtDate, fmtDt } from './format';
 import { textProblem } from './validate';
+import { allowedStatuses, REOPEN_REASONS, statusGroup } from './plans';
 
 const QUEUES = ['TA', 'INT', 'HOLD', 'PENDING', 'CLOSED', 'UNCLASS'];
 const FIELD_LABEL: Record<string, string> = {
   recruitment_status: 'สถานะสรรหา (Recruitment Status)', fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer',
   recruiter: 'Recruiter', start_date: 'วันเริ่มงาน',
 };
-const DOMAIN: Record<string, string> = { fulfillment_plan: 'fulfillment_plan', internal_status: 'internal_status', recruitment_status: 'recruitment_status' };
+const DOMAIN: Record<string, string> = { fulfillment_plan: 'fulfillment_plan', internal_status: 'internal_status' };
 const DATES = new Set(['start_date']);
 const INTERNAL_PLANS = new Set(['Internal Promote', 'Internal Transfer']);
 /** display order in the detail drawer: Recruitment Status first */
 const ORDER = ['recruitment_status', 'fulfillment_plan', 'internal_status', 'recruiter', 'start_date'];
 
 /** ask for the acting name only when a save needs it; resolves to a valid name, or null if the user cancels */
+/** can this user edit the Recruitment Status of a vacancy with this plan? (External -> TA/ADMIN, Internal -> HR/ADMIN, Hold/Cancel -> nobody) */
+const canEditStatus = (me: Me, plan?: string | null) => { const g = statusGroup(plan); return g === 'external' ? me.status_edit.external : g === 'internal' ? me.status_edit.internal : false; };
+const statusPill = (v?: string | null) => (v ? <span className={`pill st-${String(v).replace(/\s/g, '')}`}>{v}</span> : '-');
+
 const ActingCtx = createContext<{ ensure: () => Promise<string | null> }>({ ensure: async () => null });
 const useActing = () => useContext(ActingCtx);
 
@@ -127,9 +132,9 @@ function Dash({ tick }: { tick: number }) {
   const [k, setK] = useState<Row | null>(null);
   useEffect(() => { api.kpi().then(setK); }, [tick]);
   if (!k) return <>กำลังโหลด…</>;
-  const bars = (title: string, m: Record<string, number>, color = 'var(--blue)') => {
+  const bars = (title: string, m: Record<string, number>, color = 'var(--blue)', keepOrder = false) => {
     const mx = Math.max(1, ...Object.values(m));
-    return <div className="card"><h3>{title}</h3>{Object.entries(m).sort((a, b) => b[1] - a[1]).map(([n, v]) =>
+    return <div className="card"><h3>{title}</h3>{(keepOrder ? Object.entries(m) : Object.entries(m).sort((a, b) => b[1] - a[1])).map(([n, v]) =>
       <div className="bar" key={n}><em>{n}</em><i style={{ width: `${(v / mx) * 70}%`, background: color }} />{v}</div>)}</div>;
   };
   return (
@@ -139,11 +144,14 @@ function Dash({ tick }: { tick: number }) {
         <div className="tile green"><b>{k.open}</b><span>ยังเปิดอยู่ (ไม่รวม CLOSED)</span></div>
         <div className="tile yellow"><b>{(k.dq_rate * 100).toFixed(1)}%</b><span>แถวข้อมูลไม่ครบ ({k.dq_rows})</span></div>
         <div className="tile"><b>{(k.confirmed_7d * 100).toFixed(0)}%</b><span>ยืนยันภายใน 7 วัน</span></div>
+        <div className="tile green"><b>{k.time_to_fill.avg_days === null ? '-' : k.time_to_fill.avg_days}</b><span>Time to Fill เฉลี่ย (วัน) · จาก {k.time_to_fill.cycles} รอบที่ปิดแล้ว</span></div>
       </div>
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
         {bars('Queue Group', k.by_queue)}
-        {bars('Aging (วัน)', k.aging, 'var(--yellow)')}
-        {bars('Pipeline (TA)', k.pipeline)}{bars('Vacancy ตาม Region', k.by_region, 'var(--green)')}
+        {bars('Aging (วัน นับจากเริ่มสรรหา · รอบที่ยังไม่ปิด)', k.aging, 'var(--yellow)', true)}
+        {bars('Pipeline (TA) · External / Parallel ที่ยังไม่ปิด', k.pipeline, 'var(--blue)', true)}
+        {bars('Internal (Promote / Transfer)', k.pipeline_internal, 'var(--green)', true)}
+        {bars('Vacancy ตาม Region', k.by_region, 'var(--green)')}
       </div>
     </>
   );
@@ -162,6 +170,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   }, [f]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
   const [toast, setToast] = useState('');
+  const [ok, setOk] = useState('');
   const [saving, setSaving] = useState<string | null>(null);
   const { ensure } = useActing();
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
@@ -170,18 +179,30 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     if ((r[field] ?? '') === (value ?? '')) return;
     const name = await ensure(); if (!name) return;
     const key = `${r.vacancy_id}:${field}`; setSaving(key); setToast('');
-    try { const nr = await api.patch(r.vacancy_id, r.row_version, name, { [field]: value }); setRows(rs => rs.map(x => (x.vacancy_id === nr.vacancy_id ? nr : x))); }
+    try {
+      const nr = await api.patch(r.vacancy_id, r.row_version, name, { [field]: value }); setRows(rs => rs.map(x => (x.vacancy_id === nr.vacancy_id ? nr : x)));
+      if (nr.cleared?.includes('recruitment_status')) setOk('ล้างสถานะเดิมแล้ว เพราะเปลี่ยน Plan');
+    }
     catch (e) {
       if (e instanceof ApiError && e.status === 409) { setToast('มีคนแก้แถวนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว กรุณาลองอีกครั้ง'); setRows(rs => rs.map(x => (x.vacancy_id === r.vacancy_id ? e.body.current : x))); }
       else setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e));
     } finally { setSaving(null); }
   };
   const quickSelect = (r: Row, field: 'fulfillment_plan' | 'recruitment_status') => {
-    const opts = lk?.domains[field] ?? [];
-    if (!me.editable.includes(field) || !lk) return field === 'recruitment_status'
-      ? (r[field] ? <span className={`pill st-${String(r[field]).replace(/\s/g, '')}`}>{r[field]}</span> : '-') : (r[field] ? lbl(field, r[field]) : '-');
-    return <select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r[field] ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
-      <option value="">- เลือก -</option>{opts.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
+    if (!lk) return '-';
+    if (field === 'fulfillment_plan') {
+      if (!me.editable.includes(field)) return r[field] ? lbl(field, r[field]) : '-';
+      return <select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r[field] ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
+        <option value="">- เลือก -</option>{(lk.domains.fulfillment_plan ?? []).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
+    }
+    // status depends on the plan: External/Parallel -> recruitment_status, Internal -> internal_progress, Hold/Cancel -> locked "-"
+    const g = statusGroup(r.fulfillment_plan);
+    if (g === 'none') return '-';
+    if (!canEditStatus(me, r.fulfillment_plan)) return statusPill(r.recruitment_status);
+    const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
+    const ok = allowedStatuses(r.fulfillment_plan);
+    return <select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r.recruitment_status ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
+      <option value="">- เลือก -</option>{dom.filter(o => ok.includes(o.code)).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
   };
   const quickText = (r: Row, field: string) => me.editable.includes(field)
     ? <input className="qe" list="recruiters" defaultValue={r[field] ?? ''} key={`${r.vacancy_id}:${r.row_version}`} placeholder="ระบุชื่อ Recruiter" maxLength={100}
@@ -191,7 +212,6 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const canConfirm = me.role === 'HR_STORE' || me.role === 'AREA_HR';
   const confirmStore = f.store || (me.stores && me.stores.length === 1 ? me.stores[0] : '');
   const confirmInfo = lk?.stores.find(x => x.code === confirmStore);
-  const [ok, setOk] = useState('');
   const doConfirm = async () => {
     if (!window.confirm(`ยืนยันว่าข้อมูลตำแหน่งงานของสาขา ${confirmStore} ${confirmInfo?.name ?? ''} ถูกต้องและเป็นปัจจุบัน?`)) return;
     const name = await ensure(); if (!name) return;
@@ -240,27 +260,45 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
   const [err, setErr] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [audit, setAudit] = useState<Row[]>([]);
+  const [cycles, setCycles] = useState<Row[]>([]);
+  const [reopening, setReopening] = useState<{ reason: string; text: string } | null>(null);
   const [notes, setNotes] = useState<Row[]>([]);
   const [note, setNote] = useState('');
   const loadNotes = useCallback(() => { if (row && me.can_comment) api.comments(row.vacancy_id).then(r => setNotes(r.rows)).catch(() => setNotes([])); }, [row, me.can_comment]);
-  useEffect(() => { if (row) api.audit(row.vacancy_id).then(r => setAudit(r.rows)); loadNotes(); }, [row, loadNotes]);
-  const val = (k: string) => (k in draft ? draft[k] : cur[k]) ?? '';
-  const editable = (k: string) => me.editable.includes(k) && (!isNew || k in FIELD_LABEL);
+  const loadHistory = useCallback((id: number) => { api.audit(id).then(r => setAudit(r.rows)); api.cycles(id).then(r => setCycles(r.rows)); }, []);
+  useEffect(() => { if (row) loadHistory(row.vacancy_id); loadNotes(); }, [row, loadNotes, loadHistory]);
+  const plan: string | null = ('fulfillment_plan' in draft ? draft.fulfillment_plan : cur.fulfillment_plan) ?? null;
+  const planStatuses = allowedStatuses(plan);
+  // status shown for the (draft) plan: a status that does not fit the plan is shown cleared (the server clears it on save)
+  const effStatus: string = 'recruitment_status' in draft ? (draft.recruitment_status ?? '') : (planStatuses.includes(cur.recruitment_status) ? cur.recruitment_status : '');
+  const val = (k: string) => (k === 'recruitment_status' ? effStatus : ((k in draft ? draft[k] : cur[k]) ?? ''));
+  const editable = (k: string) => (k === 'recruitment_status' ? !isNew : me.editable.includes(k) && (!isNew || k in FIELD_LABEL));
   // conditional fields: Promote/Transfer status only for Internal plans; start date only when Onboarding
   const visible = (k: string) => (k === 'internal_status' ? INTERNAL_PLANS.has(val('fulfillment_plan')) : k === 'start_date' ? val('recruitment_status') === 'Onboarding' : true);
   const fields = ORDER.filter(k => editable(k) && visible(k));
+  const canSave = isNew || fields.some(k => k !== 'recruitment_status' || canEditStatus(me, plan));
   const save = async () => {
     const name = await ensure(); if (!name) return;
     setBusy(true); setErr([]);
     try {
       if (isNew) await api.create({ ...draft, store_code: draft.store_code, department: draft.department, level: draft.level, position_title: draft.position_title, acting_name: name });
-      else { const r = await api.patch(cur.vacancy_id, cur.row_version, name, draft); setCur(r); setDraft({}); }
+      else { const r = await api.patch(cur.vacancy_id, cur.row_version, name, draft); setCur(r); setDraft({}); loadHistory(cur.vacancy_id); }
       onClose();
     } catch (e) {
       if (e instanceof ApiError) {
         if (e.status === 409) { setCur(e.body.current); setErr(['มีคนแก้แถวนี้ไปก่อนแล้ว — โหลดค่าล่าสุดให้แล้ว กรุณาตรวจและกดบันทึกอีกครั้ง']); }
         else setErr(e.body?.errors ?? [e.message]);
       } else setErr([String(e)]);
+    } finally { setBusy(false); }
+  };
+  const doReopen = async () => {
+    if (!reopening) return;
+    const name = await ensure(); if (!name) return;
+    setBusy(true); setErr([]);
+    try { const r = await api.reopen(cur.vacancy_id, cur.row_version, name, reopening.reason, reopening.text); setCur(r); setDraft({}); setReopening(null); loadHistory(cur.vacancy_id); }
+    catch (e) {
+      if (e instanceof ApiError && e.status === 409 && e.body?.current) { setCur(e.body.current); setErr(['มีคนแก้แถวนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว']); }
+      else setErr(e instanceof ApiError ? (e.body?.errors ?? [e.message]) : [String(e)]);
     } finally { setBusy(false); }
   };
   const addNote = async () => {
@@ -271,6 +309,13 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
     finally { setBusy(false); }
   };
   const input = (k: string) => {
+    if (k === 'recruitment_status') {
+      const g = statusGroup(plan);
+      if (g === 'none') return <input value="-" disabled title="Plan นี้ไม่มีสถานะ" />;
+      if (!canEditStatus(me, plan)) return <input value={effStatus || '-'} disabled />;
+      const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
+      return <select value={effStatus} onChange={e => setDraft({ ...draft, recruitment_status: e.target.value || null })}><option value="" />{dom.filter(o => planStatuses.includes(o.code)).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
+    }
     const dom = DOMAIN[k];
     if (dom) return <select value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value || null })}><option value="" />{lk.domains[dom]?.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
     if (DATES.has(k)) return <input type="date" value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value || null })} />;
@@ -296,7 +341,18 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
       {fields.map(k => <div key={k}><label>{FIELD_LABEL[k] ?? k}</label>{input(k)}</div>)}
       {!isNew && cur.start_date && !fields.includes('start_date') && cur.recruitment_status === 'Onboarding' && <p>วันเริ่มงาน: <b>{fmtDate(cur.start_date)}</b></p>}
       {err.map((e, i) => <div className="err" key={i}>{e}</div>)}
-      {(isNew || fields.length > 0) && <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button></p>}
+      {(isNew || canSave) && <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button></p>}
+      {!isNew && me.can_reopen && cur.cycle_closed_at && (reopening
+        ? <div className="reopenbox"><b>เปิดหาทดแทน (รอบที่ {(cur.cycle_no ?? 1) + 1})</b>
+            <label>เหตุผล (จำเป็น)</label>
+            <select value={reopening.reason} onChange={e => setReopening({ ...reopening, reason: e.target.value })}><option value="" />{REOPEN_REASONS.map(([c, t]) => <option key={c} value={c}>{t}</option>)}</select>
+            {reopening.reason === 'other' && <input style={{ marginTop: 6, width: '100%' }} placeholder="ระบุเหตุผล" maxLength={200} value={reopening.text} onChange={e => setReopening({ ...reopening, text: e.target.value })} />}
+            <small>ระบบจะล้าง Plan / สถานะ / Recruiter (Recruiter เติมจาก Default Owner ของแผนก) และเริ่มรอบใหม่ ประวัติรอบเดิมยังอยู่</small>
+            <p><button className="pri" disabled={busy || !reopening.reason || (reopening.reason === 'other' && !!textProblem(reopening.text, 'เหตุผล'))} onClick={doReopen}>ยืนยันเปิดหาทดแทน</button> <button onClick={() => setReopening(null)}>ยกเลิก</button></p></div>
+        : <p><button className="pri" onClick={() => setReopening({ reason: '', text: '' })}>เปิดหาทดแทน</button></p>)}
+      {cycles.length > 0 && <><h3>รอบการสรรหา</h3><table className="cycles"><thead><tr><th>รอบ</th><th>เปิดรอบ</th><th>เริ่มสรรหา</th><th>ปิด</th><th>วัน</th></tr></thead>
+        <tbody>{cycles.map(c => <tr key={c.cycle_no}><td>{c.cycle_no}</td><td>{fmtDt(c.opened_at)}{c.reopen_reason && <div><small>{c.reopen_reason}{c.reopened_by ? ` · ${c.reopened_by}` : ''}</small></div>}</td>
+          <td>{c.recruiting_started_at ? fmtDt(c.recruiting_started_at) : 'ยังไม่เริ่ม'}</td><td>{c.closed_at ? fmtDt(c.closed_at) : 'ยังไม่ปิด'}</td><td>{c.days ?? '-'}</td></tr>)}</tbody></table></>}
       {!isNew && me.can_comment && <>
         <h3>Note / Comment</h3>
         <textarea rows={3} value={note} maxLength={2000} placeholder="เพิ่ม Note (ระบบบันทึกชื่อผู้เขียนและเวลา)" onChange={e => setNote(e.target.value)} />
@@ -304,7 +360,7 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
         {noteProblem && <div className="err">{noteProblem}</div>}
         {notes.map(n => <div className="note" key={n.comment_id}><div className="meta"><b>{n.author_name}</b> <span className="pill">{n.author_role}</span> · {fmtDt(n.created_at)}</div><div>{n.body}</div></div>)}
       </>}
-      {audit.length > 0 && <><h3>ประวัติการแก้ไข</h3><table><tbody>{audit.map((a, i) => <tr key={i}><td>{fmtDt(a.at_utc)}</td><td>{a.acting_name}</td><td>{ACTION_TH[a.action] ?? a.action}{a.field ? ` · ${FIELD_TH[a.field] ?? a.field}` : ''}</td><td>{a.action === 'UPDATE' ? `${a.old_value ?? '-'} → ${a.new_value ?? '-'}` : (a.new_value ?? '')}</td></tr>)}</tbody></table></>}
+      {audit.length > 0 && <><h3>ประวัติการแก้ไข</h3><table><tbody>{audit.map((a, i) => <tr key={i}><td>{fmtDt(a.at_utc)}</td><td>{a.acting_name}</td><td>{ACTION_TH[a.action] ?? a.action}{a.field ? ` · ${FIELD_TH[a.field] ?? a.field}` : ''}</td><td>{a.action === 'UPDATE' ? `${a.old_value ?? '-'} → ${a.new_value ?? '-'}` : a.action === 'REOPEN' ? `${a.new_value ?? ''}` : (a.new_value ?? '')}{a.note && <div><small>{a.note}</small></div>}</td></tr>)}</tbody></table></>}
     </div>
   );
 }

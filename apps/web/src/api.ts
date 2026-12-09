@@ -1,5 +1,5 @@
 export type Row = Record<string, any>;
-export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_create: boolean; can_comment: boolean; can_config_owners: boolean }
+export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_create: boolean; can_comment: boolean; can_config_owners: boolean; can_reopen: boolean; status_edit: { external: boolean; internal: boolean } }
 export class ApiError extends Error { constructor(public status: number, public body: any) { super(body?.message ?? body?.error ?? `HTTP ${status}`); } }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -22,5 +22,7 @@ export const api = {
   owners: () => call<{ rows: Row[]; recruiters: string[] }>('/api/admin/owners'),
   setOwner: (department: string, recruiter: string, acting_name: string) => call<{ department: string; recruiter: string | null; filled: number }>('/api/admin/owners', { method: 'PUT', body: JSON.stringify({ department, recruiter, acting_name }) }),
   confirmStore: (code: string, acting_name: string) => call<{ confirmed: number; store_code: string; confirmed_on: string }>(`/api/stores/${code}/confirm`, { method: 'POST', body: JSON.stringify({ acting_name }) }),
+  cycles: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/cycles`),
+  reopen: (id: number, row_version: string, acting_name: string, reason: string, reason_text: string) => call<Row>(`/api/vacancies/${id}/reopen`, { method: 'POST', body: JSON.stringify({ row_version, acting_name, reason, reason_text }) }),
   audit: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/audit`),
 };

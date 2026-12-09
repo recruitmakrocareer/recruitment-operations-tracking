@@ -17,3 +17,6 @@ recruitment_status,Interview,Interview
 recruitment_status,Hiring,Hiring
 recruitment_status,Onboarding,Onboarding
 recruitment_status,Closed,Closed
+internal_progress,In Progress,In Progress
+internal_progress,Promote Done,Promote Done
+internal_progress,Transfer Done,Transfer Done

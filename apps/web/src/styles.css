@@ -85,4 +85,6 @@ header .who button{margin-left:4px}
 .modal{position:fixed;inset:0;background:rgba(20,35,70,.45);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
 .modalbox{background:#fff;border-radius:var(--r);padding:20px;width:min(440px,100%);box-shadow:0 12px 40px rgba(20,35,70,.35);border-top:4px solid var(--yellow)}
 .modalbox h3{margin:0 0 6px;color:var(--blue-d)}
+.pill.st-InProgress{background:var(--blue)}.pill.st-PromoteDone,.pill.st-TransferDone{background:var(--green)}
+.cycles td,.cycles th{font-size:12px}.reopenbox{background:var(--yellow-l);border-radius:8px;padding:10px 12px;margin:10px 0}
 @media(max-width:760px){header{padding:0 12px;gap:8px}header h1{font-size:14px}.filters input{min-width:0;flex:1}main{padding:12px}}
