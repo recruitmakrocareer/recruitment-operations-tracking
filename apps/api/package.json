@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "test": "node --experimental-strip-types --test test/rules.test.ts",
     "test:int": "tsx --test test/api.int.test.ts",
+    "db:create": "tsx scripts/createdb.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:parity": "tsx scripts/parity.ts"

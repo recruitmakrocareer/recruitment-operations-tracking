@@ -22,14 +22,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
       - name: Unit tests (rules)
         run: npm test -w @taw/api
       - name: Build web + api
         run: npm run build
       - name: Create database
-        run: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$DB_PASSWORD" -Q "CREATE DATABASE vacancy_ci"
+        run: npm run db:create -w @taw/api
       - name: Migrate + seed
         run: npm run db:migrate && npm run db:seed
       - name: Parity SQL view vs rules.ts
