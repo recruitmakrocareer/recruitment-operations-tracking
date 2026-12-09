@@ -319,7 +319,7 @@ function ScrollKeeper({ open }: { open: boolean }) {
 function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> }) {
   const confirm = useConfirm();
   const [rows, setRows] = useState<Row[]>([]);
-  const [loaded, setLoaded] = useState(false); const [loadErr, setLoadErr] = useState('');
+  const [loaded, setLoaded] = useState(false); const [loadErr, setLoadErr] = useState(''); const [cut, setCut] = useState<number | null>(null); // total when the API cut the list at its cap
   // always start at the top (no browser scroll restoration, no carry-over from the dashboard); coming back from a Drawer restores the old position
   useLayoutEffect(() => { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0); }, []);
   const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null);
@@ -338,7 +338,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const load = useCallback(() => {
     const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
     p.set('include_filled', '1'); // every role sees every position; the "สถานะตำแหน่ง" filter (open=1 / open=0) narrows it
-    api.list(p.toString()).then(r => { setRows(r.rows); setLoadErr(''); setLoaded(true); }).catch(e => { setLoadErr(e instanceof ApiError ? e.message : String(e)); setLoaded(true); });
+    api.list(p.toString()).then(r => { setRows(r.rows); setCut(r.truncated ? (r.total ?? r.rows.length) : null); setLoadErr(''); setLoaded(true); }).catch(e => { setLoadErr(e instanceof ApiError ? e.message : String(e)); setLoaded(true); });
   }, [f]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
   // size of the unfiltered Budget view of the same store, so the counter can say "N of M"
@@ -471,6 +471,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       <div className="mb-3 flex flex-wrap items-center gap-3">
         {me.can_add_position && <Button onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</Button>}
       </div>
+      {loaded && cut !== null && <div role="alert" className="mb-3 rounded-md border border-warning bg-[var(--st-wait-bg)] px-3 py-2 text-sm font-semibold text-warning-foreground">{T.list.truncated(rows.filter(r => r.row_type !== 'filled').length, cut)}</div>}
       {!loaded ? <SkeletonTable cols={7} /> : loadErr ? <EmptyState kind="error" message={T.list.loadError} onRetry={load} /> : sortedRows.length === 0 ? <DataGrid label="รายการตำแหน่ง" rows={sortedRows} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols}
         empty={<EmptyState kind={hasFilter ? 'filtered' : 'empty'} message={hasFilter ? undefined : T.list.empty} onClear={() => setF({ ...EMPTY_FILTERS })} />} /> :
       <DataGrid label="รายการตำแหน่ง" rows={sortedRows} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols}

@@ -10,15 +10,22 @@ import { createApp } from '../src/app.js';
 import { closePool, getPool } from '../src/db.js';
 import { bangkokDay, closeDueCycles } from '../src/jobs.js';
 
-let app: FastifyInstance; let hrEmail = ''; let hrStore = ''; let otherStore = '';
+let app: FastifyInstance; let base = { maxVac: 0, nVac: 0, maxAudit: 0, maxRecruiter: 0, nBudget: 0, nOwner: 0 };
+let hrEmail = ''; let hrStore = ''; let otherStore = '';
 const as = (u: string) => ({ 'x-dev-user': u });
 // the DB survives between rounds: fixtures use a run-unique department so a closed vacancy of an older round is never reused by a new POST (same Budget group = same vacancy)
 const RUN = Date.now().toString(36); let seq = 0; const uniq = () => `${RUN}${++seq}`;
 /** the mandatory facts of every "open a position" call (reason + 2 dates) */
 const INFO = { vacancy_reason: 'Resignation', incumbent_effective_date: '2026-12-01', requested_start_date: '2026-12-15' };
 
+const scalar = async (text: string) => Number(Object.values((await (await getPool()).request().query(text)).recordset[0])[0] ?? 0);
 before(async () => {
   app = await createApp();
+  base = {
+    maxVac: await scalar(`SELECT COALESCE(MAX(vacancy_id), 0) FROM vm.vacancy`), nVac: await scalar(`SELECT COUNT(*) FROM vm.vacancy`),
+    maxAudit: await scalar(`SELECT COALESCE(MAX(audit_id), 0) FROM vm.audit_log`), maxRecruiter: await scalar(`SELECT COALESCE(MAX(recruiter_id), 0) FROM vm.recruiter`),
+    nBudget: await scalar(`SELECT COUNT(*) FROM core.manpower_budget`), nOwner: await scalar(`SELECT COUNT(*) FROM vm.department_owner`),
+  };
   const r = await (await getPool()).request().query(`SELECT TOP 2 s.store_code, s.hrm_email FROM core.store s WHERE EXISTS (SELECT 1 FROM vm.vacancy v WHERE v.store_code = s.store_code AND v.is_open = 1) AND s.hrm_email IS NOT NULL ORDER BY s.store_code`);
   hrStore = r.recordset[0].store_code.trim(); hrEmail = r.recordset[0].hrm_email; otherStore = r.recordset[1].store_code.trim();
   await (await getPool()).request().input('e', 'admin.test@cpaxtra.co.th').query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email=@e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, 'Admin Test', 'ADMIN')`);
@@ -34,7 +41,22 @@ async function ensureRecruiter(name: string) {
   if (!row.is_active) await app.inject({ method: 'PATCH', url: `/api/admin/recruiters/${row.recruiter_id}`, headers: A, payload: { acting_name: 'Test Admin', is_active: true } });
   return row.recruiter_id as number;
 }
-after(async () => { await app.close(); await closePool(); });
+/** safety net: whatever this run created (vacancies, cycles, notes, audit, test Budget groups / owners / recruiters) is removed, so rounds never grow the DB
+ *  (a growing DB crossed the list cap and made unrelated tests flaky). The assertions below then prove the data is back where it started. */
+after(async () => {
+  const pool = await getPool(); const run = (t: string) => pool.request().input('v', base.maxVac).input('a', base.maxAudit).input('r', base.maxRecruiter).query(t);
+  await run(`DELETE FROM vm.vacancy_comment WHERE vacancy_id > @v; DELETE FROM vm.vacancy_cycle WHERE vacancy_id > @v;
+             DELETE FROM vm.audit_log WHERE audit_id > @a AND (vacancy_id IS NULL OR vacancy_id > @v);
+             DELETE FROM vm.vacancy WHERE vacancy_id > @v;
+             DELETE FROM core.manpower_budget WHERE department LIKE N'Test Dept%';
+             DELETE FROM vm.department_owner WHERE department LIKE N'Test Dept%';
+             DELETE FROM vm.recruiter WHERE recruiter_id > @r;`);
+  try {
+    assert.equal(await scalar(`SELECT COUNT(*) FROM vm.vacancy`), base.nVac, 'vm.vacancy row count is unchanged after the whole suite');
+    assert.equal(await scalar(`SELECT COUNT(*) FROM core.manpower_budget`), base.nBudget, 'core.manpower_budget row count is unchanged');
+    assert.equal(await scalar(`SELECT COUNT(*) FROM vm.department_owner`), base.nOwner, 'vm.department_owner row count is unchanged');
+  } finally { await app.close(); await closePool(); }
+});
 
 const audit0 = (res: { json(): any }) => res.json().rows as any[];
 const audit0Has = (rows: any[], field: string) => rows.some(a => a.field === field);
@@ -109,7 +131,8 @@ describe('api', () => {
     const add = await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as('ta.test@cpaxtra.co.th'), payload: { acting_name: 'Test TA', body: 'int-test note' } });
     assert.equal(add.statusCode, 201, add.body);
     const list = (await app.inject({ url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as('ta.test@cpaxtra.co.th') })).json().rows as any[];
-    assert.ok(list.some(c => c.body === 'int-test note' && c.author_name === 'Test TA'));
+    const taName = (await app.inject({ url: '/api/me', headers: as('ta.test@cpaxtra.co.th') })).json().name;
+    assert.ok(taName); assert.ok(list.some(c => c.body === 'int-test note' && c.author_name === taName), 'note is stored under the logged-in display name');
     assert.equal((await app.inject({ url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as('exec.test@cpaxtra.co.th') })).statusCode, 403);
     assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as('exec.test@cpaxtra.co.th'), payload: { acting_name: 'X Y', body: 'no' } })).statusCode, 403);
   });
@@ -466,6 +489,17 @@ describe('recruiter master list + dashboard drill-down', () => {
     await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: A, payload: { acting_name: 'Test Admin', department: 'Test Dept Recruiter', recruiter: '' } }); // leave no owner behind
   });
 
+  it('list cap: past LIST_CAP the answer says truncated + the real total (never a silent cut); under it truncated=false', async () => {
+    const full = (await app.inject({ url: '/api/vacancies', headers: as(TA) })).json();
+    assert.equal(full.truncated, false); assert.equal(full.total, full.rows.length);
+    const prev = process.env.LIST_CAP; process.env.LIST_CAP = '5';
+    try {
+      const cut = (await app.inject({ url: '/api/vacancies', headers: as(TA) })).json();
+      assert.equal(cut.truncated, true); assert.equal(cut.rows.length, 5); assert.equal(cut.total, full.total, 'total is the true size, not the cut');
+      const cutF = (await app.inject({ url: '/api/vacancies?include_filled=1', headers: as(TA) })).json();
+      assert.equal(cutF.truncated, true); assert.ok(cutF.total > cutF.rows.filter((r: any) => r.row_type !== 'filled').length);
+    } finally { if (prev === undefined) delete process.env.LIST_CAP; else process.env.LIST_CAP = prev; }
+  });
   it('Dashboard numbers == rows in the drill-down list (same filter as the web link)', async () => {
     const name = nm('Load'); await ensureRecruiter(name);
     // make sure the interesting buckets exist: an External vacancy being recruited, an Internal one, a recruiter workload

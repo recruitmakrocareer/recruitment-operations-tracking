@@ -109,6 +109,7 @@ export const T = {
     avgDays: (v: number | string) => `เฉลี่ย ${v} วัน`,
   },
   list: {
+    truncated: (shown: number, total: number) => `แสดง ${shown.toLocaleString('th-TH')} จาก ${total.toLocaleString('th-TH')} รายการ — ข้อมูลเกินขีดจำกัดของหน้ารายการ กรุณาเพิ่มตัวกรอง (เช่น สาขา แผนก) เพื่อดูครบ`,
     count: (open: number, total: number) => `ว่าง ${open} · ทั้งหมด ${total} ตำแหน่ง`,
     rows: (n: number) => `${n} รายการ`,
     stale: 'มีคนแก้ตำแหน่งนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว กรุณาลองอีกครั้ง',

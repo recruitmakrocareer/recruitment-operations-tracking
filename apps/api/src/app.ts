@@ -31,6 +31,8 @@ const COLS = `v.vacancy_id, v.vacancy_no, v.store_code, s.name_th AS store_name,
 // c = current (latest) recruitment cycle of the vacancy
 const FROM = `FROM vm.vacancy v JOIN core.store s ON s.store_code = v.store_code
   OUTER APPLY (SELECT TOP 1 cycle_no, opened_at, recruiting_started_at, closed_at, effective_date, vacancy_reason, vacancy_reason_note, incumbent_effective_date, requested_start_date FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id ORDER BY cycle_no DESC) c`;
+/** max vacancy rows one GET /api/vacancies returns (LIST_CAP overrides; the integration test lowers it to prove the truncated answer) */
+const listCap = () => { const n = Number(process.env.LIST_CAP); return Number.isInteger(n) && n > 0 ? n : 10000; };
 const BKK_TODAY = `CONVERT(date, SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')`;
 const BKK_DATE = (col: string) => `CONVERT(date, ${col} AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time')`;
 /** Bangkok days since recruiting_started_at (never negative) -- the same value /api/kpi buckets */
@@ -292,9 +294,13 @@ export async function createApp(): Promise<FastifyInstance> {
   app.get('/api/vacancies', async req => {
     const p = req.principal; const q = req.query as Record<string, unknown>; const rq = (await getPool()).request();
     const where = filterWhere(p, q, rq);
-    const rs = await rq.query(`SELECT TOP (2000) ${COLS} ${FROM} WHERE ${where.join(' AND ')} ORDER BY v.store_code, v.vacancy_id`);
-    const rows = rs.recordset.map(r => shape(p, r));
-    if (q.include_filled !== '1') return { rows };
+    // safety cap, not a page size: the web grid virtualizes, so it is high. Past it the answer says so (truncated + total) instead of silently dropping rows.
+    const cap = listCap();
+    const rs = await rq.query(`SELECT TOP (${cap + 1}) ${COLS} ${FROM} WHERE ${where.join(' AND ')} ORDER BY v.store_code, v.vacancy_id`);
+    const truncated = rs.recordset.length > cap;
+    const rows = rs.recordset.slice(0, cap).map(r => shape(p, r));
+    const vacTotal = truncated ? Number((await rq.query(`SELECT COUNT(*) AS n ${FROM} WHERE ${where.join(' AND ')}`)).recordset[0].n) : rows.length;
+    if (q.include_filled !== '1') return { rows, total: vacTotal, truncated };
     // include_filled=1: rows get a row_type (open first, then closed, then the "not vacant" budget positions)
     for (const r of rows) { r.row_type = r.is_open ? 'open' : 'closed'; r.row_key = `v:${r.vacancy_id}`; }
     const filled = VACANCY_ONLY.some(k => typeof q[k] === 'string' && q[k]) ? [] : await filledRows(p, q);
@@ -303,7 +309,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const merged = new Set(filled.filter(f => f.closed_vacancy_id).map(gk));
     const shown = rows.filter(r => !(r.row_type === 'closed' && r.has_budget && merged.has(gk(r))));
     const rank = (r: Row) => (r.row_type === 'open' ? 0 : r.row_type === 'closed' ? 1 : 2);
-    return { rows: [...shown, ...filled].map((r, i) => [i, r] as const).sort((a, b) => rank(a[1]) - rank(b[1]) || a[0] - b[0]).map(x => x[1]) };
+    return { rows: [...shown, ...filled].map((r, i) => [i, r] as const).sort((a, b) => rank(a[1]) - rank(b[1]) || a[0] - b[0]).map(x => x[1]), total: vacTotal + filled.length, truncated };
   });
 
   // Excel export of the current filter: same scope / RBAC as the list; contains no notes (EXEC-safe)
