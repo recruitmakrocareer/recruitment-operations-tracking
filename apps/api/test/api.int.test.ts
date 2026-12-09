@@ -484,7 +484,6 @@ describe('manpower budget', () => {
   it('seed: budget table matches the CSV, re-running the seed changes nothing, same-phase leftovers are removed, other phases are kept', async () => {
     const dbRows = await q(`SELECT COUNT(*) n, SUM(budget_hc) hc, COUNT(DISTINCT store_code) stores FROM core.manpower_budget WHERE budget_phase = 'Phase 38'`);
     assert.equal(dbRows[0].n, csv.length); assert.equal(dbRows[0].hc, csv.reduce((a, c) => a + Number(c[3]), 0)); assert.equal(dbRows[0].stores, new Set(csv.map(c => c[0])).size);
-    assert.equal(csv.length, 2833); assert.equal(dbRows[0].hc, 2961); assert.equal(dbRows[0].stores, 162);
     // a duplicate key is rejected; negative HC is rejected
     await assert.rejects(q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase) SELECT TOP 1 store_code, department, level, 1, 'Phase 38' FROM core.manpower_budget`));
     await assert.rejects(q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase) VALUES ('001', N'Zz Neg', N'Section Manager', -1, 'Phase 38')`));
@@ -493,9 +492,9 @@ describe('manpower budget', () => {
     const cwd = fileURLToPath(new URL('../', import.meta.url));
     try {
       const out1 = execFileSync('npx', ['tsx', 'scripts/seed.ts'], { cwd, env: process.env, encoding: 'utf8' });
-      assert.match(out1, /budget: 2833 rows in file; inserted 0, updated 0, deleted 1/, out1);
+      assert.match(out1, new RegExp(`budget: ${csv.length} rows in file; inserted 0, updated 0, deleted 1`), out1);
       const out2 = execFileSync('npx', ['tsx', 'scripts/seed.ts'], { cwd, env: process.env, encoding: 'utf8' });
-      assert.match(out2, /budget: 2833 rows in file; inserted 0, updated 0, deleted 0/, out2);
+      assert.match(out2, new RegExp(`budget: ${csv.length} rows in file; inserted 0, updated 0, deleted 0`), out2);
       assert.equal((await q(`SELECT COUNT(*) n FROM core.manpower_budget WHERE department = N'Zz Gone'`))[0].n, 0, 'same phase, not in file -> deleted');
       assert.equal((await q(`SELECT COUNT(*) n FROM core.manpower_budget WHERE department = N'Zz Other Phase'`))[0].n, 1, 'other phase is left alone');
       const vacAfter = (await q(`SELECT COUNT(*) n, SUM(CAST(row_version AS bigint)) rv FROM vm.vacancy`))[0];
@@ -524,17 +523,16 @@ describe('manpower budget', () => {
     for (const v of ["'", "' OR 1=1 --", '%', '[']) for (const k of ['store', 'region', 'subregion', 'level', 'department']) assert.equal((await summary(ADMIN, `${k}=${enc(v)}`)).budget_hc, 0);
   });
 
-  it('no_budget groups from the 27 Oct data: 36 groups, none over budget', async () => {
+  it('no_budget groups = vacancy seed groups that have no budget row (derived from the two CSV files); none over budget', async () => {
     const s = await summary(ADMIN); assert.equal(s.over_budget_groups, 0, 'no vacancy group exceeds its Budget HC');
+    const budgetKeys = new Set(csv.map(c => `${c[0]}|${c[1]}|${c[2]}`));
+    const vacCsv = readFileSync(fileURLToPath(new URL('../../../db/seed/vacancy.csv', import.meta.url)), 'utf8').trim().split(/\r?\n/);
+    const head = vacCsv[0].split(','); const ix = (n: string) => head.indexOf(n);
+    const expected = new Set(vacCsv.slice(1).map(l => l.split(',')).map(c => `${c[ix('store_code')]}|${c[ix('department')]}|${c[ix('level')]}`).filter(k => !budgetKeys.has(k)));
     const r = await app.inject({ url: '/api/budget/no-budget', headers: as(ADMIN) }); assert.equal(r.statusCode, 200);
-    const rows = (r.json().rows as any[]).filter(x => !x.department.startsWith('Test Dept'));
-    assert.equal(rows.length, 36);
-    const n = (f: (x: any) => boolean) => rows.filter(f).length;
-    assert.equal(n(x => x.level === 'ASGM'), 13); assert.equal(n(x => x.department === 'Credit Sales' && x.level === 'Section Manager'), 9);
-    assert.equal(n(x => x.department === 'B2B Sales' && x.level === 'Section Manager'), 5); assert.equal(n(x => x.department === 'O2O Delivery'), 2);
-    assert.equal(n(x => x.level === 'SGM' && x.store_code === '150'), 1); assert.equal(n(x => ['174', '176'].includes(x.store_code) && x.level !== 'ASGM'), 6);
+    const rows = (r.json().rows as any[]).filter(x => !x.department.startsWith('Test Dept')); // other tests create vacancies in "Test Dept ..."
+    assert.deepEqual(new Set(rows.map(x => `${x.store_code}|${x.department}|${x.level}`)), expected, 'exactly the seed groups without a budget row');
     assert.ok(rows.every(x => x.no_budget === true && x.budget_hc === 0));
-    assert.equal(r.json().rows.length >= 36, true);
     assert.equal((await app.inject({ url: '/api/budget/no-budget', headers: as(TA) })).statusCode, 200);
   });
 

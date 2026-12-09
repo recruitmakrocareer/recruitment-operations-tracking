@@ -3,7 +3,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 001,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 001,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 001,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-001,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+001,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 001,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 001,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 001,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -23,7 +23,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 002,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 002,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 002,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-002,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+002,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 002,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 002,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 002,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -43,7 +43,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 003,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 003,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 003,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-003,Credit Sales,KAM,2,Credit Sales,09. KAM,Phase 38
+003,Credit Sales,Section Manager,2,Credit Sales,09. KAM,Phase 38
 003,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 003,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 003,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -63,7 +63,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 004,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 004,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 004,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-004,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+004,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 004,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 004,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 004,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -83,7 +83,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 005,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 005,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 005,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-005,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+005,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 005,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 005,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 005,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -103,7 +103,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 006,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 006,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 006,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-006,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+006,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 006,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 006,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 006,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -123,7 +123,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 007,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 007,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 007,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-007,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+007,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 007,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 007,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 007,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -143,7 +143,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 008,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 008,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 008,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-008,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+008,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 008,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 008,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 008,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -163,7 +163,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 009,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 009,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 009,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-009,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+009,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 009,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 009,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 009,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -183,7 +183,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 010,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 010,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 010,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-010,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+010,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 010,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 010,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 010,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -222,7 +222,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 012,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 012,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 012,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-012,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+012,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 012,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 012,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 012,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -280,7 +280,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 015,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 015,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 015,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-015,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+015,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 015,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 015,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 015,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -319,7 +319,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 017,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 017,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 017,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-017,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+017,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 017,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 017,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 017,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -339,7 +339,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 018,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 018,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 018,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-018,Credit Sales,KAM,2,Credit Sales,09. KAM,Phase 38
+018,Credit Sales,Section Manager,2,Credit Sales,09. KAM,Phase 38
 018,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 018,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 018,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -397,7 +397,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 021,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 021,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 021,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-021,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+021,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 021,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 021,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 021,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -436,7 +436,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 023,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 023,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 023,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-023,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+023,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 023,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 023,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 023,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -513,7 +513,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 027,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 027,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 027,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-027,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+027,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 027,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 027,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 027,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -590,7 +590,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 031,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 031,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 031,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-031,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+031,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 031,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 031,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 031,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -667,7 +667,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 035,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 035,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 035,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-035,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+035,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 035,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 035,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 035,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -782,7 +782,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 041,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 041,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 041,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-041,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+041,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 041,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 041,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 041,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -840,7 +840,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 044,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 044,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 044,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-044,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+044,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 044,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 044,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 044,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -879,7 +879,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 046,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 046,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 046,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-046,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+046,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 046,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 046,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 046,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -956,7 +956,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 050,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 050,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 050,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-050,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+050,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 050,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 050,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 050,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -976,7 +976,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 051,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 051,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 051,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-051,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+051,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 051,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 051,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 051,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -1015,7 +1015,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 053,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 053,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 053,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-053,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+053,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 053,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 053,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 053,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -1035,7 +1035,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 054,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 054,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 054,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-054,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+054,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 054,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 054,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 054,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -1093,7 +1093,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 057,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 057,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 057,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-057,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+057,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 057,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 057,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 057,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -1185,7 +1185,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 061,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 061,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 061,SGM,SGM,1,GM Office,SGM,Phase 38
-062,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+062,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 062,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 062,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 062,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -1196,7 +1196,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 062,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 062,HR,Section Manager,1,Human Resources,SM.,Phase 38
 062,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-062,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+062,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 063,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 063,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 063,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -1216,7 +1216,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 063,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 063,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 063,SGM,SGM,1,GM Office,SGM,Phase 38
-064,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+064,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 064,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 064,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 064,Butchery,Section Manager,1,Butchery,SM.,Phase 38
@@ -1228,7 +1228,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 064,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 064,HR,Section Manager,1,Human Resources,SM.,Phase 38
 064,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-064,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+064,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 065,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 065,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 065,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -1248,7 +1248,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 065,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 065,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 065,SGM,SGM,1,GM Office,SGM,Phase 38
-066,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+066,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 066,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 066,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 066,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -1259,7 +1259,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 066,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 066,HR,Section Manager,1,Human Resources,SM.,Phase 38
 066,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-066,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+066,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 067,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 067,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 067,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -1336,7 +1336,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 070,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 070,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 070,SGM,SGM,1,GM Office,SGM,Phase 38
-071,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+071,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 071,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 071,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 071,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -1347,12 +1347,12 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 071,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 071,HR,Section Manager,1,Human Resources,SM.,Phase 38
 071,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-071,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+071,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 072,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 072,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 072,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 072,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-072,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+072,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 072,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 072,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 072,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -1391,7 +1391,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 074,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 074,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 074,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-074,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+074,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 074,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 074,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 074,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -1411,7 +1411,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 075,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 075,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 075,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-075,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+075,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 075,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 075,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 075,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -1465,7 +1465,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 077,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 077,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 077,SGM,SGM,1,GM Office,SGM,Phase 38
-078,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+078,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 078,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 078,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 078,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -1476,7 +1476,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 078,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 078,HR,Section Manager,1,Human Resources,SM.,Phase 38
 078,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-078,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+078,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 079,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 079,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 079,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -1572,7 +1572,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 083,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 083,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 083,SGM,SGM,1,GM Office,SGM,Phase 38
-084,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+084,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 084,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 084,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 084,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -1583,7 +1583,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 084,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 084,HR,Section Manager,1,Human Resources,SM.,Phase 38
 084,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-084,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+084,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 085,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 085,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 085,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -1603,7 +1603,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 085,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 085,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 085,SGM,SGM,1,GM Office,SGM,Phase 38
-086,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+086,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 086,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 086,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 086,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -1614,7 +1614,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 086,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 086,HR,Section Manager,1,Human Resources,SM.,Phase 38
 086,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-086,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+086,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 087,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 087,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 087,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -1673,7 +1673,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 100,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 100,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 100,SGM,SGM,1,GM Office,SGM,Phase 38
-101,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+101,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 101,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 101,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 101,Butchery,Section Manager,1,Butchery,SM.,Phase 38
@@ -1685,7 +1685,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 101,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 101,HR,Section Manager,1,Human Resources,SM.,Phase 38
 101,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-101,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+101,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 102,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 102,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 102,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -1724,7 +1724,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 103,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 103,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 103,SGM,SGM,1,GM Office,SGM,Phase 38
-104,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+104,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 104,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 104,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 104,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -1735,8 +1735,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 104,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 104,HR,Section Manager,1,Human Resources,SM.,Phase 38
 104,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-104,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-105,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+104,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+105,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 105,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 105,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 105,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -1747,7 +1747,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 105,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 105,HR,Section Manager,1,Human Resources,SM.,Phase 38
 105,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-105,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+105,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 106,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 106,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 106,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -1809,7 +1809,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 109,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 109,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 109,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-109,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+109,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 109,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 109,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 109,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -1863,7 +1863,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 111,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 111,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 111,SGM,SGM,1,GM Office,SGM,Phase 38
-113,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+113,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 113,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 113,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 113,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -1874,7 +1874,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 113,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 113,HR,Section Manager,1,Human Resources,SM.,Phase 38
 113,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-113,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+113,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 114,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 114,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 114,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -1932,7 +1932,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 116,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 116,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 116,SGM,SGM,1,GM Office,SGM,Phase 38
-117,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+117,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 117,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 117,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 117,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -1943,8 +1943,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 117,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 117,HR,Section Manager,1,Human Resources,SM.,Phase 38
 117,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-117,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-118,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+117,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+118,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 118,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 118,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 118,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -1955,7 +1955,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 118,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 118,HR,Section Manager,1,Human Resources,SM.,Phase 38
 118,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-118,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+118,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 119,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 119,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 119,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -1979,7 +1979,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 120,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 120,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 120,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-120,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+120,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 120,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 120,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 120,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -1995,7 +1995,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 120,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 120,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 120,SGM,SGM,1,GM Office,SGM,Phase 38
-121,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+121,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 121,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 121,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 121,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2006,8 +2006,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 121,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 121,HR,Section Manager,1,Human Resources,SM.,Phase 38
 121,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-121,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-122,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+121,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+122,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 122,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 122,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 122,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2018,8 +2018,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 122,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 122,HR,Section Manager,1,Human Resources,SM.,Phase 38
 122,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-122,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-123,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+122,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+123,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 123,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 123,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 123,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2030,8 +2030,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 123,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 123,HR,Section Manager,1,Human Resources,SM.,Phase 38
 123,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-123,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-124,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+123,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+124,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 124,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 124,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 124,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2042,8 +2042,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 124,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 124,HR,Section Manager,1,Human Resources,SM.,Phase 38
 124,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-124,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-125,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+124,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+125,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 125,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 125,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 125,Butchery,Section Manager,1,Butchery,SM.,Phase 38
@@ -2055,8 +2055,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 125,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 125,HR,Section Manager,1,Human Resources,SM.,Phase 38
 125,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-125,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-126,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+125,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+126,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 126,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 126,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 126,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2067,8 +2067,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 126,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 126,HR,Section Manager,1,Human Resources,SM.,Phase 38
 126,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-126,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-127,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+126,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+127,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 127,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 127,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 127,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2079,7 +2079,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 127,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 127,HR,Section Manager,1,Human Resources,SM.,Phase 38
 127,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-127,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+127,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 128,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 128,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 128,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -2099,7 +2099,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 128,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 128,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 128,SGM,SGM,1,GM Office,SGM,Phase 38
-129,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+129,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 129,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 129,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 129,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2110,8 +2110,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 129,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 129,HR,Section Manager,1,Human Resources,SM.,Phase 38
 129,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-129,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-130,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+129,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+130,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 130,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 130,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 130,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2122,7 +2122,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 130,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 130,HR,Section Manager,1,Human Resources,SM.,Phase 38
 130,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-130,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+130,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 131,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 131,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 131,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -2180,7 +2180,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 133,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 133,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 133,SGM,SGM,1,GM Office,SGM,Phase 38
-134,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+134,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 134,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 134,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 134,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2191,8 +2191,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 134,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 134,HR,Section Manager,1,Human Resources,SM.,Phase 38
 134,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-134,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-135,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+134,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+135,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 135,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 135,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 135,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2203,7 +2203,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 135,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 135,HR,Section Manager,1,Human Resources,SM.,Phase 38
 135,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-135,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+135,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 136,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 136,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 136,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -2223,7 +2223,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 136,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 136,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 136,SGM,SGM,1,GM Office,SGM,Phase 38
-137,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+137,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 137,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 137,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 137,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2234,8 +2234,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 137,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 137,HR,Section Manager,1,Human Resources,SM.,Phase 38
 137,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-137,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-138,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+137,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+138,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 138,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 138,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 138,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2246,8 +2246,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 138,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 138,HR,Section Manager,1,Human Resources,SM.,Phase 38
 138,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-138,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-139,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+138,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+139,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 139,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 139,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 139,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2258,8 +2258,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 139,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 139,HR,Section Manager,1,Human Resources,SM.,Phase 38
 139,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-139,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-140,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+139,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+140,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 140,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 140,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 140,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2270,8 +2270,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 140,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 140,HR,Section Manager,1,Human Resources,SM.,Phase 38
 140,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-140,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-141,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+140,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+141,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 141,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 141,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 141,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2282,8 +2282,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 141,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 141,HR,Section Manager,1,Human Resources,SM.,Phase 38
 141,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-141,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-142,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+141,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+142,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 142,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 142,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 142,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2294,7 +2294,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 142,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 142,HR,Section Manager,1,Human Resources,SM.,Phase 38
 142,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-142,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+142,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 143,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 143,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 143,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -2314,7 +2314,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 143,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 143,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 143,SGM,SGM,1,GM Office,SGM,Phase 38
-144,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+144,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 144,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 144,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 144,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2325,8 +2325,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 144,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 144,HR,Section Manager,1,Human Resources,SM.,Phase 38
 144,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-144,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-145,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+144,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+145,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 145,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 145,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 145,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2337,7 +2337,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 145,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 145,HR,Section Manager,1,Human Resources,SM.,Phase 38
 145,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-145,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+145,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 146,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 146,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 146,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -2357,7 +2357,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 146,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 146,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 146,SGM,SGM,1,GM Office,SGM,Phase 38
-147,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+147,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 147,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 147,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 147,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2368,8 +2368,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 147,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 147,HR,Section Manager,1,Human Resources,SM.,Phase 38
 147,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-147,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-148,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+147,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+148,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 148,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 148,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 148,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2380,7 +2380,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 148,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 148,HR,Section Manager,1,Human Resources,SM.,Phase 38
 148,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-148,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+148,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 149,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 149,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 149,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -2400,7 +2400,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 149,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 149,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 149,SGM,SGM,1,GM Office,SGM,Phase 38
-150,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+150,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 150,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 150,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 150,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2411,8 +2411,8 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 150,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 150,HR,Section Manager,1,Human Resources,SM.,Phase 38
 150,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-150,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
-151,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+150,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
+151,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 151,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 151,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 151,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2423,7 +2423,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 151,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 151,HR,Section Manager,1,Human Resources,SM.,Phase 38
 151,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-151,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+151,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 152,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 152,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 152,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -2481,7 +2481,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 154,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 154,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 154,SGM,SGM,1,GM Office,SGM,Phase 38
-155,ASGM,Asst FS Store Manager,1,ASGM,04. Asst FS Store Manager,Phase 38
+155,ASGM,ASGM,1,ASGM,04. Asst FS Store Manager,Phase 38
 155,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 155,Butchery,Section Manager,1,Butchery,SM.,Phase 38
 155,Customer Service,Section Manager,1,Check out,SM.,Phase 38
@@ -2492,7 +2492,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 155,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 155,HR,Section Manager,1,Human Resources,SM.,Phase 38
 155,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
-155,SGM,FS Store Manager,1,GM Office,03. FS Store Manager,Phase 38
+155,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 156,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 156,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 156,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -2687,7 +2687,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 166,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 166,Bakery,Section Manager,1,Bakery,SM.,Phase 38
 166,Butchery,Section Manager,1,Butchery,SM.,Phase 38
-166,Credit Sales,KAM,1,Credit Sales,09. KAM,Phase 38
+166,Credit Sales,Section Manager,1,Credit Sales,09. KAM,Phase 38
 166,Customer Service,Section Manager,1,Check out,SM.,Phase 38
 166,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
 166,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
@@ -2817,6 +2817,25 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 172,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
 172,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
 172,SGM,SGM,1,GM Office,SGM,Phase 38
+174,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+174,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+174,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+174,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+174,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+174,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+174,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+174,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+174,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+174,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+174,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+174,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+174,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+174,HR,Section Manager,1,Human Resources,SM.,Phase 38
+174,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+174,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+174,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+174,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+174,SGM,SGM,1,GM Office,SGM,Phase 38
 175,ASGM,ASGM,4,ASGM,02.1 ASGM,Phase 38
 175,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
 175,Bakery,Section Manager,1,Bakery,SM.,Phase 38
@@ -2832,3 +2851,22 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 175,HR,Section Manager,1,Human Resources,SM.,Phase 38
 175,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
 175,SGM,SGM,1,GM Office,SGM,Phase 38
+176,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
+176,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
+176,Bakery,Section Manager,1,Bakery,SM.,Phase 38
+176,Butchery,Section Manager,1,Butchery,SM.,Phase 38
+176,Customer Service,Section Manager,1,Check out,SM.,Phase 38
+176,Dry Food 1,Section Manager,1,Dry Food 1,SM.,Phase 38
+176,Dry Food 2,Section Manager,1,Dry Food 2,SM.,Phase 38
+176,Fish & Seafood,Section Manager,1,Fish,SM.,Phase 38
+176,Fresh Food,Fresh Manager,1,Fresh Food,FM,Phase 38
+176,Frozen,Section Manager,1,Frozen,SM.,Phase 38
+176,Fruit & Vegetable,Section Manager,1,Fruit & Vegetable,SM.,Phase 38
+176,General Affair,Section Manager,1,General Affair,SM.,Phase 38
+176,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
+176,HR,Section Manager,1,Human Resources,SM.,Phase 38
+176,Non Food 1,Section Manager,1,Non Food 1,SM.,Phase 38
+176,O2O Delivery,Section Manager,1,O2O Delivery,SM.,Phase 38
+176,O2O Operation,Section Manager,1,O2O Operation,SM.,Phase 38
+176,OFM,Order Fulfillment Manager,1,Delivery service,02.2 Order Fulfillment Manager,Phase 38
+176,SGM,SGM,1,GM Office,SGM,Phase 38
