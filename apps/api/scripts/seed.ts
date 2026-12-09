@@ -23,7 +23,12 @@ const lookup = read('lookup'); const stores = read('store'); const vac = read('v
 for (const [i, r] of lookup.entries())
   await pool.request().input('d', sql.VarChar(40), r.domain).input('c', sql.NVarChar(60), r.code).input('l', sql.NVarChar(200), r.label).input('s', sql.Int, i)
     .query(`MERGE ref.lookup AS t USING (SELECT @d d, @c c) x ON t.domain = x.d AND t.code = x.c
-            WHEN MATCHED THEN UPDATE SET label = @l WHEN NOT MATCHED THEN INSERT (domain, code, label, sort) VALUES (@d, @c, @l, @s);`);
+            WHEN MATCHED THEN UPDATE SET label = @l, sort = @s, is_active = 1 WHEN NOT MATCHED THEN INSERT (domain, code, label, sort) VALUES (@d, @c, @l, @s);`);
+// dropdowns must equal lookup.csv exactly: deactivate codes that are no longer listed for a domain
+for (const d of new Set(lookup.map(r => r.domain))) {
+  const req = pool.request().input('d', sql.VarChar(40), d); const codes = lookup.filter(r => r.domain === d).map((r, i) => { req.input(`c${i}`, sql.NVarChar(60), r.code); return `@c${i}`; });
+  await req.query(`UPDATE ref.lookup SET is_active = 0 WHERE domain = @d AND code NOT IN (${codes.join(',')})`);
+}
 
 for (const r of stores)
   await pool.request().input('c', sql.Char(3), r.store_code).input('th', sql.NVarChar(100), r.name_th).input('en', sql.NVarChar(100), nz(r.name_en))

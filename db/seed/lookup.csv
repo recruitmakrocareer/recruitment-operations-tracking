@@ -1,9 +1,9 @@
 domain,code,label
-fulfillment_plan,Cancel / No Replacement,Cancel / No Replacement – ยกเลิก / ไม่ทดแทนอัตรา
 fulfillment_plan,External Recruit,External Recruit – สรรหาจากภายนอก
-fulfillment_plan,Hold,Hold – ชะลอการเติมอัตรา
 fulfillment_plan,Internal Promote,Internal Promote – เลื่อนตำแหน่งพนักงานภายใน
 fulfillment_plan,Internal Transfer,Internal Transfer – โยกย้ายพนักงานภายใน
+fulfillment_plan,Hold,Hold – ชะลอการเติมอัตรา
+fulfillment_plan,Cancel / No Replacement,Cancel / No Replacement – ยกเลิก / ไม่ทดแทนอัตรา
 fulfillment_plan,Parallel Search,Parallel Search – เปิดรับภายนอกควบคู่กับการพิจารณาภายใน
 internal_status,Approved,Approved – Awaiting Effective Date – อนุมัติแล้ว รอวันที่มีผล
 internal_status,Candidate Identified,Candidate Identified – ระบุตัวผู้มีศักยภาพแล้ว

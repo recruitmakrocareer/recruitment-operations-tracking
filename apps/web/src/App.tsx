@@ -94,6 +94,32 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     api.list(p.toString()).then(r => setRows(r.rows));
   }, [f]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
+  const [toast, setToast] = useState('');
+  const [saving, setSaving] = useState<string | null>(null);
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  /** Quick edit: change a field straight from the table (same PATCH, audit and RBAC as the drawer) */
+  const quickSave = async (r: Row, field: string, value: string | null) => {
+    if ((r[field] ?? '') === (value ?? '')) return;
+    let name = localStorage.getItem('actingName') ?? '';
+    if (name.trim().length < 2) { name = (window.prompt('ชื่อผู้ดำเนินการ (ชื่อ-นามสกุล) — ระบบบันทึกว่าใครแก้ไข') ?? '').trim(); if (name.length < 2) return; localStorage.setItem('actingName', name); }
+    const key = `${r.vacancy_id}:${field}`; setSaving(key); setToast('');
+    try { const nr = await api.patch(r.vacancy_id, r.row_version, name, { [field]: value }); setRows(rs => rs.map(x => (x.vacancy_id === nr.vacancy_id ? nr : x))); }
+    catch (e) {
+      if (e instanceof ApiError && e.status === 409) { setToast('มีคนแก้แถวนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว กรุณาลองอีกครั้ง'); setRows(rs => rs.map(x => (x.vacancy_id === r.vacancy_id ? e.body.current : x))); }
+      else setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e));
+    } finally { setSaving(null); }
+  };
+  const quickSelect = (r: Row, field: 'fulfillment_plan' | 'recruitment_status') => {
+    const opts = lk?.domains[field] ?? [];
+    if (!me.editable.includes(field) || !lk) return field === 'recruitment_status'
+      ? (r[field] ? <span className={`pill st-${String(r[field]).replace(/\s/g, '')}`}>{r[field]}</span> : '-') : (r[field] ? lbl(field, r[field]) : '-');
+    return <select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r[field] ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
+      <option value="">- เลือก -</option>{opts.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
+  };
+  const quickText = (r: Row, field: string) => me.editable.includes(field)
+    ? <input className="qe" list="recruiters" defaultValue={r[field] ?? ''} key={`${r.vacancy_id}:${r.row_version}`} placeholder="ระบุชื่อ Recruiter" maxLength={100}
+        onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} onBlur={e => quickSave(r, field, e.target.value.trim() || null)} />
+    : (r[field] ?? '-');
   const lbl = (dom: string, code: string) => lk?.domains[dom]?.find(o => o.code === code)?.label ?? code;
   return (
     <>
@@ -104,14 +130,18 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         {me.can_create && <button className="pri" onClick={() => setAdding(true)}>+ เพิ่มตำแหน่ง</button>}
         <span style={{ marginLeft: 'auto', color: 'var(--mut)' }}>{rows.length} แถว</span>
       </div>
-      <div className="tablewrap"><table><thead><tr><th>Store Name</th><th>Department</th><th>Position</th><th>Fulfillment Plan</th><th>Recruitment Status</th></tr></thead>
+      <datalist id="recruiters">{[...new Set(rows.map(r => r.recruiter).filter(Boolean))].map(n => <option key={n} value={n} />)}</datalist>
+      {toast && <div className="err" onClick={() => setToast('')}>{toast}</div>}
+      <div className="tablewrap"><table><thead><tr><th>Store Name</th><th>Department</th><th>Position</th><th>Position Level</th><th>Fulfillment Plan</th><th>Recruitment Status</th><th>Recruiter</th></tr></thead>
         <tbody>{rows.map(r => (
           <tr key={r.vacancy_id} className={`row ${flash.has(r.vacancy_id) ? 'flash' : ''}`} onClick={() => setSel(r)}>
             <td>{r.store_name}<br /><small>{r.store_code}</small></td>
             <td>{r.department}</td>
-            <td>{r.position_title} <small>({r.level})</small>{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</td>
-            <td>{r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-'}</td>
-            <td>{r.recruitment_status ? <span className={`pill st-${String(r.recruitment_status).replace(/\s/g, '')}`}>{r.recruitment_status}</span> : '-'}</td>
+            <td>{r.position_title}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</td>
+            <td>{r.level}</td>
+            <td onClick={stop}>{quickSelect(r, 'fulfillment_plan')}</td>
+            <td onClick={stop}>{quickSelect(r, 'recruitment_status')}</td>
+            <td onClick={stop}>{quickText(r, 'recruiter')}</td>
           </tr>))}
         </tbody></table></div>
       {sel && lk && <Drawer me={me} lk={lk} row={sel} onClose={() => { setSel(null); load(); }} />}
