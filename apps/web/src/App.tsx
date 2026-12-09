@@ -4,25 +4,27 @@ import { api, ApiError, type Me, type Row } from './api';
 import { clearLegacyActing, getActing, saveActing } from './acting';
 import { ACTION_TH, FIELD_TH, fmtDate, fmtDmy, fmtDt } from './format';
 import { textProblem } from './validate';
+import { codeParts, optLabel, setViewerRole, T, WAIT_TA, WAIT_TA_OPT } from './labels';
 import { allowedStatuses, defaultStatus, isInternalDone, OTHER_REASON, SHORT_REASON, statusGroup } from './plans';
 
 const FIELD_LABEL: Record<string, string> = {
-  recruitment_status: 'สถานะสรรหา (Recruitment Status)', fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer',
+  recruitment_status: T.progress, fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer',
   recruiter: 'Recruiter', start_date: 'วันเริ่มงาน',
 };
 const DOMAIN: Record<string, string> = { fulfillment_plan: 'fulfillment_plan', internal_status: 'internal_status' };
 const DATES = new Set(['start_date']);
-/** display order in the detail drawer: Recruitment Status first */
+/** display order in the detail drawer: Progress Status first */
 const ORDER = ['recruitment_status', 'fulfillment_plan', 'internal_status', 'recruiter', 'start_date'];
 
 /** ask for the acting name only when a save needs it; resolves to a valid name, or null if the user cancels */
 /** can this user edit the Recruitment Status of a vacancy with this plan? (External -> TA/ADMIN, Internal -> HR/ADMIN, Hold -> automatic) */
 const canEditStatus = (me: Me, plan?: string | null) => { const g = statusGroup(plan); return g === 'external' ? me.status_edit.external : g === 'internal' ? me.status_edit.internal : false; };
-const statusPill = (v?: string | null) => (v ? <span className={`pill st-${String(v).replace(/\s/g, '')}`}>{v}</span> : '-');
+/** status pill: main text + small second language underneath (store HR: Thai main, English small; others: English main, Thai small) */
+const statusPill = (v?: string | null) => { if (!v) return '-'; const { main, sub } = codeParts(v); return <span className="stk"><span className={`pill st-${String(v).replace(/\s/g, '')}`}>{main}</span>{sub && <small className="sub">{sub}</small>}</span>; };
 /** Done (Promote / Transfer) that has not reached its effective date yet: the position still counts as vacant */
-const pendingBadge = (r: Row) => (isInternalDone(r.recruitment_status) && r.effective_date && r.is_open !== false ? <span className="pill pending cell-note">{r.recruitment_status} · มีผล {fmtDmy(r.effective_date)}</span> : null);
+const pendingBadge = (r: Row) => (isInternalDone(r.recruitment_status) && r.effective_date && r.is_open !== false ? <span className="pill pending cell-note">{codeParts(r.recruitment_status).main} · มีผล {fmtDmy(r.effective_date)}</span> : null);
 /** External status of a vacancy HR cannot edit: read-only, "รอ TA" until TA sets one */
-const externalReadOnly = (r: Row) => (r.recruitment_status ? statusPill(r.recruitment_status) : <span className="pill wait">รอ TA</span>);
+const externalReadOnly = (r: Row) => (r.recruitment_status ? statusPill(r.recruitment_status) : <span className="stk"><span className="pill wait">{WAIT_TA.en}</span><small className="sub">{WAIT_TA.th}</small></span>);
 
 /** modal that asks for a required Note (and optionally the effective date) -- used by Promote/Transfer Done and by the Hold plan */
 interface NoteOpts { title: string; message: string; withDate?: boolean; submitLabel: string }
@@ -101,6 +103,7 @@ const useActing = () => useContext(ActingCtx);
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
+  if (me) setViewerRole(me.role); // status wording: store HR read Thai first
   const [err, setErr] = useState('');
   const [devUsers, setDevUsers] = useState<{ email: string; role: string }[] | null>(null);
   const [tab, setTab] = useState<'list' | 'dash' | 'owners'>('list');
@@ -259,51 +262,51 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   const bars = (title: string, m: Record<string, number>, color: string, keepOrder: boolean, drill: (key: string) => string, label: (key: string) => string = x => x) => {
     const mx = Math.max(1, ...Object.values(m));
     return <div className="card"><h3>{title}</h3>{(keepOrder ? Object.entries(m) : Object.entries(m).sort((a, b) => b[1] - a[1])).map(([n, v]) =>
-      <div className="bar click" key={n} role="button" tabIndex={0} title="คลิกเพื่อดูรายการ" onClick={() => onDrill(drill(n))} onKeyDown={e => { if (e.key === 'Enter') onDrill(drill(n)); }}><em>{label(n)}</em><i style={{ width: `${(v / mx) * 70}%`, background: color }} />{v}</div>)}</div>;
+      <div className="bar click" key={n} role="button" tabIndex={0} title="คลิกเพื่อดูรายการ" onClick={() => onDrill(drill(n))} onKeyDown={e => { if (e.key === 'Enter') onDrill(drill(n)); }}><em>{label(n)}</em><i style={{ width: `${(v / mx) * 70}%`, background: color }} />{v} <small className="unit">{T.units.item}</small></div>)}</div>;
   };
   const NONE_ST = 'ยังไม่ระบุสถานะ';
   const stFilter = (key: string) => (key === NONE_ST ? NONE : key);
-  const planLabel = (c: string) => (c === NONE ? 'ยังไม่ระบุ Plan (ที่ยังเปิดอยู่)' : c === '__closed__' ? 'ไม่ว่าง (ปิดแล้ว)' : lk?.domains.fulfillment_plan?.find(o => o.code === c)?.label ?? c);
+  const planLabel = (c: string) => (c === NONE ? 'ยังไม่ระบุ Plan (ที่ยังเปิดอยู่)' : c === '__closed__' ? 'ไม่ว่าง (ปิดแล้ว)' : optLabel(c));
   const planDrill = (key: string) => (key === '__closed__' ? q({ open: '0' }) : q({ plan: key, open: '1' }));
   const wl: Row[] = k.workload ?? []; const wmax = Math.max(1, ...wl.map(w => w.open));
   return (
     <>
       <div className="tiles">
-        <div className="tile click" onClick={() => onDrill('')}><b>{k.total}</b><span>Vacancy ทั้งหมด · ตำแหน่ง (แถว)</span></div>
-        <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{k.open}</b><span>ตำแหน่ง (แถว) ที่ยังเปิดอยู่ · ไม่รวมตำแหน่งที่ปิดแล้ว</span></div>
-        <div className="tile yellow"><b>{(k.dq_rate * 100).toFixed(1)}%</b><span>แถวข้อมูลไม่ครบ ({k.dq_rows})</span></div>
+        <div className="tile click" onClick={() => onDrill('')}><b>{k.total}</b><span>{T.dash.total}</span></div>
+        <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{k.open}</b><span>{T.dash.open}</span><small className="hint" title={T.dash.openHcHint}>{T.dash.openHcHint}</small></div>
+        <div className="tile yellow"><b>{(k.dq_rate * 100).toFixed(1)}%</b><span>{T.dash.dq(k.dq_rows)}</span></div>
         <div className="tile"><b>{(k.confirmed_7d * 100).toFixed(0)}%</b><span>ยืนยันภายใน 7 วัน</span></div>
-        <div className="tile green"><b>{k.time_to_fill.avg_days === null ? '-' : k.time_to_fill.avg_days}</b><span>Time to Fill เฉลี่ย (วัน) · จาก {k.time_to_fill.cycles} รอบที่ปิดแล้ว</span></div>
+        <div className="tile green"><b>{k.time_to_fill.avg_days === null ? '-' : k.time_to_fill.avg_days}</b><span>{T.dash.timeToFill(k.time_to_fill.cycles)}</span></div>
       </div>
       {bud && <>
         <div className="tiles">
-          <div className="tile"><b>{bud.budget_hc.toLocaleString('th-TH')}</b><span>Budget HC (คน) · Section Manager ขึ้นไป</span></div>
-          <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{bud.open_vacancy_hc.toLocaleString('th-TH')}</b><span>HC (คน) ที่ยังเปิดอยู่ · Open Vacancy HC{bud.no_budget_hc > 0 ? ` · ไม่มี Budget ${bud.no_budget_hc} HC` : ''}</span></div>
-          <div className="tile yellow"><b>{bud.vacancy_rate === null ? '-' : `${(bud.vacancy_rate * 100).toFixed(1)}%`}</b><span>Vacancy Rate · Open HC (กลุ่มที่มี Budget) ÷ Budget HC</span></div>
-          <div className={`tile ${bud.over_budget_groups > 0 ? 'red' : ''}`}><b>{bud.over_budget_groups}</b><span>กลุ่มที่ Vacancy เกิน Budget</span></div>
+          <div className="tile"><b>{bud.budget_hc.toLocaleString('th-TH')}</b><span>{T.dash.budgetHc}</span></div>
+          <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{bud.open_vacancy_hc.toLocaleString('th-TH')}</b><span>{T.dash.openHc}{bud.no_budget_hc > 0 ? T.dash.noBudgetHc(bud.no_budget_hc) : ''}</span><small className="hint" title={T.dash.openHcHint}>{T.dash.openHcHint}</small></div>
+          <div className="tile yellow"><b>{bud.vacancy_rate === null ? '-' : `${(bud.vacancy_rate * 100).toFixed(1)}%`}</b><span>{T.dash.rate}</span></div>
+          <div className={`tile ${bud.over_budget_groups > 0 ? 'red' : ''}`}><b>{bud.over_budget_groups}</b><span>{T.dash.overBudget}</span></div>
         </div>
-        <div className="card"><h3>Budget vs Vacancy ตาม Position Level (คลิกเพื่อดูรายการ)</h3>
-          <div className="tablewrap" style={{ maxHeight: 'none' }}><table><thead><tr><th>Position Level</th><th>Budget HC</th><th>Open Vacancy HC</th><th>Vacancy Rate</th><th></th></tr></thead>
-            <tbody>{(bud.by_level as Row[]).map(l => <tr key={l.key} className="row" onClick={() => onDrill(q({ level: l.key, open: '1' }))}><td>{l.key}</td><td>{l.budget_hc}</td><td>{l.vacancy_hc}{l.no_budget_hc > 0 && <small className="nb"> (ไม่มี Budget {l.no_budget_hc})</small>}</td>
+        <div className="card"><h3>{T.dash.byLevel}</h3>
+          <div className="tablewrap" style={{ maxHeight: 'none' }}><table><thead><tr><th>{T.dash.colLevel}</th><th>{T.dash.colBudget}</th><th>{T.dash.colOpenHc}</th><th>{T.dash.colRate}</th><th></th></tr></thead>
+            <tbody>{(bud.by_level as Row[]).map(l => <tr key={l.key} className="row" onClick={() => onDrill(q({ level: l.key, open: '1' }))}><td>{l.key}</td><td>{l.budget_hc}</td><td>{l.vacancy_hc}{l.no_budget_hc > 0 && <small className="nb">{T.dash.noBudgetOfLevel(l.no_budget_hc)}</small>}</td>
               <td>{l.vacancy_rate === null ? '-' : `${(l.vacancy_rate * 100).toFixed(1)}%`}</td>
               <td className="ratebar"><i style={{ width: `${Math.min(100, (l.vacancy_rate ?? 0) * 100)}%` }} /></td></tr>)}</tbody></table></div></div>
       </>}
-      {nb && nb.groups > 0 && <div className="card"><h3>Vacancy ที่ไม่มี Budget · {nb.groups} กลุ่ม · Open {nb.open_vacancy_hc} HC</h3>
-        <div className="tablewrap" style={{ maxHeight: 320 }}><table><thead><tr><th>สาขา</th><th>Department</th><th>Position Level</th><th>Open HC</th><th>ตำแหน่งทั้งหมด</th></tr></thead>
+      {nb && nb.groups > 0 && <div className="card"><h3>{T.dash.noBudgetCard(nb.groups, nb.open_vacancy_hc)}</h3>
+        <div className="tablewrap" style={{ maxHeight: 320 }}><table><thead><tr><th>{T.dash.colStore}</th><th>{T.dash.colDept}</th><th>{T.dash.colLevel}</th><th>{T.dash.colOpenHcShort}</th><th>{T.dash.colAllPositions}</th></tr></thead>
           <tbody>{nb.rows.map(r => <tr key={`${r.store_code}|${r.department}|${r.level}`} className="row" onClick={() => onDrill(q({ store: r.store_code, department: r.department, level: r.level }))}>
             <td>{r.store_code} {r.store_name}</td><td>{r.department}</td><td>{r.level}</td><td>{r.vacancy_hc}</td><td>{r.vacancy_rows}</td></tr>)}</tbody></table></div></div>}
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
-        {bars('Aging (วัน นับจากเริ่มสรรหา · รอบที่ยังไม่ปิด)', k.aging, 'var(--yellow)', true, key => q({ aging: key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : key }))}
-        {bars('Pipeline (TA) · External Recruit ที่ยังไม่ปิด', k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }), key => (key === NONE_ST ? 'รอ TA (ยังไม่ระบุสถานะ)' : key))}
-        {bars('Internal (Promote / Transfer)', k.pipeline_internal, 'var(--green)', true, key => (key === 'In Progress' ? q({ group: 'internal', status: 'In Progress' }) : key === 'Done' ? q({ group: 'internal', status: '__done__', open: '0' }) : q({ group: 'internal', status: '__done__', cycle: 'open' })))}
-        {bars('Vacancy ตาม Region', k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }))}
-        {bars('สรุปตาม Fulfillment Plan (ที่ยังเปิดอยู่ + ไม่ว่าง)', k.by_plan, 'var(--blue)', true, planDrill, planLabel)}
-        <div className="card"><h3>Workload ต่อ Recruiter · ตำแหน่งที่ยังเปิด / Aging เฉลี่ย (วัน)</h3>
+        {bars(T.dash.aging, k.aging, 'var(--yellow)', true, key => q({ aging: key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : key }))}
+        {bars(T.dash.pipeline, k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }), key => (key === NONE_ST ? WAIT_TA_OPT : optLabel(key)))}
+        {bars(T.dash.internal, k.pipeline_internal, 'var(--green)', true, key => (key === 'In Progress' ? q({ group: 'internal', status: 'In Progress' }) : key === 'Done' ? q({ group: 'internal', status: '__done__', open: '0' }) : q({ group: 'internal', status: '__done__', cycle: 'open' })))}
+        {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }))}
+        {bars(T.dash.byPlan, k.by_plan, 'var(--blue)', true, planDrill, planLabel)}
+        <div className="card"><h3>{T.dash.workload}</h3>
           {wl.length === 0 && <small>ไม่มีตำแหน่งที่ยังเปิด</small>}
           {wl.map(w => <div className="bar click" key={w.recruiter ?? NONE} role="button" tabIndex={0} title="คลิกเพื่อดูรายการ" onClick={() => onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE }))}
               onKeyDown={e => { if (e.key === 'Enter') onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE })); }}>
-            <em style={{ minWidth: 110 }}>{w.recruiter ?? 'ยังไม่มี Recruiter'}{w.unlisted && <> <Unlisted /></>}</em><i style={{ width: `${(w.open / wmax) * 45}%`, background: 'var(--blue)' }} />{w.open}
-            <small style={{ marginLeft: 8, color: 'var(--mut)' }}>Aging เฉลี่ย {w.avg_aging === null ? '-' : w.avg_aging}</small></div>)}
+            <em style={{ minWidth: 110 }}>{w.recruiter ?? 'ยังไม่มี Recruiter'}{w.unlisted && <> <Unlisted /></>}</em><i style={{ width: `${(w.open / wmax) * 45}%`, background: 'var(--blue)' }} />{w.open} {T.units.item}
+            <small style={{ marginLeft: 8, color: 'var(--mut)' }}>{T.dash.avgDays(w.avg_aging === null ? '-' : w.avg_aging)}</small></div>)}
         </div>
       </div>
     </>
@@ -384,7 +387,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       if (nr.cleared?.includes('recruitment_status')) setOk('เปลี่ยน Plan แล้ว ระบบตั้งสถานะเริ่มต้นให้ตาม Plan ใหม่');
     }
     catch (e) {
-      if (e instanceof ApiError && e.status === 409) { setToast('มีคนแก้แถวนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว กรุณาลองอีกครั้ง'); setRows(rs => rs.map(x => (x.vacancy_id === r.vacancy_id ? e.body.current : x))); }
+      if (e instanceof ApiError && e.status === 409) { setToast(T.list.stale); setRows(rs => rs.map(x => (x.vacancy_id === r.vacancy_id ? e.body.current : x))); }
       else setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e));
     } finally { setSaving(null); }
   };
@@ -393,7 +396,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     if (field === 'fulfillment_plan') {
       if (!me.editable.includes(field)) return r[field] ? lbl(field, r[field]) : '-';
       return <select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r[field] ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
-        <option value="">- เลือก -</option>{(lk.domains.fulfillment_plan ?? []).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
+        <option value="">- เลือก -</option>{(lk.domains.fulfillment_plan ?? []).map(o => <option key={o.code} value={o.code}>{optLabel(o.code)}</option>)}</select>;
     }
     // status depends on the plan: External -> TA/ADMIN only ("รอ TA" for HR), Internal -> HR (In Progress / Done), Hold -> automatic, no plan -> "-"
     const g = statusGroup(r.fulfillment_plan);
@@ -403,7 +406,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
     const ok = allowedStatuses(r.fulfillment_plan);
     return <><select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r.recruitment_status ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
-      <option value="">{g === 'external' ? 'รอ TA' : '- เลือก -'}</option>{dom.filter(o => ok.includes(o.code)).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>{pendingBadge(r)}</>;
+      <option value="">{g === 'external' ? WAIT_TA_OPT : '- เลือก -'}</option>{dom.filter(o => ok.includes(o.code)).map(o => <option key={o.code} value={o.code}>{optLabel(o.code)}</option>)}</select>{pendingBadge(r)}</>;
   };
   const quickRecruiter = (r: Row) => (me.editable.includes('recruiter')
     ? <><RecruiterSelect className="qe" disabled={saving === `${r.vacancy_id}:recruiter`} value={r.recruiter ?? ''} options={lk?.recruiters ?? []} onChange={v => quickSave(r, 'recruiter', v)} />{r.recruiter_unlisted && <Unlisted />}</>
@@ -448,31 +451,31 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   };
   const withCur = (opts: string[], cur: string) => (cur && !opts.includes(cur) ? [cur, ...opts] : opts);
   const statusOpts = withCur([...new Set([...(lk?.domains.recruitment_status ?? []), ...(lk?.domains.internal_progress ?? []), ...(lk?.domains.hold_status ?? [])].map(o => o.code))], f.status === NONE ? '' : f.status);
-  const lbl = (dom: string, code: string) => lk?.domains[dom]?.find(o => o.code === code)?.label ?? code;
+  const lbl = (_dom: string, code: string) => optLabel(code);
   return (
     <>
       <div className="filters">
         <input placeholder="ค้นหา ตำแหน่ง/แผนก/สาขา" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} />
         {(me.stores === null || me.stores.length > 1) && <select value={f.store} onChange={e => setF({ ...f, store: e.target.value })}><option value="">ทุกสาขา</option>{lk?.stores.map(s => <option key={s.code} value={s.code}>{s.code} {s.name}</option>)}</select>}
-        <select value={f.plan} onChange={e => setF({ ...f, plan: e.target.value })} title="Fulfillment Plan"><option value="">ทุก Plan</option>{withCur((lk?.domains.fulfillment_plan ?? []).map(o => o.code), f.plan).map(c => <option key={c} value={c}>{lbl('fulfillment_plan', c)}</option>)}</select>
-        <select value={f.status} onChange={e => setF({ ...f, status: e.target.value })} title="สถานะ"><option value="">ทุกสถานะ</option><option value={NONE}>ยังไม่ระบุ</option>{statusOpts.map(c => <option key={c} value={c}>{c}</option>)}</select>
+        <select value={f.plan} onChange={e => setF({ ...f, plan: e.target.value })} title="Fulfillment Plan"><option value="">ทุก Plan</option>{withCur((lk?.domains.fulfillment_plan ?? []).map(o => o.code), f.plan).map(c => <option key={c} value={c}>{optLabel(c)}</option>)}</select>
+        <select value={f.status} onChange={e => setF({ ...f, status: e.target.value })} title={T.progressShort}><option value="">ทุกสถานะ</option><option value={NONE}>ยังไม่ระบุ</option>{statusOpts.map(c => <option key={c} value={c}>{optLabel(c)}</option>)}</select>
         <select value={f.recruiter} onChange={e => setF({ ...f, recruiter: e.target.value })} title="Recruiter"><option value="">ทุก Recruiter</option><option value={NONE}>ยังไม่มี Recruiter</option>{withCur(lk?.facets.recruiters ?? [], f.recruiter === NONE ? '' : f.recruiter).map(c => <option key={c}>{c}</option>)}</select>
         <select value={f.level} onChange={e => setF({ ...f, level: e.target.value })} title="Position Level"><option value="">ทุก Level</option>{withCur(lk?.facets.levels ?? [], f.level).map(c => <option key={c}>{c}</option>)}</select>
         <select value={f.region} onChange={e => setF({ ...f, region: e.target.value })} title="Region"><option value="">ทุก Region</option>{withCur(lk?.facets.regions ?? [], f.region).map(c => <option key={c}>{c}</option>)}</select>
         {hasFilter && <button className={`sec${baseTotal !== null && posTotal < baseTotal ? ' alert' : ''}`} onClick={() => setF({ ...EMPTY_FILTERS })}>ล้างตัวกรอง</button>}
         <button className="sec" onClick={doExport} disabled={exporting}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11" /></svg>{exporting ? 'กำลังส่งออก…' : 'Export Excel'}</button>
-        <span className="count">{showFilled && baseTotal !== null && posTotal < baseTotal ? <b className="hidden-rows">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : showFilled ? `ว่าง ${rows.filter(r => r.row_type === 'open').length} · ทั้งหมด ${posTotal} ตำแหน่ง` : `${rows.length} แถว`}</span>
+        <span className="count">{showFilled && baseTotal !== null && posTotal < baseTotal ? <b className="hidden-rows">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : showFilled ? T.list.count(rows.filter(r => r.row_type === 'open').length, posTotal) : T.list.rows(rows.length)}</span>
       </div>
       <div className="actions">
         {Object.entries(CHIPS).filter(([k]) => f[k as keyof typeof f]).map(([k, fmt]) => <span className="chip" key={k}>{fmt(f[k as keyof typeof f])}<button aria-label="ลบตัวกรองนี้" onClick={() => setF({ ...f, [k]: '' })}>×</button></span>)}
-        <label className="toggle" title="ตำแหน่งตาม Manpower Budget ที่ไม่ว่าง (ไม่ใช้กับตัวกรอง Plan / สถานะ / Recruiter / Queue)"><input type="checkbox" checked={showFilled} onChange={e => setF({ ...f, filled: e.target.checked ? '1' : '0' })} /> แสดงตำแหน่งที่ไม่ว่าง</label>
+        <label className="toggle" title={T.list.filledToggle}><input type="checkbox" checked={showFilled} onChange={e => setF({ ...f, filled: e.target.checked ? '1' : '0' })} /> แสดงตำแหน่งที่ไม่ว่าง</label>
         {me.can_add_position && <button className="pri" onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</button>}
         {canConfirm && <><button className="pri conf" disabled={!confirmStore || saving === 'confirm'} onClick={doConfirm}>ยืนยันข้อมูลสาขาถูกต้อง</button>
           <small>{confirmStore ? `สาขา ${confirmStore}: ยืนยันล่าสุด ${confirmInfo?.last_confirmed_on ? fmtDate(confirmInfo.last_confirmed_on) : 'ยังไม่เคยยืนยัน'}` : 'เลือกสาขาก่อนจึงจะยืนยันได้'}</small></>}
       </div>
       {toast && <div className="err" onClick={() => setToast('')}>{toast}</div>}
       {ok && <div className="ok" onClick={() => setOk('')}>{ok}</div>}
-      <div className="tablewrap"><table><thead><tr>{th('store', 'Store Name')}{th('department', 'Department')}{th('position', 'Position')}{th('level', 'Position Level')}{th('plan', 'Fulfillment Plan')}{th('status', 'Recruitment Status')}{th('recruiter', 'Recruiter')}</tr></thead>
+      <div className="tablewrap"><table><thead><tr>{th('store', 'Store Name')}{th('department', 'Department')}{th('position', 'Position')}{th('level', 'Position Level')}{th('plan', 'Fulfillment Plan')}{th('status', T.progress)}{th('recruiter', 'Recruiter')}</tr></thead>
         <tbody>{sortedRows.map(r => {
           const filled = r.row_type === 'filled', closed = r.row_type === 'closed' || r.is_open === false;
           return (
@@ -557,7 +560,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Await
   // one status field only, by plan: External = Recruitment Status (TA), Internal = In Progress / Done, Hold = automatic, none = hidden
   const group = statusGroup(plan);
   const visible = (k: string) => (k === 'internal_status' ? false : k === 'recruitment_status' ? group !== 'none' : k === 'start_date' ? val('recruitment_status') === 'Onboarding' : true);
-  const statusLabel = group === 'internal' ? 'สถานะ Promote/Transfer' : group === 'hold' ? 'สถานะ (ตั้งอัตโนมัติ)' : 'สถานะสรรหา (Recruitment Status)';
+  const statusLabel = group === 'internal' ? 'สถานะ Promote/Transfer' : group === 'hold' ? 'สถานะ (ตั้งอัตโนมัติ)' : T.progress;
   const fields = ORDER.filter(k => editable(k) && visible(k));
   const canSave = isNew || fields.some(k => k !== 'recruitment_status' || canEditStatus(me, plan));
   const askNote = useAskNote();
@@ -584,7 +587,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Await
       onClose();
     } catch (e) {
       if (e instanceof ApiError) {
-        if (e.status === 409) { setCur(e.body.current); setErr(['มีคนแก้แถวนี้ไปก่อนแล้ว — โหลดค่าล่าสุดให้แล้ว กรุณาตรวจและกดบันทึกอีกครั้ง']); }
+        if (e.status === 409) { setCur(e.body.current); setErr([T.list.staleDrawer]); }
         else setErr(e.body?.errors ?? [e.message]);
       } else setErr([String(e)]);
     } finally { setBusy(false); }
@@ -595,7 +598,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Await
     setBusy(true); setErr([]);
     try { const r = await api.reopen(cur.vacancy_id, cur.row_version, name, reopening); setCur(r); setDraft({}); setReopening(null); loadHistory(cur.vacancy_id); }
     catch (e) {
-      if (e instanceof ApiError && e.status === 409 && e.body?.current) { setCur(e.body.current); setErr(['มีคนแก้แถวนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว']); }
+      if (e instanceof ApiError && e.status === 409 && e.body?.current) { setCur(e.body.current); setErr([T.list.staleReopen]); }
       else setErr(e instanceof ApiError ? (e.body?.errors ?? [e.message]) : [String(e)]);
     } finally { setBusy(false); }
   };
@@ -611,14 +614,14 @@ function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Await
       const g = statusGroup(plan);
       if (g === 'none') return <input value="-" disabled title="Plan นี้ไม่มีสถานะ" />;
       if (g === 'hold') return <input value="Hold" disabled title="ตั้งอัตโนมัติเมื่อเลือก Plan Hold" />;
-      if (planPicked) return <input value={effStatus || (g === 'external' ? 'รอ TA' : '-')} disabled title="ระบบตั้งสถานะเริ่มต้นตาม Plan เมื่อบันทึก" />;
-      if (!canEditStatus(me, plan)) return <input value={effStatus || (g === 'external' ? 'รอ TA' : '-')} disabled title={g === 'external' ? 'สถานะ External จัดการโดย TA / ADMIN' : undefined} />;
+      if (planPicked) return <input value={effStatus ? optLabel(effStatus) : (g === 'external' ? WAIT_TA_OPT : '-')} disabled title="ระบบตั้งสถานะเริ่มต้นตาม Plan เมื่อบันทึก" />;
+      if (!canEditStatus(me, plan)) return <input value={effStatus ? optLabel(effStatus) : (g === 'external' ? WAIT_TA_OPT : '-')} disabled title={g === 'external' ? 'สถานะ External จัดการโดย TA / ADMIN' : undefined} />;
       const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
-      return <select value={effStatus} onChange={e => setDraft({ ...draft, recruitment_status: e.target.value || null })}><option value="" />{dom.filter(o => planStatuses.includes(o.code)).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
+      return <select value={effStatus} onChange={e => setDraft({ ...draft, recruitment_status: e.target.value || null })}><option value="" />{dom.filter(o => planStatuses.includes(o.code)).map(o => <option key={o.code} value={o.code}>{optLabel(o.code)}</option>)}</select>;
     }
     if (k === 'recruiter') return <><RecruiterSelect value={val(k)} options={lk.recruiters} onChange={v => setDraft({ ...draft, recruiter: v })} />{cur.recruiter_unlisted && !('recruiter' in draft) && <Unlisted />}</>;
     const dom = DOMAIN[k];
-    if (dom) return <select value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value || null })}><option value="" />{lk.domains[dom]?.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
+    if (dom) return <select value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value || null })}><option value="" />{lk.domains[dom]?.map(o => <option key={o.code} value={o.code}>{k === 'fulfillment_plan' ? optLabel(o.code) : o.label}</option>)}</select>;
     if (DATES.has(k)) return <input type="date" value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value || null })} />;
     return <input value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value })} />;
   };
@@ -651,10 +654,10 @@ function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Await
     <div className="backdrop" onMouseDown={tryClose} />
     <div className="drawer">
       <button onClick={tryClose} style={{ float: 'right' }}>ปิด</button>
-      <h3>{isNew ? 'เพิ่มตำแหน่งใหม่' : `${cur.vacancy_no} · ${cur.store_code} ${cur.store_name}`}</h3>
+      <h3>{isNew ? (locked ? (prefill?.closed_vacancy_id ? T.titles.reopen : T.titles.reportVacancy) : T.titles.newPosition) : `${cur.vacancy_no} · ${cur.store_code} ${cur.store_name}`}</h3>
       {!isNew && <p>{cur.department} · {cur.position_title} ({cur.level}) · {cur.is_open === false ? <b>ไม่ว่าง (ปิดแล้ว)</b> : <b>ว่าง</b>}</p>}
       {!isNew && group !== 'none' && <div className="statusbox">
-        <span>{statusLabel}</span><b>{effStatus || (group === 'external' ? 'รอ TA' : '-')}</b>{pendingBadge(cur)}
+        <span>{statusLabel}</span><b>{effStatus ? optLabel(effStatus) : group === 'external' ? WAIT_TA_OPT : '-'}</b>{pendingBadge(cur)}
         <small>{cur.recruitment_status_changed_at ? `เปลี่ยนล่าสุด ${fmtDt(cur.recruitment_status_changed_at)} โดย ${cur.recruitment_status_changed_by ?? '-'}` : 'ยังไม่เคยบันทึกการเปลี่ยนสถานะ'}</small>
       </div>}
       {isNew && <>
@@ -668,7 +671,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Await
           <label className="chk"><input type="checkbox" checked={addBudget} onChange={e => setAddBudget(e.target.checked)} /> เพิ่มเข้า Budget ด้วย</label>
           {addBudget && <><label>Budget HC (เพิ่ม)</label><input type="number" min={1} step={1} value={budgetHc} onChange={e => setBudgetHc(e.target.value)} /></>}
           {!addBudget && makeVacancy && <small>ตำแหน่งนี้จะแสดงเป็น "ไม่มี Budget" ถ้าไม่อยู่ใน Budget</small>}
-          {addBudget && !makeVacancy && <small>เพิ่มเฉพาะ Budget — ตำแหน่งจะแสดงเป็นแถว "ไม่ว่าง" (filled) จนกว่าจะแจ้งว่าง</small>}
+          {addBudget && !makeVacancy && <small>เพิ่มเฉพาะ Budget — ตำแหน่งจะแสดงเป็น "ไม่ว่าง" จนกว่าจะแจ้งตำแหน่งว่าง</small>}
         </div>}
       </>}
       {isNew && (!me.can_add_position || locked || makeVacancy) && <><h3>ข้อมูลการเปิดตำแหน่ง</h3>
@@ -685,7 +688,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Await
             <p><button className="pri" disabled={busy || openInfoProblems(reopening).length > 0} onClick={doReopen}>ยืนยันเปิดหาทดแทน</button> <button onClick={() => setReopening(null)}>ยกเลิก</button></p></div>
         : <p><button className="pri" onClick={() => setReopening({})}>เปิดหาทดแทน</button></p>)}
       {!isNew && budget && budget.length > 0 && <details className="budget"><summary>Budget vs Vacancy ของสาขา {cur.store_code} (แผนก × Level)</summary>
-        <table><thead><tr><th>Department</th><th>Level</th><th>Budget</th><th>Open</th><th>Rate</th></tr></thead>
+        <table><thead><tr><th>Department</th><th>Level</th><th>Budget (คน)</th><th>อัตราว่าง (คน)</th><th>อัตราว่าง (%)</th></tr></thead>
           <tbody>{budget.map(b => <tr key={`${b.department}|${b.level}`} className={b.department === cur.department && b.level === cur.level ? 'me' : ''}>
             <td>{b.department}</td><td>{b.level}</td><td>{b.no_budget ? <span className="pill nb">ไม่มี Budget</span> : b.budget_hc}</td><td>{b.vacancy_hc}</td>
             <td>{b.vacancy_rate === null ? '-' : `${(b.vacancy_rate * 100).toFixed(0)}%`}{!b.no_budget && b.vacancy_hc > b.budget_hc && <span className="pill nb">เกิน</span>}</td></tr>)}</tbody></table></details>}

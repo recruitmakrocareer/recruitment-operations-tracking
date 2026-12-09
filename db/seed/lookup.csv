@@ -1,24 +1,24 @@
 domain,code,label
-fulfillment_plan,External Recruit,External Recruit – สรรหาจากภายนอก
-fulfillment_plan,Internal Promote,Internal Promote – เลื่อนตำแหน่งพนักงานภายใน
-fulfillment_plan,Internal Transfer,Internal Transfer – โยกย้ายพนักงานภายใน
-fulfillment_plan,Hold,Hold – ชะลอการเติมอัตรา
+fulfillment_plan,External Recruit,External Recruit · สรรหาจากภายนอก
+fulfillment_plan,Internal Promote,Internal Promote · เลื่อนตำแหน่งพนักงานภายใน
+fulfillment_plan,Internal Transfer,Internal Transfer · โยกย้ายพนักงานภายใน
+fulfillment_plan,Hold,Hold · ชะลอการเติมอัตรา
 internal_status,Approved,Approved – Awaiting Effective Date – อนุมัติแล้ว รอวันที่มีผล
 internal_status,Candidate Identified,Candidate Identified – ระบุตัวผู้มีศักยภาพแล้ว
 internal_status,No Candidate,No Candidate – ยังไม่มีผู้สมัคร/ผู้มีศักยภาพภายใน
 internal_status,Not Applicable,Not Applicable – ไม่มีแผนใช้ Internal Candidate
 internal_status,Pending Approval,Pending Approval – รออนุมัติ Promote / Transfer
 internal_status,Under Assessment,Under Assessment – อยู่ระหว่างประเมิน
-recruitment_status,Recruiting,Recruiting
-recruitment_status,Review CV,Review CV
-recruitment_status,Interview,Interview
-recruitment_status,Hiring,Hiring
-recruitment_status,Onboarding,Onboarding
-recruitment_status,Closed,Closed
-internal_progress,In Progress,In Progress
-internal_progress,Promote Done,Promote Done
-internal_progress,Transfer Done,Transfer Done
-hold_status,Hold,Hold
+recruitment_status,Recruiting,Recruiting · กำลังสรรหา
+recruitment_status,Review CV,Review CV · คัดกรองใบสมัคร
+recruitment_status,Interview,Interview · สัมภาษณ์
+recruitment_status,Hiring,Hiring · เสนอจ้าง
+recruitment_status,Onboarding,Onboarding · เตรียมเริ่มงาน
+recruitment_status,Closed,Closed · ปิดการสรรหา
+internal_progress,In Progress,In Progress · กำลังดำเนินการ
+internal_progress,Promote Done,Promote Done · เลื่อนตำแหน่งเรียบร้อย
+internal_progress,Transfer Done,Transfer Done · โยกย้ายเรียบร้อย
+hold_status,Hold,Hold · ชะลอการเติมอัตรา
 vacancy_reason,Resignation,พนักงานลาออก (Resignation)
 vacancy_reason,Transfer Out,โอนย้าย (Transfer Out)
 vacancy_reason,Promotion,ปรับตำแหน่ง/เลื่อนตำแหน่ง (Promotion)

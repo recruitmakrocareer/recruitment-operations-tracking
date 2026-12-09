@@ -31,7 +31,7 @@ export function fmtDmy(ymd?: string | null): string {
 }
 /** Thai labels for fields shown in the audit log (current + retired columns) */
 export const FIELD_TH: Record<string, string> = {
-  vacancy_info: 'ข้อมูลการเปิดตำแหน่ง', recruitment_status: 'สถานะสรรหา', effective_date: 'วันที่มีผล', fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer', recruiter: 'Recruiter',
+  vacancy_info: 'ข้อมูลการเปิดตำแหน่ง', recruitment_status: 'สถานะความคืบหน้า', effective_date: 'วันที่มีผล', fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer', recruiter: 'Recruiter',
   start_date: 'วันเริ่มงาน', headcount: 'จำนวน (HC)', department: 'แผนก', level: 'Position Level', position_title: 'ตำแหน่ง', store: 'สาขา', cycle: 'รอบการสรรหา',
   vacancy_confirmed: 'ยืนยัน Vacancy (เดิม)', current_coverage: 'Coverage ปัจจุบัน (เดิม)', internal_decision_date: 'วันที่ตัดสินใจ (เดิม)',
   external_required: 'ต้องสรรหาภายนอก (เดิม)', offer_date: 'วันที่เสนอ Offer (เดิม)', hr_remark: 'หมายเหตุ HR (เดิม)', recruit_remark: 'หมายเหตุ TA (เดิม)',

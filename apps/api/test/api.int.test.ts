@@ -243,8 +243,7 @@ describe('api', () => {
     await ensureRecruiter('Recruiter Test');
     await patchAs(TA, id, { recruiter: 'Recruiter Test' });
     const reopen = (who: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(who), payload: { acting_name: 'Test User', ...INFO, ...payload } });
-    // ADMIN: the Budget cap (HR only) is checked before the cycle state, so an open cycle would answer 422 for HR; ADMIN isolates the "cycle still open" rule
-    assert.equal((await reopen(ADMIN, {})).statusCode, 409, 'cycle still open');
+    assert.equal((await reopen(hrEmail, {})).statusCode, 409, 'cycle still open (checked before the Budget cap)');
     assert.equal((await patchAs(TA, id, { recruitment_status: 'Recruiting' })).statusCode, 200);
     assert.ok((await cyclesOf(id))[0].recruiting_started_at, 'recruiting_started_at set');
     assert.equal((await cyclesOf(id))[0].closed_at, null);
@@ -288,7 +287,7 @@ describe('api', () => {
     assert.ok(audit0Has(audit0(await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })), 'vacancy_info'), 'reason + dates are audited');
     const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })).json().rows as any[];
     assert.ok(audit.some(a => a.action === 'REOPEN'));
-    assert.equal((await reopen(ADMIN, {})).statusCode, 409, 'new cycle is open again');
+    assert.equal((await reopen(hrEmail, {})).statusCode, 409, 'new cycle is open again');
     } finally {
       if ((await ownerOf()) !== originalOwner) await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as(ADMIN), payload: { department: dept, recruiter: originalOwner ?? '', acting_name: 'Test User' } });
     }
@@ -369,13 +368,15 @@ describe('list filters, export.xlsx', () => {
     assert.match(String(res.headers['content-type']), /spreadsheetml\.sheet/);
     assert.match(String(res.headers['content-disposition']), /filename="Vacancy_\d{8}\.xlsx"/);
     const head = (ws.getRow(1).values as any[]).slice(1);
-    assert.deepEqual(head, ['Vacancy No', 'Store Code', 'Store Name', 'Region', 'Department', 'Position', 'Position Level', 'Fulfillment Plan', 'Status', 'Recruiter', 'เปิดรอบ', 'เริ่มสรรหา', 'Aging (วัน)', 'Last Update', 'Updated By', 'สาเหตุที่ว่าง', 'วันที่มีผลของพนักงาน', 'วันที่ต้องการเริ่มสรรหา']);
+    assert.deepEqual(head, ['Vacancy No', 'Store Code', 'Store Name', 'Region', 'Department', 'Position', 'Position Level', 'Fulfillment Plan', 'สถานะความคืบหน้า (Progress Status)', 'Recruiter', 'เปิดรอบ', 'เริ่มสรรหา', 'Aging (วัน)', 'Last Update', 'Updated By', 'สาเหตุที่ว่าง', 'วันที่มีผลของพนักงาน', 'วันที่ต้องการเริ่มสรรหา']);
     assert.equal((ws.getRow(1).getCell(1).fill as any).fgColor.argb, 'FF306FC7');
     assert.equal(ws.views[0].state, 'frozen'); assert.equal((ws.views[0] as any).ySplit, 1);
     const rows: any[][] = []; ws.eachRow((r, n) => { if (n > 1) rows.push((r.values as any[]).slice(1)); });
     const mine = await list(hrEmail);
     assert.equal(rows.length, mine.length);
     assert.ok(rows.every(r => String(r[1]).trim() === hrStore), 'only own store');
+    assert.ok(rows.filter(r => r[7]).every(r => / · /.test(String(r[7]))), 'plan exported as "EN · ไทย"');
+    assert.ok(rows.filter(r => r[8]).every(r => / · /.test(String(r[8]))), 'status exported as "EN · ไทย"');
     const first = rows[0]; assert.ok(first[10] instanceof Date, 'เปิดรอบ is a real date'); assert.ok(first[13] instanceof Date, 'Last Update is a real date');
     const aud = (await (await getPool()).request().input('e', hrEmail).query(`SELECT TOP 1 new_value, action FROM vm.audit_log WHERE user_email = @e AND action = 'EXPORT' ORDER BY audit_id DESC`)).recordset[0];
     assert.equal(aud.new_value, String(mine.length));

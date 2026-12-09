@@ -47,6 +47,8 @@ const EXTERNAL_PLAN_SQL = `v.fulfillment_plan = N'External Recruit'`;
 const INTERNAL_PLAN_SQL = `v.fulfillment_plan IN (N'Internal Promote', N'Internal Transfer')`;
 const OUT_OF_BUDGET = 'ตำแหน่งนี้ไม่อยู่ใน Budget หรือว่างครบตาม Budget แล้ว กรุณาติดต่อ Admin';
 const OTHER_REASON = 'Other';
+/** External plan without a status yet (waiting for TA) */
+const WAIT_TA = 'รอ TA · รอทีมสรรหาอัปเดต';
 /** the three mandatory facts captured every time a position is opened (new vacancy, "เปิดหาทดแทน", ADMIN add) */
 interface OpenInfo { reason: string; note: string | null; incumbent: string; start: string }
 function openInfoFrom(b: Row, lk: { map: Record<string, Set<string>> }): [OpenInfo | null, string[]] {
@@ -320,12 +322,14 @@ export async function createApp(): Promise<FastifyInstance> {
     const BKK_MS = 7 * 3600_000; // Excel has no time zone: store Bangkok wall-clock time as the cell value
     const dt = (iso: string | null) => (iso ? new Date(new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + 'Z').getTime() + BKK_MS) : null);
     const lkx = await lookups(); const dayCell = (iso: string | null) => (iso ? new Date(iso + 'T00:00:00Z') : null); // plain date, Gregorian (ค.ศ.)
+    // plan / status are exported as "EN · ไทย" (labels of ref.lookup, seeded from db/seed/lookup.csv)
+    const txt = new Map<string, string>(['fulfillment_plan', 'recruitment_status', 'internal_progress', 'hold_status'].flatMap(d => (lkx.list[d] ?? []).map(o => [o.code, o.label] as [string, string])));
     const wb = new ExcelJS.Workbook(); wb.creator = 'Vacancy Management';
     const ws = wb.addWorksheet('Vacancy', { views: [{ state: 'frozen', ySplit: 1 }] });
     ws.columns = [
       { header: 'Vacancy No', key: 'vacancy_no', width: 14 }, { header: 'Store Code', key: 'store_code', width: 11 }, { header: 'Store Name', key: 'store_name', width: 24 },
       { header: 'Region', key: 'region', width: 18 }, { header: 'Department', key: 'department', width: 20 }, { header: 'Position', key: 'position_title', width: 30 },
-      { header: 'Position Level', key: 'level', width: 18 }, { header: 'Fulfillment Plan', key: 'fulfillment_plan', width: 24 }, { header: 'Status', key: 'status', width: 16 },
+      { header: 'Position Level', key: 'level', width: 18 }, { header: 'Fulfillment Plan', key: 'fulfillment_plan', width: 24 }, { header: 'สถานะความคืบหน้า (Progress Status)', key: 'status', width: 34 },
       { header: 'Recruiter', key: 'recruiter', width: 20 }, { header: 'เปิดรอบ', key: 'opened', width: 18, style: { numFmt: 'dd/mm/yyyy hh:mm' } },
       { header: 'เริ่มสรรหา', key: 'started', width: 18, style: { numFmt: 'dd/mm/yyyy hh:mm' } }, { header: 'Aging (วัน)', key: 'aging', width: 12 },
       { header: 'Last Update', key: 'updated', width: 18, style: { numFmt: 'dd/mm/yyyy hh:mm' } }, { header: 'Updated By', key: 'updated_by', width: 22 },
@@ -338,7 +342,8 @@ export async function createApp(): Promise<FastifyInstance> {
     for (const r of rs.recordset) {
       ws.addRow({
         vacancy_no: r.vacancy_no, store_code: String(r.store_code).trim(), store_name: r.store_name, region: r.regional_group, department: r.department, position_title: r.position_title, level: r.level,
-        fulfillment_plan: r.fulfillment_plan, status: allowedStatuses(r.fulfillment_plan).includes(r.recruitment_status) ? r.recruitment_status : null, recruiter: r.recruiter,
+        fulfillment_plan: r.fulfillment_plan ? (txt.get(r.fulfillment_plan) ?? r.fulfillment_plan) : null,
+        status: allowedStatuses(r.fulfillment_plan).includes(r.recruitment_status) ? (txt.get(r.recruitment_status) ?? r.recruitment_status) : (r.is_open && statusGroup(r.fulfillment_plan) === 'external' ? WAIT_TA : null), recruiter: r.recruiter,
         opened: dt(r.cycle_opened_at), started: dt(r.recruiting_started_at), aging: r.aging_days, updated: dt(r.updated_at), updated_by: r.updated_by_name,
         vreason: r.vacancy_reason ? (reasonLabel(lkx, r.vacancy_reason)) : null, veff: dayCell(r.incumbent_effective_date), vstart: dayCell(r.requested_start_date),
       });
@@ -706,6 +711,10 @@ export async function createApp(): Promise<FastifyInstance> {
     const name = b.acting_name.trim();
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
+      // "cycle still open" (409) is answered before the Budget cap (422): an open vacancy counts itself in the group's open HC
+      const st0 = (await new sql.Request(tx).input('id', sql.Int, id).query(`SELECT (SELECT TOP 1 closed_at FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id ORDER BY cycle_no DESC) AS closed_at,
+          (SELECT COUNT(*) FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id) AS cycles, v.is_open FROM vm.vacancy v WHERE v.vacancy_id = @id`)).recordset[0];
+      if (st0 && (st0.cycles ? !st0.closed_at : !!st0.is_open)) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด เปิดหาทดแทนไม่ได้' }); }
       // same Budget rule as reporting a new position: the open vacancies of the group plus this one must fit budget_hc (ADMIN is not limited)
       if (!canAddPosition(p.role)) {
         const g = (await new sql.Request(tx).input('s', sql.Char(3), cur.store_code.trim()).input('d', sql.NVarChar(80), cur.department).input('l', sql.NVarChar(60), cur.level).query(`SELECT b.budget_hc,

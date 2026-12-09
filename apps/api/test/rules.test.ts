@@ -92,3 +92,28 @@ test('seed normalisation (V015 mapping): external + internal + hold + no plan + 
   assert.deepEqual(normalizeLegacyVacancy('Parallel Search', 'Recruiting'), { plan: 'External Recruit', status: 'Recruiting', closed: false });
   assert.deepEqual(normalizeLegacyVacancy('Cancel / No Replacement', null), { plan: null, status: null, closed: true });
 });
+
+// ---- wording (apps/web/src/labels.ts is the single place for shared user-visible text) ----
+import { readdirSync } from 'node:fs';
+const webSrc = new URL('../../web/src/', import.meta.url);
+const webFiles = readdirSync(webSrc).filter(f => /\.(tsx?|css)$/.test(f));
+
+test('web wording: no "แถว" and no "Queue" anywhere in the web sources', () => {
+  for (const f of webFiles) {
+    const text = readFileSync(new URL(f, webSrc), 'utf8');
+    assert.ok(!text.includes('แถว'), `${f} contains "แถว"`);
+    assert.ok(!/queue/i.test(text), `${f} contains "Queue"`);
+  }
+});
+
+test('labels.ts: every plan / status has a Thai text identical to the lookup.csv label ("EN · ไทย")', () => {
+  const labels = readFileSync(new URL('labels.ts', webSrc), 'utf8');
+  const th: Record<string, string> = {};
+  for (const m of labels.matchAll(/^\s*'([^']+)':\s*'([^']+)',?\s*$/gm)) th[m[1]] = m[2];
+  const lk = parseCsv(readFileSync(new URL('../../../db/seed/lookup.csv', import.meta.url), 'utf8'));
+  const codes = lk.filter(r => ['fulfillment_plan', 'recruitment_status', 'internal_progress', 'hold_status'].includes(r.domain));
+  assert.ok(codes.length >= 13);
+  for (const r of codes) { assert.ok(th[r.code], `labels.ts has no Thai text for ${r.code}`); assert.equal(r.label, `${r.code} · ${th[r.code]}`, r.code); }
+  assert.ok(labels.includes("progress: 'สถานะความคืบหน้า (Progress Status)'"));
+  assert.ok(!labels.includes('Recruitment Status'));
+});
