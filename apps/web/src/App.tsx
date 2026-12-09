@@ -28,6 +28,16 @@ function RecruiterSelect({ value, options, onChange, disabled, className }: { va
     {unlisted && <option value={value}>{value} (ไม่อยู่ในรายชื่อ)</option>}
     {options.map(n => <option key={n} value={n}>{n}</option>)}</select>;
 }
+/** dropdown of known values (e.g. the store's Budget) that still lets the user type any other value */
+function ComboSelect({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
+  const [other, setOther] = useState(false);
+  const isOther = other || (value !== '' && !options.includes(value));
+  return <>
+    <select value={isOther ? '__other__' : value} onChange={e => { if (e.target.value === '__other__') { setOther(true); onChange(''); } else { setOther(false); onChange(e.target.value); } }}>
+      <option value="">- เลือก -</option>{options.map(o => <option key={o} value={o}>{o}</option>)}<option value="__other__">อื่นๆ (พิมพ์เอง)…</option></select>
+    {isOther && <input style={{ marginTop: 6 }} autoFocus={other && value === ''} value={value} maxLength={80} placeholder="พิมพ์ค่าเอง" onChange={e => onChange(e.target.value)} />}
+  </>;
+}
 const Unlisted = () => <span className="pill unlisted" title="ชื่อนี้ไม่อยู่ในรายชื่อ Recruiter ที่ใช้งานอยู่ — ให้ ADMIN เพิ่มชื่อ หรือเลือกชื่อใหม่">ไม่อยู่ในรายชื่อ</span>;
 
 const ActingCtx = createContext<{ ensure: () => Promise<string | null> }>({ ensure: async () => null });
@@ -468,7 +478,15 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
     return <input value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value })} />;
   };
   const [budget, setBudget] = useState<Row[] | null>(null);
-  useEffect(() => { if (row?.store_code) api.budgetStore(String(row.store_code).trim()).then(r => setBudget(r.rows)).catch(() => setBudget(null)); }, [row]);
+  // Budget of the store: drawer table for an existing vacancy, department / level suggestions for a new one
+  const budgetStoreCode = String(isNew ? (draft.store_code ?? '') : (row?.store_code ?? '')).trim();
+  useEffect(() => { setBudget(null); if (budgetStoreCode) api.budgetStore(budgetStoreCode).then(r => setBudget(r.rows)).catch(() => setBudget(null)); }, [budgetStoreCode]);
+  /** opened from a "not vacant" row: store / department / level are fixed, only the title and the Plan can change */
+  const locked = isNew && !!prefill?.store_code && !!prefill?.department && !!prefill?.level;
+  const uniq = (xs: string[]) => [...new Set(xs)].sort((a, b) => a.localeCompare(b, 'th'));
+  const budgetDepts = budget && budget.length ? uniq(budget.map(b => b.department)) : lk.departments;
+  const levelsOfDept = budget && budget.length ? uniq(budget.filter(b => !draft.department || b.department === draft.department).map(b => b.level)) : [];
+  const budgetLevels = levelsOfDept.length ? levelsOfDept : budget && budget.length ? uniq(budget.map(b => b.level)) : lk.levels;
   const noteProblem = note.trim() ? textProblem(note, 'Note') : null;
   const dirty = Object.keys(draft).length > 0;
   const unsaved = Object.keys(draft).some(k => draft[k] !== (prefill ?? {})[k]) || note.trim() !== '' || reopening !== null; // a prefilled new-position form is not "unsaved" until edited
@@ -490,12 +508,13 @@ function Drawer({ me, lk, row, onClose, prefill }: { me: Me; lk: Awaited<ReturnT
         <small>{cur.recruitment_status_changed_at ? `เปลี่ยนล่าสุด ${fmtDt(cur.recruitment_status_changed_at)} โดย ${cur.recruitment_status_changed_by ?? '-'}` : 'ยังไม่เคยบันทึกการเปลี่ยนสถานะ'}</small>
       </div>}
       {isNew && <>
-        <label>สาขา</label><select value={draft.store_code ?? ''} onChange={e => setDraft({ ...draft, store_code: e.target.value })}><option value="" />{lk.stores.map(s => <option key={s.code} value={s.code}>{s.code} {s.name}</option>)}</select>
-        <label>แผนก</label><input list="dep" value={draft.department ?? ''} onChange={e => setDraft({ ...draft, department: e.target.value })} /><datalist id="dep">{lk.departments.map(d => <option key={d} value={d} />)}</datalist>
-        <label>Level</label><input list="lvl" value={draft.level ?? ''} onChange={e => setDraft({ ...draft, level: e.target.value })} /><datalist id="lvl">{lk.levels.map(d => <option key={d} value={d} />)}</datalist>
+        {locked && <div className="warn">แจ้งตำแหน่งว่างจากตำแหน่งตาม Budget — สาขา / แผนก / Level ถูกล็อก แก้ได้เฉพาะชื่อตำแหน่งและ Fulfillment Plan</div>}
+        <label>สาขา</label><select disabled={locked} value={draft.store_code ?? ''} onChange={e => setDraft({ ...draft, store_code: e.target.value, department: '', level: '' })}><option value="" />{lk.stores.map(s => <option key={s.code} value={s.code}>{s.code} {s.name}</option>)}</select>
+        <label>แผนก{!locked && budget && budget.length > 0 && <small> · เลือกจาก Budget ของสาขา หรือพิมพ์ค่าอื่น</small>}</label>{locked ? <input disabled value={draft.department ?? ''} /> : <ComboSelect key={`dep-${draft.store_code}`} value={draft.department ?? ''} options={budgetDepts} onChange={v => setDraft({ ...draft, department: v })} />}
+        <label>Level</label>{locked ? <input disabled value={draft.level ?? ''} /> : <ComboSelect key={`lvl-${draft.store_code}`} value={draft.level ?? ''} options={budgetLevels} onChange={v => setDraft({ ...draft, level: v })} />}
         <label>ชื่อตำแหน่ง</label><input value={draft.position_title ?? ''} onChange={e => setDraft({ ...draft, position_title: e.target.value })} />
       </>}
-      {fields.map(k => <div key={k}><label>{k === 'recruitment_status' ? statusLabel : (FIELD_LABEL[k] ?? k)}</label>{input(k)}</div>)}
+      {(locked ? fields.filter(k => k === 'fulfillment_plan') : fields).map(k => <div key={k}><label>{k === 'recruitment_status' ? statusLabel : (FIELD_LABEL[k] ?? k)}</label>{input(k)}</div>)}
       {!isNew && cur.start_date && !fields.includes('start_date') && cur.recruitment_status === 'Onboarding' && <p>วันเริ่มงาน: <b>{fmtDate(cur.start_date)}</b></p>}
       {err.map((e, i) => <div className="err" key={i}>{e}</div>)}
       {(isNew || canSave) && <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button></p>}

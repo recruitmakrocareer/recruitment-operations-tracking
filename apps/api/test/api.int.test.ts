@@ -638,3 +638,55 @@ describe('list include_filled (Manpower Budget positions that are not vacant)', 
     assert.equal(await ex('?include_filled=1'), await ex('')); assert.equal((await ex('')) - 1, plain.length, 'export = vacancies only');
   });
 });
+
+describe('create from a "not vacant" Budget row / new position outside the Budget', () => {
+  const ADMIN = 'admin.test@cpaxtra.co.th';
+  const enc = encodeURIComponent;
+  const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
+  const create = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/vacancies', headers: as(hrEmail), payload: { acting_name: 'Test HR', store_code: hrStore, ...payload } });
+  const dept = 'Test Dept Budget Form', level = 'Test Level Budget';
+
+  it('POST for a store x department x level that is in the Budget: filled_hc drops, the new row is open; same group outside the Budget is accepted as no_budget', async () => {
+    const made: number[] = [];
+    // a private budget group (3 HC) so the real Budget is never consumed
+    await q(`DELETE FROM core.manpower_budget WHERE store_code = @s AND department = @d AND level = @l`, { s: hrStore, d: dept, l: level });
+    await q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase, updated_by) VALUES (@s, @d, @l, 3, 'Test', N'test')`, { s: hrStore, d: dept, l: level });
+    try {
+      const filledOf = async () => ((await app.inject({ url: `/api/vacancies?include_filled=1&department=${enc(dept)}`, headers: as(hrEmail) })).json().rows as any[]);
+      const before = (await filledOf()).filter(r => r.row_type === 'filled'); assert.equal(before.length, 1); assert.equal(before[0].filled_hc, 3); assert.equal(before[0].level, level);
+      // title and plan come from the form; store / department / level are exactly what the filled row carried
+      const res = await create({ department: dept, level, position_title: 'Budget Form Position', fulfillment_plan: 'External Recruit' });
+      assert.equal(res.statusCode, 201, res.body); made.push(res.json().vacancy_id);
+      assert.equal(res.json().fulfillment_plan, 'External Recruit'); assert.equal(res.json().store_code.trim(), hrStore); assert.equal(res.json().department, dept); assert.equal(res.json().level, level);
+      const after = await filledOf();
+      assert.equal(after.filter(r => r.row_type === 'filled')[0].filled_hc, 2, 'one HC moved from "not vacant" to vacant');
+      assert.equal(after.filter(r => r.row_type === 'open').length, 1);
+      const grp = ((await app.inject({ url: `/api/budget/store/${hrStore}`, headers: as(hrEmail) })).json().rows as any[]).find(r => r.department === dept && r.level === level);
+      assert.equal(grp.budget_hc, 3); assert.equal(grp.vacancy_hc, 1); assert.equal(grp.no_budget, false);
+      // outside the Budget: not blocked, simply reported as no_budget by the existing views
+      const other = await create({ department: dept, level: level + ' Other', position_title: 'Outside Budget Position' });
+      assert.equal(other.statusCode, 201, other.body); made.push(other.json().vacancy_id);
+      const nb = ((await app.inject({ url: '/api/budget/no-budget', headers: as(ADMIN) })).json().rows as any[]).find(r => r.store_code === hrStore && r.department === dept && r.level === level + ' Other');
+      assert.ok(nb && nb.no_budget === true && nb.vacancy_hc === 1, 'shown as no_budget');
+      const grp2 = ((await app.inject({ url: `/api/budget/store/${hrStore}`, headers: as(hrEmail) })).json().rows as any[]).find(r => r.level === level + ' Other');
+      assert.equal(grp2.no_budget, true);
+      // a brand-new department / level typed by hand is accepted too
+      const typed = await create({ department: 'Test Dept Typed ' + Date.now(), level: 'Typed Level', position_title: 'Typed Position' }); assert.equal(typed.statusCode, 201, typed.body); made.push(typed.json().vacancy_id);
+      // validation is unchanged: missing fields still 422
+      assert.equal((await create({ department: dept, level })).statusCode, 422, 'position_title required');
+    } finally {
+      if (made.length) {
+        const ids = made.map(Number).join(',');
+        await q(`DELETE FROM vm.vacancy_comment WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy_cycle WHERE vacancy_id IN (${ids}); DELETE FROM vm.audit_log WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy WHERE vacancy_id IN (${ids});`);
+      }
+      await q(`DELETE FROM core.manpower_budget WHERE store_code = @s AND department = @d AND level = @l`, { s: hrStore, d: dept, l: level });
+    }
+  });
+
+  it('the store Budget supplies department / level suggestions (HR may only read their own store)', async () => {
+    const r = await app.inject({ url: `/api/budget/store/${hrStore}`, headers: as(hrEmail) }); assert.equal(r.statusCode, 200);
+    const rows = r.json().rows as any[]; assert.ok(rows.every(x => x.store_code === hrStore));
+    assert.ok(new Set(rows.map(x => x.department)).size >= 1 && new Set(rows.map(x => x.level)).size >= 1);
+    assert.equal((await app.inject({ url: `/api/budget/store/${otherStore}`, headers: as(hrEmail) })).statusCode, 404);
+  });
+});
