@@ -21,7 +21,7 @@ export function KpiCard({ label, value, unit, loading, tone = 'blue', basis, hin
   const body = loading ? <Skeleton className="my-1 h-8 w-24" />
     : value === null || value === undefined ? <b className="block text-base font-semibold text-muted-foreground">{insufficient}</b>
     : <b className={cn('block text-3xl font-bold leading-tight tabular-nums', t.num)}>{value}{unit && <span className="ml-1 text-sm font-medium text-muted-foreground">{unit}</span>}</b>;
-  const className = cn('flex flex-col border-l-4 transition-colors', t.bar,
+  const className = cn('tile flex flex-col border-l-4 transition-colors', t.bar,
     onClick && 'cursor-pointer hover:border-primary hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40');
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } };
   return <Card className={className} aria-busy={loading || undefined} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick} onKeyDown={onClick ? onKeyDown : undefined}>
