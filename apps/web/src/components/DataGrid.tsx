@@ -1,10 +1,11 @@
 // Data grid for the position list. TanStack Table (v8, MIT) builds the header/cell model; TanStack Virtual (MIT) renders only the visible rows
 // once the list is long (ADMIN can open ~2,900). Sorting and filtering stay outside (URL / API), so the grid never changes which rows exist.
+// Header button, row/cell look, skeleton and empty row follow ReUI data-grid (MIT) - see docs/ui-components.md.
 // Pattern reference: shadcn/ui "Data Table" https://ui.shadcn.com/docs/components/data-table
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
+import { DataGridColumnHeader, ariaSort } from './DataGridColumnHeader';
 import { cn } from '@/lib/utils';
 
 export interface GridColumn<T> {
@@ -18,9 +19,10 @@ export interface GridColumn<T> {
 export const VIRTUALIZE_FROM = 120; // below this many rows everything is rendered (plain table)
 const EST = 64;
 
-export function DataGrid<T>({ rows, columns, getKey, rowClass, onRowClick, sort, onSort, label }: {
+export function DataGrid<T>({ rows, columns, getKey, rowClass, onRowClick, sort, onSort, label, empty }: {
   rows: T[]; columns: GridColumn<T>[]; getKey: (r: T) => string; rowClass?: (r: T) => string; onRowClick?: (r: T) => void;
   sort: { key: string; dir: 'asc' | 'desc' }; onSort: (key: string) => void; label: string;
+  empty?: ReactNode; // shown inside the table (header stays) when there are no rows
 }) {
   const defs: ColumnDef<T>[] = columns.map(c => ({ id: c.id, header: c.header, cell: ctx => c.cell(ctx.row.original) }));
   const table = useReactTable({ data: rows, columns: defs, getCoreRowModel: getCoreRowModel(), manualSorting: true, getRowId: r => getKey(r) });
@@ -43,11 +45,11 @@ export function DataGrid<T>({ rows, columns, getKey, rowClass, onRowClick, sort,
     <table className="dt" aria-label={label} aria-rowcount={model.length}>
       <thead><tr>{hdr.map((h, i) => {
         const c = columns[i]; const on = c.sortKey && sort.key === c.sortKey;
-        return <th key={h.id} className={c.sortKey ? 'sortable' : undefined} aria-sort={c.sortKey ? (on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
-          onClick={c.sortKey ? () => onSort(c.sortKey!) : undefined}>
-          {c.sortKey ? <span className="thbtn">{c.header}{on ? (sort.dir === 'asc' ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />) : <ChevronsUpDown className="idle" aria-hidden="true" />}</span> : c.header}
+        return <th key={h.id} scope="col" className={c.sortKey ? 'sortable' : undefined} aria-sort={c.sortKey ? ariaSort(!!on, sort.dir) : undefined}>
+          <DataGridColumnHeader title={c.header} sortable={!!c.sortKey} active={!!on} dir={sort.dir} onSort={() => onSort(c.sortKey!)} />
         </th>; })}</tr></thead>
       <tbody>
+        {model.length === 0 && empty && <tr className="emptyrow"><td colSpan={columns.length}>{empty}</td></tr>}
         {padTop > 0 && <tr className="vspace" aria-hidden="true"><td colSpan={columns.length} style={{ height: padTop }} /></tr>}
         {items.map(it => {
           const row = model[it.index]; const r = row.original;

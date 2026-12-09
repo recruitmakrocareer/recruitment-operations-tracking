@@ -31,6 +31,15 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
       const trig = pg.locator('tbody tr.row').first().locator('.qe').nth(1); await trig.click();
       await pg.getByRole('option', { name: 'Somchai' }).click(); await pg.waitForTimeout(400);
       check('desktop: inline Recruiter edit saved (PATCH sent, Saved state shown)', patched === 1 && (await pg.locator('tbody tr.row').first().innerText()).includes('บันทึกแล้ว'));
+      // scroll position: Drawer close restores it; opening the list always starts at the top
+      await pg.evaluate(() => window.scrollTo(0, 3000)); await pg.waitForTimeout(500);
+      const y0 = await pg.evaluate(() => window.scrollY);
+      await pg.mouse.click(300, 400); await pg.waitForSelector('.drawer'); await pg.waitForTimeout(300);
+      await pg.keyboard.press('Escape'); await pg.waitForTimeout(700);
+      const y1 = await pg.evaluate(() => window.scrollY);
+      check(`desktop: closing the Drawer restores scroll (${y0}→${y1})`, Math.abs(y1 - y0) < 5 && y0 > 1000);
+      await pg.evaluate(() => window.scrollTo(0, 2500)); await pg.reload(); await pg.waitForSelector('td[data-label]'); await pg.waitForTimeout(600);
+      check('desktop: list opens at the top after reload', (await pg.evaluate(() => window.scrollY)) === 0);
     } else {
       await pg.evaluate(() => window.scrollTo(0, 20000)); await pg.waitForTimeout(500);
       const cnt = await pg.locator('tbody tr.row').count(); check(`mobile: cards virtualised after scroll (${cnt})`, cnt > 3 && cnt < 80);

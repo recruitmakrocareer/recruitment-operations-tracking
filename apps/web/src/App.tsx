@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type Me, type Row } from './api';
 import { clearLegacyActing, getActing, saveActing } from './acting';
 import { ACTION_TH, FIELD_TH, fmtAsOf, fmtDate, fmtDmy, fmtDt } from './format';
@@ -342,10 +342,22 @@ const QUICK: { label: string; set: Record<string, string> }[] = [
   { label: 'กำลังสรรหา', set: { status: 'Recruiting' } }, { label: 'คัดกรองใบสมัคร', set: { status: 'Review CV' } },
   { label: 'สัมภาษณ์', set: { status: 'Interview' } }, { label: 'เสนอจ้าง', set: { status: 'Hiring' } }, { label: 'เตรียมเริ่มงาน', set: { status: 'Onboarding' } },
 ];
+/** remembers window scroll while a Drawer is open and puts it back when it closes */
+function ScrollKeeper({ open }: { open: boolean }) {
+  const y = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (open) { y.current = window.scrollY; return; }
+    const back = y.current; y.current = null;
+    if (back !== null) { window.scrollTo(0, back); requestAnimationFrame(() => window.scrollTo(0, back)); }
+  }, [open]);
+  return null;
+}
 function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> }) {
   const confirm = useConfirm();
   const [rows, setRows] = useState<Row[]>([]);
   const [loaded, setLoaded] = useState(false); const [loadErr, setLoadErr] = useState('');
+  // always start at the top (no browser scroll restoration, no carry-over from the dashboard); coming back from a Drawer restores the old position
+  useLayoutEffect(() => { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0); }, []);
   const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null);
   // filters + sort live in the URL (?plan=...&sort=store&dir=desc) so a link restores the same view
   const [f, setF] = useState(readFilters);
@@ -513,10 +525,12 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         </TooltipTrigger><TooltipContent>{T.list.filledToggle}</TooltipContent></Tooltip><small id="filled-help" className="sr-only">{T.list.filledToggle}</small>
         {me.can_add_position && <Button onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</Button>}
       </div>
-      {!loaded ? <SkeletonTable cols={7} /> : loadErr ? <EmptyState kind="error" message={T.list.loadError} onRetry={load} /> : sortedRows.length === 0 ? <EmptyState kind={hasFilter ? 'filtered' : 'empty'} message={hasFilter ? undefined : T.list.empty} onClear={() => setF({ ...EMPTY_FILTERS })} /> :
+      {!loaded ? <SkeletonTable cols={7} /> : loadErr ? <EmptyState kind="error" message={T.list.loadError} onRetry={load} /> : sortedRows.length === 0 ? <DataGrid label="รายการตำแหน่ง" rows={sortedRows} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols}
+        empty={<EmptyState kind={hasFilter ? 'filtered' : 'empty'} message={hasFilter ? undefined : T.list.empty} onClear={() => setF({ ...EMPTY_FILTERS })} />} /> :
       <DataGrid label="รายการตำแหน่ง" rows={sortedRows} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols}
         rowClass={r => `${r.row_type === 'filled' ? `filled${r.closed_vacancy_id ? ' hasclosed' : ''}` : closedOf(r) ? 'closedrow' : ''} ${flash.has(r.vacancy_id) ? 'flash' : ''}`}
         onRowClick={r => { if (r.row_type !== 'filled') setSel(r); else if (r.closed_vacancy_id) api.vacancy(r.closed_vacancy_id).then(setViewing).catch(() => setToast('เปิดประวัติตำแหน่งไม่ได้')); }} />}
+      <ScrollKeeper open={!!(sel || viewing || adding)} />
       {sel && lk && <Drawer me={me} lk={lk} row={sel} onDone={setOk} onClose={() => { setSel(null); load(); }} />}
       {viewing && lk && <Drawer me={me} lk={lk} row={viewing} readonly onClose={() => setViewing(null)} />}
       {adding && lk && <Drawer me={me} lk={lk} row={null} prefill={adding} onDone={setOk} onClose={() => { setAdding(false); load(); }} />}
