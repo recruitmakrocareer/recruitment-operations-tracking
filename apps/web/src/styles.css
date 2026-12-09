@@ -44,6 +44,7 @@ button.pri:hover{background:var(--blue-d)}button.pri:disabled{opacity:.45;cursor
 .tablewrap{background:#fff;border-radius:var(--r);box-shadow:var(--sh);overflow:auto;max-height:calc(100vh - 220px)}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th.sortable{cursor:pointer;user-select:none}th.sortable:hover{background:#d5e3f8}th .arrow{font-size:10px}
 th{background:var(--blue-l);color:var(--blue-d);font-weight:600;position:sticky;top:0;white-space:nowrap}
 tbody tr:nth-child(even){background:#fafbfe}
 tr.row{cursor:pointer;transition:background .12s}tr.row:hover{background:var(--blue-l)}
@@ -55,6 +56,7 @@ small{color:var(--mut)}
 .pill.CLOSED{background:#9aa3b5}.pill.PENDING,.pill.UNCLASS{background:var(--red)}
 .dq{color:var(--red);font-size:11px;margin-top:2px}
 /* drawer */
+.backdrop{position:fixed;inset:0;background:rgba(20,35,70,.25);z-index:9}
 .drawer{position:fixed;top:0;right:0;width:min(540px,100%);height:100%;background:#fff;box-shadow:-8px 0 28px rgba(20,35,70,.22);padding:20px;overflow:auto;z-index:10;border-top:4px solid var(--yellow);animation:sl .2s}
 @keyframes sl{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
 .drawer>button:first-child{background:var(--blue-l);color:var(--blue-d);border:0;border-radius:8px;padding:5px 12px;cursor:pointer;font:inherit}

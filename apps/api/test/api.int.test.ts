@@ -1,6 +1,7 @@
 // Integration test: needs SQL Server + migrated + seeded DB (CI provides). AUTH_MODE=dev.
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import ExcelJS from 'exceljs';
 import type { FastifyInstance } from 'fastify';
 import { createApp } from '../src/app.js';
 import { closePool, getPool } from '../src/db.js';
@@ -251,5 +252,87 @@ describe('api', () => {
     assert.deepEqual(Object.keys(k.pipeline_internal), ['ยังไม่ระบุสถานะ', 'In Progress', 'Done']);
     assert.ok(k.pipeline_internal.Done >= 1);
     assert.ok(k.time_to_fill.cycles >= 1 && typeof k.time_to_fill.avg_days === 'number');
+  });
+});
+
+describe('list filters, export.xlsx', () => {
+  const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th', EXEC = 'exec.test@cpaxtra.co.th';
+  const list = async (who: string, qs = '') => (await app.inject({ url: `/api/vacancies${qs ? `?${qs}` : ''}`, headers: as(who) })).json().rows as any[];
+  const ids = (rows: any[]) => rows.map(r => r.vacancy_id).sort((a, b) => a - b);
+  const enc = encodeURIComponent;
+  const sheet = async (who: string, qs = '') => {
+    const res = await app.inject({ url: `/api/vacancies/export.xlsx${qs ? `?${qs}` : ''}`, headers: as(who) });
+    assert.equal(res.statusCode, 200, res.body.slice(0, 200));
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(res.rawPayload as any);
+    return { res, ws: wb.worksheets[0] };
+  };
+
+  it('each filter returns exactly the matching rows (and "none" options)', async () => {
+    const all = await list(TA);
+    assert.ok(all.length > 5);
+    const regionOf = new Map((await (await getPool()).request().query(`SELECT v.vacancy_id, s.regional_group FROM vm.vacancy v JOIN core.store s ON s.store_code = v.store_code`)).recordset.map(r => [r.vacancy_id, r.regional_group]));
+    const cases: [string, string, (r: any) => boolean][] = [];
+    const pick = (f: (r: any) => any) => all.map(f).find(v => v);
+    const plan = pick(r => r.fulfillment_plan), status = pick(r => r.recruitment_status), rec = pick(r => r.recruiter), level = pick(r => r.level), region = pick(r => regionOf.get(r.vacancy_id));
+    cases.push(['plan', plan, r => r.fulfillment_plan === plan], ['status', status, r => r.recruitment_status === status], ['status', '__none__', r => !r.recruitment_status],
+      ['recruiter', rec, r => r.recruiter === rec], ['recruiter', '__none__', r => !r.recruiter], ['level', level, r => r.level === level], ['region', region, r => regionOf.get(r.vacancy_id) === region]);
+    for (const [k, v, pred] of cases) {
+      const got = await list(TA, `${k}=${enc(v)}`);
+      assert.deepEqual(ids(got), ids(all.filter(pred)), `filter ${k}=${v}`);
+    }
+    // combined filters = intersection
+    const both = await list(TA, `plan=${enc(plan)}&level=${enc(level)}`);
+    assert.deepEqual(ids(both), ids(all.filter(r => r.fulfillment_plan === plan && r.level === level)));
+    assert.equal((await list(TA, 'status=__none__')).filter(r => r.recruitment_status).length, 0);
+  });
+
+  it('lookups facets only list values the user may see', async () => {
+    const f = (await app.inject({ url: '/api/lookups', headers: as(hrEmail) })).json().facets;
+    const mine = await list(hrEmail);
+    assert.deepEqual(f.levels, [...new Set(mine.map(r => r.level))].sort((a, b) => a.localeCompare(b, 'th')));
+    assert.ok(f.recruiters.every((x: string) => mine.some(r => r.recruiter === x)));
+    assert.ok(f.regions.length >= 1 && f.regions.length <= (await app.inject({ url: '/api/lookups', headers: as(TA) })).json().facets.regions.length);
+  });
+
+  it("special characters in filters/search never break the query (' % _ [ ; --)", async () => {
+    const nasty = ["'", "''", "' OR 1=1 --", "'; DROP TABLE vm.vacancy; --", '%', '_', '[', '[a-z]', '\\', 'ไทย"<>&'];
+    for (const v of nasty) for (const k of ['q', 'plan', 'status', 'recruiter', 'level', 'region', 'store', 'queue']) {
+      const res = await app.inject({ url: `/api/vacancies?${k}=${enc(v)}`, headers: as(TA) });
+      assert.equal(res.statusCode, 200, `${k}=${v}: ${res.body.slice(0, 120)}`);
+      if (k !== 'q') assert.equal(res.json().rows.length, 0);
+      const x = await app.inject({ url: `/api/vacancies/export.xlsx?${k}=${enc(v)}`, headers: as(TA) });
+      assert.equal(x.statusCode, 200, `export ${k}=${v}`);
+    }
+    assert.equal((await list(TA, 'q=%25')).length, 0, '% is a literal, not a wildcard');
+    assert.ok((await list(TA)).length > 5, 'table still intact');
+  });
+
+  it('export: HR gets only own store; xlsx format, real dates, audit row', async () => {
+    const { res, ws } = await sheet(hrEmail);
+    assert.match(String(res.headers['content-type']), /spreadsheetml\.sheet/);
+    assert.match(String(res.headers['content-disposition']), /filename="Vacancy_\d{8}\.xlsx"/);
+    const head = (ws.getRow(1).values as any[]).slice(1);
+    assert.deepEqual(head, ['Vacancy No', 'Store Code', 'Store Name', 'Region', 'Department', 'Position', 'Position Level', 'Fulfillment Plan', 'Status', 'Recruiter', 'เปิดรอบ', 'เริ่มสรรหา', 'Aging (วัน)', 'Last Update', 'Updated By']);
+    assert.equal((ws.getRow(1).getCell(1).fill as any).fgColor.argb, 'FF306FC7');
+    assert.equal(ws.views[0].state, 'frozen'); assert.equal((ws.views[0] as any).ySplit, 1);
+    const rows: any[][] = []; ws.eachRow((r, n) => { if (n > 1) rows.push((r.values as any[]).slice(1)); });
+    const mine = await list(hrEmail);
+    assert.equal(rows.length, mine.length);
+    assert.ok(rows.every(r => String(r[1]).trim() === hrStore), 'only own store');
+    const first = rows[0]; assert.ok(first[10] instanceof Date, 'เปิดรอบ is a real date'); assert.ok(first[13] instanceof Date, 'Last Update is a real date');
+    const aud = (await (await getPool()).request().input('e', hrEmail).query(`SELECT TOP 1 new_value, action FROM vm.audit_log WHERE user_email = @e AND action = 'EXPORT' ORDER BY audit_id DESC`)).recordset[0];
+    assert.equal(aud.new_value, String(mine.length));
+  });
+
+  it('export honours the current filters; EXEC export has no notes / hr_remark', async () => {
+    const all = await list(TA); const plan = all.find(r => r.fulfillment_plan)!.fulfillment_plan;
+    const { ws } = await sheet(TA, `plan=${enc(plan)}`);
+    assert.equal(ws.rowCount - 1, (await list(TA, `plan=${enc(plan)}`)).length);
+    const { ws: wsx } = await sheet(EXEC);
+    const text = JSON.stringify(wsx.getSheetValues());
+    assert.ok(!/note|comment|remark/i.test(JSON.stringify((wsx.getRow(1).values as any[]))), 'no note/remark columns');
+    const noteBody = (await (await getPool()).request().query(`SELECT TOP 1 body FROM vm.vacancy_comment ORDER BY comment_id DESC`)).recordset[0]?.body;
+    if (noteBody) assert.ok(!text.includes(noteBody), 'note text not exported');
+    assert.equal((await app.inject({ url: '/api/vacancies/export.xlsx' })).statusCode, 401);
   });
 });

@@ -12,8 +12,15 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   devUsers: () => call<{ users: { email: string; role: string }[] }>('/api/dev-users'),
   me: () => call<Me>('/api/me'),
-  lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string; last_confirmed_on: string | null }[]; departments: string[]; levels: string[] }>('/api/lookups'),
+  lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string; last_confirmed_on: string | null }[]; departments: string[]; levels: string[]; facets: { levels: string[]; regions: string[]; recruiters: string[] } }>('/api/lookups'),
   list: (qs: string) => call<{ rows: Row[] }>(`/api/vacancies?${qs}`),
+  exportXlsx: async (qs: string) => {
+    const dev = localStorage.getItem('devUser');
+    const r = await fetch(`/api/vacancies/export.xlsx?${qs}`, { headers: dev ? { 'x-dev-user': dev } : {} });
+    if (!r.ok) throw new ApiError(r.status, await r.json().catch(() => null));
+    const name = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') ?? '')?.[1] ?? 'Vacancy.xlsx';
+    return { blob: await r.blob(), name };
+  },
   patch: (id: number, row_version: string, acting_name: string, changes: Row) => call<Row>(`/api/vacancies/${id}`, { method: 'PATCH', body: JSON.stringify({ row_version, acting_name, changes }) }),
   create: (b: Row) => call<Row>('/api/vacancies', { method: 'POST', body: JSON.stringify(b) }),
   kpi: () => call<Row>('/api/kpi'),

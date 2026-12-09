@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
@@ -22,11 +23,11 @@ const COLS = `v.vacancy_id, v.vacancy_no, v.store_code, s.name_th AS store_name,
   CONVERT(varchar(10), v.last_confirmed_on, 23) AS last_confirmed_on,
   CONVERT(varchar(10), v.opened_on, 23) AS opened_on, CONVERT(varchar(10), v.closed_on, 23) AS closed_on,
   CONVERT(varchar(33), v.updated_at, 127) AS updated_at, v.acting_name AS updated_by_name,
-  c.cycle_no, CONVERT(varchar(33), c.recruiting_started_at, 127) AS recruiting_started_at, CONVERT(varchar(33), c.closed_at, 127) AS cycle_closed_at,
+  c.cycle_no, CONVERT(varchar(33), c.opened_at, 127) AS cycle_opened_at, CONVERT(varchar(33), c.recruiting_started_at, 127) AS recruiting_started_at, CONVERT(varchar(33), c.closed_at, 127) AS cycle_closed_at,
   CAST(CAST(v.row_version AS bigint) AS varchar(20)) AS row_version`;
 // c = current (latest) recruitment cycle of the vacancy
 const FROM = `FROM vm.vacancy v JOIN core.store s ON s.store_code = v.store_code
-  OUTER APPLY (SELECT TOP 1 cycle_no, recruiting_started_at, closed_at FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id ORDER BY cycle_no DESC) c`;
+  OUTER APPLY (SELECT TOP 1 cycle_no, opened_at, recruiting_started_at, closed_at FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id ORDER BY cycle_no DESC) c`;
 const BKK_TODAY = `CONVERT(date, SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')`;
 const BKK_DATE = (col: string) => `CONVERT(date, ${col} AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time')`;
 const REOPEN_REASONS: Record<string, string> = { resign: 'ลาออก', transfer: 'โยกย้าย', promote: 'เลื่อนตำแหน่ง', other: 'อื่นๆ' };
@@ -130,20 +131,82 @@ export async function createApp(): Promise<FastifyInstance> {
     const lk = await lookups(); const p = req.principal; const rq = (await getPool()).request();
     const stores = await rq.query(`SELECT s.store_code, s.name_th, (SELECT CONVERT(varchar(10), MAX(v.last_confirmed_on), 23) FROM vm.vacancy v WHERE v.store_code = s.store_code) AS last_confirmed_on FROM core.store s WHERE s.is_active = 1 AND ${scopeSql(p, rq, 's')} ORDER BY s.store_code`);
     const dim = await (await getPool()).request().query(`SELECT DISTINCT department, level FROM vm.vacancy`);
+    // filter options = values that exist in the data this user may see
+    const fr = (await getPool()).request();
+    const facet = await fr.query(`SELECT DISTINCT v.level, v.recruiter, s.regional_group FROM vm.vacancy v JOIN core.store s ON s.store_code = v.store_code WHERE ${scopeSql(p, fr)}`);
+    const uniq = (k: string) => [...new Set(facet.recordset.map(r => r[k]).filter((x: unknown) => typeof x === 'string' && x.trim() !== ''))].sort((a, b) => String(a).localeCompare(String(b), 'th'));
     return {
+      facets: { levels: uniq('level'), regions: uniq('regional_group'), recruiters: uniq('recruiter') },
       domains: lk.list, stores: stores.recordset.map(r => ({ code: r.store_code.trim(), name: r.name_th, last_confirmed_on: r.last_confirmed_on })),
       departments: [...new Set(dim.recordset.map(r => r.department))].sort(), levels: [...new Set(dim.recordset.map(r => r.level))].sort(),
     };
   });
 
-  app.get('/api/vacancies', async req => {
-    const p = req.principal; const q = req.query as Record<string, string | undefined>; const rq = (await getPool()).request();
+  /** list filters (query string -> bound parameters; values are never concatenated into SQL). '__none__' = empty value */
+  const NONE = '__none__';
+  const filterWhere = (p: Principal, q: Record<string, unknown>, rq: sql.Request): string[] => {
+    const str = (k: string, max: number) => (typeof q[k] === 'string' && q[k] ? (q[k] as string).slice(0, max) : '');
     const where = [scopeSql(p, rq)];
-    if (q.store) { rq.input('store', sql.Char(3), q.store); where.push('v.store_code = @store'); }
-    if (q.queue) { rq.input('queue', sql.VarChar(10), q.queue); where.push('v.queue_group = @queue'); }
-    if (q.q) { rq.input('q', sql.NVarChar(100), `%${q.q.slice(0, 100)}%`); where.push('(v.position_title LIKE @q OR v.department LIKE @q OR s.name_th LIKE @q)'); }
+    const store = str('store', 3), queue = str('queue', 10), text = str('q', 100), plan = str('plan', 60), status = str('status', 60),
+      recruiter = str('recruiter', 100), level = str('level', 80), region = str('region', 60);
+    if (store) { rq.input('store', sql.Char(3), store); where.push('v.store_code = @store'); }
+    if (queue) { rq.input('queue', sql.VarChar(10), queue); where.push('v.queue_group = @queue'); }
+    if (text) { rq.input('q', sql.NVarChar(100), `%${text.replace(/[\\%_[]/g, '\\$&')}%`); where.push(`(v.position_title LIKE @q ESCAPE '\\' OR v.department LIKE @q ESCAPE '\\' OR s.name_th LIKE @q ESCAPE '\\')`); }
+    if (plan) { rq.input('plan', sql.NVarChar(60), plan); where.push('v.fulfillment_plan = @plan'); }
+    if (status === NONE) where.push('v.recruitment_status IS NULL');
+    else if (status) { rq.input('status', sql.NVarChar(60), status); where.push('v.recruitment_status = @status'); }
+    if (recruiter === NONE) where.push(`(v.recruiter IS NULL OR v.recruiter = N'')`);
+    else if (recruiter) { rq.input('recruiter', sql.NVarChar(100), recruiter); where.push('v.recruiter = @recruiter'); }
+    if (level) { rq.input('level', sql.NVarChar(80), level); where.push('v.level = @level'); }
+    if (region) { rq.input('region', sql.NVarChar(60), region); where.push('s.regional_group = @region'); }
+    return where;
+  };
+
+  app.get('/api/vacancies', async req => {
+    const p = req.principal; const rq = (await getPool()).request();
+    const where = filterWhere(p, req.query as Record<string, unknown>, rq);
     const rs = await rq.query(`SELECT TOP (2000) ${COLS} ${FROM} WHERE ${where.join(' AND ')} ORDER BY v.store_code, v.vacancy_id`);
     return { rows: rs.recordset.map(r => shape(p, r)) };
+  });
+
+  // Excel export of the current filter: same scope / RBAC as the list; contains no notes (EXEC-safe)
+  app.get('/api/vacancies/export.xlsx', async (req, reply) => {
+    const p = req.principal; const q = req.query as Record<string, unknown>; const rq = (await getPool()).request();
+    const where = filterWhere(p, q, rq);
+    const rs = await rq.query(`SELECT TOP (20000) ${COLS},
+        CASE WHEN c.closed_at IS NULL AND c.recruiting_started_at IS NOT NULL THEN DATEDIFF(day, ${BKK_DATE('c.recruiting_started_at')}, ${BKK_TODAY}) END AS aging_days
+      ${FROM} WHERE ${where.join(' AND ')} ORDER BY v.store_code, v.vacancy_id`);
+    const BKK_MS = 7 * 3600_000; // Excel has no time zone: store Bangkok wall-clock time as the cell value
+    const dt = (iso: string | null) => (iso ? new Date(new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + 'Z').getTime() + BKK_MS) : null);
+    const wb = new ExcelJS.Workbook(); wb.creator = 'Vacancy Management';
+    const ws = wb.addWorksheet('Vacancy', { views: [{ state: 'frozen', ySplit: 1 }] });
+    ws.columns = [
+      { header: 'Vacancy No', key: 'vacancy_no', width: 14 }, { header: 'Store Code', key: 'store_code', width: 11 }, { header: 'Store Name', key: 'store_name', width: 24 },
+      { header: 'Region', key: 'region', width: 18 }, { header: 'Department', key: 'department', width: 20 }, { header: 'Position', key: 'position_title', width: 30 },
+      { header: 'Position Level', key: 'level', width: 18 }, { header: 'Fulfillment Plan', key: 'fulfillment_plan', width: 24 }, { header: 'Status', key: 'status', width: 16 },
+      { header: 'Recruiter', key: 'recruiter', width: 20 }, { header: 'เปิดรอบ', key: 'opened', width: 18, style: { numFmt: 'dd/mm/yyyy hh:mm' } },
+      { header: 'เริ่มสรรหา', key: 'started', width: 18, style: { numFmt: 'dd/mm/yyyy hh:mm' } }, { header: 'Aging (วัน)', key: 'aging', width: 12 },
+      { header: 'Last Update', key: 'updated', width: 18, style: { numFmt: 'dd/mm/yyyy hh:mm' } }, { header: 'Updated By', key: 'updated_by', width: 22 },
+    ];
+    const head = ws.getRow(1);
+    head.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF306FC7' } }; c.alignment = { vertical: 'middle' }; });
+    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 15 } };
+    for (const r of rs.recordset) {
+      ws.addRow({
+        vacancy_no: r.vacancy_no, store_code: String(r.store_code).trim(), store_name: r.store_name, region: r.regional_group, department: r.department, position_title: r.position_title, level: r.level,
+        fulfillment_plan: r.fulfillment_plan, status: allowedStatuses(r.fulfillment_plan).includes(r.recruitment_status) ? r.recruitment_status : null, recruiter: r.recruiter,
+        opened: dt(r.cycle_opened_at), started: dt(r.recruiting_started_at), aging: r.aging_days, updated: dt(r.updated_at), updated_by: r.updated_by_name,
+      });
+    }
+    const buf = Buffer.from(await wb.xlsx.writeBuffer());
+    const filters = JSON.stringify(Object.fromEntries(['q', 'store', 'queue', 'plan', 'status', 'recruiter', 'level', 'region'].filter(k => typeof q[k] === 'string' && q[k]).map(k => [k, String(q[k]).slice(0, 40)])));
+    await (await getPool()).request().input('e', sql.NVarChar(256), p.email).input('role', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip)
+      .input('n', sql.NVarChar(1000), String(rs.recordset.length)).input('note', sql.NVarChar(300), filters.slice(0, 300))
+      .query(`INSERT INTO vm.audit_log (user_email, role, ip, action, field, new_value, note) VALUES (@e, @role, @ip, 'EXPORT', 'rows', @n, @note)`);
+    req.log.info({ user: p.email, rows: rs.recordset.length }, 'vacancy export');
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date()).replace(/-/g, '');
+    return reply.header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .header('Content-Disposition', `attachment; filename="Vacancy_${day}.xlsx"`).header('Cache-Control', 'no-store').send(buf);
   });
 
   app.get('/api/vacancies/:id', async (req, reply) => {

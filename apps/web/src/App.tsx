@@ -156,10 +156,26 @@ function Dash({ tick }: { tick: number }) {
   );
 }
 
+const NONE = '__none__';
+const EMPTY_FILTERS = { q: '', store: '', queue: '', plan: '', status: '', recruiter: '', level: '', region: '' };
+const readFilters = () => { const p = new URLSearchParams(location.search); return Object.fromEntries(Object.entries(EMPTY_FILTERS).map(([k]) => [k, p.get(k) ?? ''])) as typeof EMPTY_FILTERS; };
+const readSort = () => { const p = new URLSearchParams(location.search); const key = p.get('sort') ?? ''; return { key: SORT_COLS.some(c => c.key === key) ? key : '', dir: p.get('dir') === 'desc' ? 'desc' as const : 'asc' as const }; };
+const SORT_COLS: { key: string; get: (r: Row) => string }[] = [
+  { key: 'store', get: r => r.store_name ?? '' }, { key: 'department', get: r => r.department ?? '' }, { key: 'position', get: r => r.position_title ?? '' }, { key: 'level', get: r => r.level ?? '' },
+  { key: 'plan', get: r => r.fulfillment_plan ?? '' }, { key: 'status', get: r => (allowedStatuses(r.fulfillment_plan).includes(r.recruitment_status) ? r.recruitment_status : '') ?? '' }, { key: 'recruiter', get: r => r.recruiter ?? '' },
+];
+
 function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null);
-  const [f, setF] = useState({ q: '', store: '', queue: '' });
+  // filters + sort live in the URL (?plan=...&sort=store&dir=desc) so a link restores the same view
+  const [f, setF] = useState(readFilters);
+  const [sort, setSort] = useState(readSort);
+  useEffect(() => {
+    const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
+    if (sort.key) { p.set('sort', sort.key); p.set('dir', sort.dir); }
+    const qs = p.toString(); history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
+  }, [f, sort]);
   const [sel, setSel] = useState<Row | null>(null);
   const [adding, setAdding] = useState(false);
   useEffect(() => { api.lookups().then(setLk); }, []);
@@ -218,6 +234,28 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     try { const r = await api.confirmStore(confirmStore, name); setOk(`ยืนยันข้อมูลสาขา ${r.store_code} แล้ว (${r.confirmed} ตำแหน่ง) เมื่อ ${fmtDate(r.confirmed_on)}`); api.lookups().then(setLk); load(); }
     catch (e) { setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e)); } finally { setSaving(null); }
   };
+  const hasFilter = Object.values(f).some(Boolean);
+  const sortedRows = useMemo(() => {
+    const col = SORT_COLS.find(c => c.key === sort.key); if (!col) return rows;
+    const dir = sort.dir === 'desc' ? -1 : 1;
+    return [...rows].sort((a, b) => {
+      const x = col.get(a), y = col.get(b);
+      if (!x && !y) return 0; if (!x) return 1; if (!y) return -1; // empty values last
+      return dir * x.localeCompare(y, 'th', { numeric: true });
+    });
+  }, [rows, sort]);
+  const toggleSort = (key: string) => setSort(s => (s.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : { key: '', dir: 'asc' }));
+  const th = (key: string, label: string) => <th className="sortable" onClick={() => toggleSort(key)} aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>{label}<span className="arrow">{sort.key === key ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}</span></th>;
+  const [exporting, setExporting] = useState(false);
+  const doExport = async () => {
+    setExporting(true); setToast('');
+    try {
+      const { blob, name } = await api.exportXlsx(new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString());
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) { setToast(e instanceof ApiError ? (e.body?.message ?? e.message) : String(e)); } finally { setExporting(false); }
+  };
+  const withCur = (opts: string[], cur: string) => (cur && !opts.includes(cur) ? [cur, ...opts] : opts);
+  const statusOpts = withCur([...new Set([...(lk?.domains.recruitment_status ?? []), ...(lk?.domains.internal_progress ?? [])].map(o => o.code))], f.status === NONE ? '' : f.status);
   const lbl = (dom: string, code: string) => lk?.domains[dom]?.find(o => o.code === code)?.label ?? code;
   return (
     <>
@@ -225,6 +263,13 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         <input placeholder="ค้นหา ตำแหน่ง/แผนก/สาขา" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} />
         {(me.stores === null || me.stores.length > 1) && <select value={f.store} onChange={e => setF({ ...f, store: e.target.value })}><option value="">ทุกสาขา</option>{lk?.stores.map(s => <option key={s.code} value={s.code}>{s.code} {s.name}</option>)}</select>}
         <select value={f.queue} onChange={e => setF({ ...f, queue: e.target.value })}><option value="">ทุก Queue</option>{QUEUES.map(q => <option key={q}>{q}</option>)}</select>
+        <select value={f.plan} onChange={e => setF({ ...f, plan: e.target.value })} title="Fulfillment Plan"><option value="">ทุก Plan</option>{withCur((lk?.domains.fulfillment_plan ?? []).map(o => o.code), f.plan).map(c => <option key={c} value={c}>{lbl('fulfillment_plan', c)}</option>)}</select>
+        <select value={f.status} onChange={e => setF({ ...f, status: e.target.value })} title="สถานะ"><option value="">ทุกสถานะ</option><option value={NONE}>ยังไม่ระบุ</option>{statusOpts.map(c => <option key={c} value={c}>{c}</option>)}</select>
+        <select value={f.recruiter} onChange={e => setF({ ...f, recruiter: e.target.value })} title="Recruiter"><option value="">ทุก Recruiter</option><option value={NONE}>ยังไม่มี Recruiter</option>{withCur(lk?.facets.recruiters ?? [], f.recruiter === NONE ? '' : f.recruiter).map(c => <option key={c}>{c}</option>)}</select>
+        <select value={f.level} onChange={e => setF({ ...f, level: e.target.value })} title="Position Level"><option value="">ทุก Level</option>{withCur(lk?.facets.levels ?? [], f.level).map(c => <option key={c}>{c}</option>)}</select>
+        <select value={f.region} onChange={e => setF({ ...f, region: e.target.value })} title="Region"><option value="">ทุก Region</option>{withCur(lk?.facets.regions ?? [], f.region).map(c => <option key={c}>{c}</option>)}</select>
+        {hasFilter && <button onClick={() => setF({ ...EMPTY_FILTERS })}>ล้างตัวกรอง</button>}
+        <button onClick={doExport} disabled={exporting}>{exporting ? 'กำลังส่งออก…' : 'Export Excel'}</button>
         {me.can_create && <button className="pri" onClick={() => setAdding(true)}>+ เพิ่มตำแหน่ง</button>}
         {canConfirm && <><button className="pri conf" disabled={!confirmStore || saving === 'confirm'} onClick={doConfirm}>ยืนยันข้อมูลสาขาถูกต้อง</button>
           <small>{confirmStore ? `สาขา ${confirmStore}: ยืนยันล่าสุด ${confirmInfo?.last_confirmed_on ? fmtDate(confirmInfo.last_confirmed_on) : 'ยังไม่เคยยืนยัน'}` : 'เลือกสาขาก่อนจึงจะยืนยันได้'}</small></>}
@@ -233,8 +278,8 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       <datalist id="recruiters">{[...new Set(rows.map(r => r.recruiter).filter(Boolean))].map(n => <option key={n} value={n} />)}</datalist>
       {toast && <div className="err" onClick={() => setToast('')}>{toast}</div>}
       {ok && <div className="ok" onClick={() => setOk('')}>{ok}</div>}
-      <div className="tablewrap"><table><thead><tr><th>Store Name</th><th>Department</th><th>Position</th><th>Position Level</th><th>Fulfillment Plan</th><th>Recruitment Status</th><th>Recruiter</th></tr></thead>
-        <tbody>{rows.map(r => (
+      <div className="tablewrap"><table><thead><tr>{th('store', 'Store Name')}{th('department', 'Department')}{th('position', 'Position')}{th('level', 'Position Level')}{th('plan', 'Fulfillment Plan')}{th('status', 'Recruitment Status')}{th('recruiter', 'Recruiter')}</tr></thead>
+        <tbody>{sortedRows.map(r => (
           <tr key={r.vacancy_id} className={`row ${flash.has(r.vacancy_id) ? 'flash' : ''}`} onClick={() => setSel(r)}>
             <td>{r.store_name}<br /><small>{r.store_code}</small></td>
             <td>{r.department}</td>
@@ -325,9 +370,18 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
   };
   const noteProblem = note.trim() ? textProblem(note, 'Note') : null;
   const dirty = Object.keys(draft).length > 0;
+  const unsaved = dirty || note.trim() !== '' || reopening !== null;
+  // Esc / click outside close the drawer; unsaved edits ask first
+  const tryClose = useCallback(() => { if (!unsaved || window.confirm('มีข้อมูลที่ยังไม่ได้บันทึก ต้องการปิดโดยไม่บันทึกหรือไม่?')) onClose(); }, [unsaved, onClose]);
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.modal')) tryClose(); };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  }, [tryClose]);
   return (
+    <>
+    <div className="backdrop" onMouseDown={tryClose} />
     <div className="drawer">
-      <button onClick={onClose} style={{ float: 'right' }}>ปิด</button>
+      <button onClick={tryClose} style={{ float: 'right' }}>ปิด</button>
       <h3>{isNew ? 'เพิ่มตำแหน่งใหม่' : `${cur.vacancy_no} · ${cur.store_code} ${cur.store_name}`}</h3>
       {!isNew && <p>{cur.department} · {cur.position_title} ({cur.level}) · Queue <b>{cur.queue_group}</b></p>}
       {!isNew && group !== 'none' && <div className="statusbox">
@@ -364,5 +418,6 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
       </>}
       {audit.length > 0 && <><h3>ประวัติการแก้ไข</h3><table><tbody>{audit.map((a, i) => <tr key={i}><td>{fmtDt(a.at_utc)}</td><td>{a.acting_name}</td><td>{ACTION_TH[a.action] ?? a.action}{a.field ? ` · ${FIELD_TH[a.field] ?? a.field}` : ''}</td><td>{a.action === 'UPDATE' ? `${a.old_value ?? '-'} → ${a.new_value ?? '-'}` : a.action === 'REOPEN' ? `${a.new_value ?? ''}` : (a.new_value ?? '')}{a.note && <div><small>{a.note}</small></div>}</td></tr>)}</tbody></table></>}
     </div>
+    </>
   );
 }
