@@ -30,6 +30,18 @@ const FROM = `FROM vm.vacancy v JOIN core.store s ON s.store_code = v.store_code
   OUTER APPLY (SELECT TOP 1 cycle_no, opened_at, recruiting_started_at, closed_at FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id ORDER BY cycle_no DESC) c`;
 const BKK_TODAY = `CONVERT(date, SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')`;
 const BKK_DATE = (col: string) => `CONVERT(date, ${col} AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time')`;
+/** Bangkok days since recruiting_started_at (never negative) -- the same value /api/kpi buckets */
+const AGING_DAYS = `(CASE WHEN DATEDIFF(day, ${BKK_DATE('c.recruiting_started_at')}, ${BKK_TODAY}) < 0 THEN 0 ELSE DATEDIFF(day, ${BKK_DATE('c.recruiting_started_at')}, ${BKK_TODAY}) END)`;
+/** aging filter values (Dashboard drill-down): open cycle only, same buckets as the KPI */
+const AGING_FILTER: Record<string, string> = {
+  '0-30': `c.closed_at IS NULL AND c.recruiting_started_at IS NOT NULL AND ${AGING_DAYS} <= 30`,
+  '31-60': `c.closed_at IS NULL AND c.recruiting_started_at IS NOT NULL AND ${AGING_DAYS} BETWEEN 31 AND 60`,
+  '61-90': `c.closed_at IS NULL AND c.recruiting_started_at IS NOT NULL AND ${AGING_DAYS} BETWEEN 61 AND 90`,
+  '>90': `c.closed_at IS NULL AND c.recruiting_started_at IS NOT NULL AND ${AGING_DAYS} > 90`,
+  not_started: `c.closed_at IS NULL AND c.recruiting_started_at IS NULL`,
+};
+const EXTERNAL_PLAN_SQL = `v.fulfillment_plan IN (N'External Recruit', N'Parallel Search')`;
+const INTERNAL_PLAN_SQL = `v.fulfillment_plan IN (N'Internal Promote', N'Internal Transfer')`;
 const REOPEN_REASONS: Record<string, string> = { resign: 'ลาออก', transfer: 'โยกย้าย', promote: 'เลื่อนตำแหน่ง', other: 'อื่นๆ' };
 
 /** keep the current cycle in step with plan/status: started = first active status, closed = Closed / Promote Done / Transfer Done / Cancel */
@@ -48,9 +60,20 @@ async function syncCycle(tx: sql.Transaction, id: number, finalPlan: string | nu
 
 type Row = Record<string, any>;
 
+/** active Recruiter master list (lower-case name -> canonical display name); refreshed per request, invalidated by admin changes */
+let recruiterCache: { at: number; byLower: Map<string, string> } = { at: 0, byLower: new Map() };
+async function loadRecruiters(force = false) {
+  if (!force && Date.now() - recruiterCache.at < 15_000) return recruiterCache;
+  const rs = await (await getPool()).request().query(`SELECT display_name FROM vm.recruiter WHERE is_active = 1`);
+  recruiterCache = { at: Date.now(), byLower: new Map(rs.recordset.map(r => [String(r.display_name).trim().toLowerCase(), String(r.display_name)])) };
+  return recruiterCache;
+}
+
 function shape(p: Principal, r: Row) {
   const rules = r as unknown as VacancyRules;
-  const out: Row = { ...r, dq: dqIssues(rules) };
+  const rec = typeof r.recruiter === 'string' ? r.recruiter.trim() : '';
+  // legacy / inactive names stay visible but are flagged
+  const out: Row = { ...r, dq: dqIssues(rules), recruiter_unlisted: rec !== '' && !recruiterCache.byLower.has(rec.toLowerCase()) };
   return out;
 }
 
@@ -79,6 +102,9 @@ async function cleanFields(input: Row, allowed: readonly string[]): Promise<[Row
     if (v !== null && typeof v === 'string') v = v.trim();
     if (k === 'headcount') { v = Number(v); if (!Number.isInteger(v) || v < 1 || v > 99) errors.push('headcount ต้องเป็นจำนวนเต็ม 1–99'); }
     else if (DATE_FIELDS.has(k)) { if (v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(v)) errors.push(`${k} ต้องเป็นรูปแบบ YYYY-MM-DD`); }
+    else if (k === 'recruiter') {
+      if (v !== null) { const canon = recruiterCache.byLower.get(String(v).toLowerCase()); if (!canon) errors.push(`Recruiter "${String(v).slice(0, 60)}" ไม่อยู่ในรายชื่อ Recruiter (ที่ใช้งานอยู่)`); else v = canon; }
+    }
     else if (LOOKUP_DOMAIN[k]) { if (v !== null && !lk.map[LOOKUP_DOMAIN[k]]?.has(v)) errors.push(`${k}: ค่า "${v}" ไม่อยู่ในรายการ`); }
     else if (typeof v === 'string' && v.length > 1000) errors.push(`${k} ยาวเกิน 1000 ตัวอักษร`);
     else if (v !== null && typeof v !== 'string') errors.push(`${k} ต้องเป็นข้อความ`);
@@ -109,6 +135,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const p = await authenticate(req);
     if (!p) return reply.code(401).send({ error: 'unauthorized', message: 'ไม่พบสิทธิ์ใช้งาน กรุณาติดต่อ TA' });
     req.principal = p;
+    await loadRecruiters();
   });
 
   // dev/demo only: list sign-in choices for the web login picker (never registered on Azure)
@@ -136,6 +163,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const facet = await fr.query(`SELECT DISTINCT v.level, v.recruiter, s.regional_group FROM vm.vacancy v JOIN core.store s ON s.store_code = v.store_code WHERE ${scopeSql(p, fr)}`);
     const uniq = (k: string) => [...new Set(facet.recordset.map(r => r[k]).filter((x: unknown) => typeof x === 'string' && x.trim() !== ''))].sort((a, b) => String(a).localeCompare(String(b), 'th'));
     return {
+      recruiters: [...recruiterCache.byLower.values()].sort((a, b) => a.localeCompare(b, 'th')),
       facets: { levels: uniq('level'), regions: uniq('regional_group'), recruiters: uniq('recruiter') },
       domains: lk.list, stores: stores.recordset.map(r => ({ code: r.store_code.trim(), name: r.name_th, last_confirmed_on: r.last_confirmed_on })),
       departments: [...new Set(dim.recordset.map(r => r.department))].sort(), levels: [...new Set(dim.recordset.map(r => r.level))].sort(),
@@ -148,17 +176,26 @@ export async function createApp(): Promise<FastifyInstance> {
     const str = (k: string, max: number) => (typeof q[k] === 'string' && q[k] ? (q[k] as string).slice(0, max) : '');
     const where = [scopeSql(p, rq)];
     const store = str('store', 3), queue = str('queue', 10), text = str('q', 100), plan = str('plan', 60), status = str('status', 60),
-      recruiter = str('recruiter', 100), level = str('level', 80), region = str('region', 60);
+      recruiter = str('recruiter', 100), level = str('level', 80), region = str('region', 60),
+      aging = str('aging', 12), group = str('group', 10), cycle = str('cycle', 10), open = str('open', 2);
     if (store) { rq.input('store', sql.Char(3), store); where.push('v.store_code = @store'); }
     if (queue) { rq.input('queue', sql.VarChar(10), queue); where.push('v.queue_group = @queue'); }
     if (text) { rq.input('q', sql.NVarChar(100), `%${text.replace(/[\\%_[]/g, '\\$&')}%`); where.push(`(v.position_title LIKE @q ESCAPE '\\' OR v.department LIKE @q ESCAPE '\\' OR s.name_th LIKE @q ESCAPE '\\')`); }
-    if (plan) { rq.input('plan', sql.NVarChar(60), plan); where.push('v.fulfillment_plan = @plan'); }
+    if (plan === NONE) where.push('v.fulfillment_plan IS NULL');
+    else if (plan) { rq.input('plan', sql.NVarChar(60), plan); where.push('v.fulfillment_plan = @plan'); }
     if (status === NONE) where.push('v.recruitment_status IS NULL');
+    else if (status === '__done__') where.push(`v.recruitment_status IN (N'Promote Done', N'Transfer Done')`);
     else if (status) { rq.input('status', sql.NVarChar(60), status); where.push('v.recruitment_status = @status'); }
     if (recruiter === NONE) where.push(`(v.recruiter IS NULL OR v.recruiter = N'')`);
     else if (recruiter) { rq.input('recruiter', sql.NVarChar(100), recruiter); where.push('v.recruiter = @recruiter'); }
     if (level) { rq.input('level', sql.NVarChar(80), level); where.push('v.level = @level'); }
-    if (region) { rq.input('region', sql.NVarChar(60), region); where.push('s.regional_group = @region'); }
+    if (region === NONE) where.push('s.regional_group IS NULL');
+    else if (region) { rq.input('region', sql.NVarChar(60), region); where.push('s.regional_group = @region'); }
+    // Dashboard drill-down filters (whitelisted values only, never user text in SQL)
+    if (aging) where.push(AGING_FILTER[aging] ? `(${AGING_FILTER[aging]})` : '1=0');
+    if (group) where.push(group === 'external' ? EXTERNAL_PLAN_SQL : group === 'internal' ? INTERNAL_PLAN_SQL : '1=0');
+    if (cycle) where.push(cycle === 'open' ? 'c.closed_at IS NULL' : '1=0');
+    if (open) where.push(open === '1' ? `v.queue_group <> 'CLOSED'` : '1=0');
     return where;
   };
 
@@ -227,7 +264,7 @@ export async function createApp(): Promise<FastifyInstance> {
     if (errors.length) return reply.code(422).send({ error: 'validation', errors });
     // default Recruiter (owner) of the department, configured by ADMIN
     const own = await (await getPool()).request().input('d', sql.NVarChar(80), clean.department).query(`SELECT recruiter FROM vm.department_owner WHERE department = @d`);
-    if (own.recordset[0]) clean.recruiter = own.recordset[0].recruiter;
+    { const o = own.recordset[0] && recruiterCache.byLower.get(String(own.recordset[0].recruiter).trim().toLowerCase()); if (o) clean.recruiter = o; } // only an active master name
 
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
@@ -331,13 +368,14 @@ export async function createApp(): Promise<FastifyInstance> {
     return { confirmed: r.rowsAffected[0], store_code: code, confirmed_on: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date()) };
   });
 
+  const NONE_PLAN = '__none__';
   app.get('/api/kpi', async req => {
     const p = req.principal; const rq = (await getPool()).request();
     const rs = await rq.query(`SELECT v.store_code, s.subregion, s.regional_group, v.headcount, v.fulfillment_plan,
         v.internal_status, v.recruitment_status, v.queue_group,
         DATEDIFF(day, v.last_confirmed_on, ${BKK_TODAY}) AS since_confirm,
-        c.recruiting_started_at, c.closed_at,
-        DATEDIFF(day, ${BKK_DATE('c.recruiting_started_at')}, ${BKK_TODAY}) AS aging_days
+        v.recruiter, c.recruiting_started_at, c.closed_at,
+        ${AGING_DAYS} AS aging_days
       ${FROM} WHERE ${scopeSql(p, rq)}`);
     const rows = rs.recordset; const by = (f: (r: Row) => string) => rows.reduce((m: Record<string, number>, r) => { const k = f(r); m[k] = (m[k] ?? 0) + 1; return m; }, {});
     const open = rows.filter(r => r.queue_group !== 'CLOSED');
@@ -347,24 +385,38 @@ export async function createApp(): Promise<FastifyInstance> {
     const ordered = (keys: string[], f: (r: Row) => string, src: Row[]) => { const m: Record<string, number> = Object.fromEntries(keys.map(k => [k, 0])); for (const r of src) { const k = f(r); if (k in m) m[k]++; } return m; };
     // Aging: open cycles that have started recruiting, counted from recruiting_started_at (Bangkok days); not started shown separately
     const bucket = (d: number) => (d <= 30 ? '0-30' : d <= 60 ? '31-60' : d <= 90 ? '61-90' : '>90');
-    const aging = ordered(['0-30', '31-60', '61-90', '>90', 'ยังไม่เริ่มสรรหา'], r => (r.recruiting_started_at ? bucket(Math.max(0, r.aging_days)) : 'ยังไม่เริ่มสรรหา'), cycleOpen);
+    const aging = ordered(['0-30', '31-60', '61-90', '>90', 'ยังไม่เริ่มสรรหา'], r => (r.recruiting_started_at ? bucket(r.aging_days) : 'ยังไม่เริ่มสรรหา'), cycleOpen);
     // Pipeline (TA): External Recruit / Parallel Search, open cycle, every stage in order even when 0
     const NONE = 'ยังไม่ระบุสถานะ';
     const pipeline = ordered([NONE, 'Recruiting', 'Review CV', 'Interview', 'Hiring', 'Onboarding'], r => r.recruitment_status ?? NONE,
       cycleOpen.filter(r => statusGroup(r.fulfillment_plan) === 'external'));
     const internalRows = rows.filter(r => statusGroup(r.fulfillment_plan) === 'internal');
-    const pipeline_internal = ordered([NONE, 'In Progress', 'Done'], r => (r.recruitment_status === 'In Progress' ? 'In Progress' : isDoneStatus(r.recruitment_status) ? 'Done' : NONE), internalRows);
+    // a status that does not fit the plan (DQ "สถานะไม่ตรงกับ Plan") is left out of both pipelines, so every number equals its drill-down list
+    const pipeline_internal = ordered([NONE, 'In Progress', 'Done'], r => (!r.recruitment_status ? NONE : r.recruitment_status === 'In Progress' ? 'In Progress' : r.recruitment_status === 'Promote Done' || r.recruitment_status === 'Transfer Done' ? 'Done' : ''), internalRows);
     // Time to Fill: average days from recruiting_started_at to closed_at over every closed cycle (history included)
     const rq2 = (await getPool()).request();
     const ttf = await rq2.query(`SELECT COUNT(*) AS n, AVG(CAST(DATEDIFF(minute, cy.recruiting_started_at, cy.closed_at) AS float)) / 1440.0 AS avg_days
       FROM vm.vacancy_cycle cy JOIN vm.vacancy v ON v.vacancy_id = cy.vacancy_id
       WHERE cy.closed_at IS NOT NULL AND cy.recruiting_started_at IS NOT NULL AND ${scopeSql(p, rq2)}`);
     const t = ttf.recordset[0];
+    // Workload per Recruiter: open vacancies (queue <> CLOSED) and the average aging of their started, still-open cycles
+    const wl = new Map<string, { n: number; ag: number[] }>();
+    for (const r of open) {
+      const k = typeof r.recruiter === 'string' && r.recruiter.trim() ? r.recruiter.trim() : '';
+      const e = wl.get(k) ?? { n: 0, ag: [] }; e.n++;
+      if (!r.closed_at && r.recruiting_started_at) e.ag.push(r.aging_days);
+      wl.set(k, e);
+    }
+    const workload = [...wl.entries()].map(([name, e]) => ({ recruiter: name || null, open: e.n, avg_aging: e.ag.length ? Math.round((e.ag.reduce((a, b) => a + b, 0) / e.ag.length) * 10) / 10 : null,
+      unlisted: !!name && !recruiterCache.byLower.has(name.toLowerCase()) })).sort((a, b) => b.open - a.open || String(a.recruiter).localeCompare(String(b.recruiter), 'th'));
+    // summary by Fulfillment Plan (all rows), every plan of the lookup in order even when 0
+    const planKeys = [...(await lookups()).list.fulfillment_plan?.map(o => o.code) ?? [], NONE_PLAN];
+    const by_plan = ordered(planKeys, r => r.fulfillment_plan ?? NONE_PLAN, rows);
     return {
       total: rows.length, open: open.length, by_queue: by(r => r.queue_group),
       dq_rows: dqRows, dq_rate: rows.length ? dqRows / rows.length : 0,
       confirmed_7d: open.length ? open.filter(r => r.since_confirm !== null && r.since_confirm <= 7).length / open.length : 0,
-      aging, by_region: by(region), pipeline, pipeline_internal,
+      aging, by_region: by(region), pipeline, pipeline_internal, workload, by_plan,
       time_to_fill: { cycles: t.n, avg_days: t.n ? Math.round(t.avg_days * 10) / 10 : null },
     };
   });
@@ -413,7 +465,8 @@ export async function createApp(): Promise<FastifyInstance> {
       const closed = last ? !!last.closed_at : (cur.fulfillment_plan === 'Cancel / No Replacement' || isDoneStatus(cur.recruitment_status));
       if (!closed) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด เปิดหาทดแทนไม่ได้' }); }
       const no = (last?.cycle_no ?? 1) + 1; const name = b.acting_name.trim();
-      const owner = (await new sql.Request(tx).input('d', sql.NVarChar(80), cur.department).query(`SELECT recruiter FROM vm.department_owner WHERE department = @d`)).recordset[0]?.recruiter ?? null;
+      const ownerRaw = (await new sql.Request(tx).input('d', sql.NVarChar(80), cur.department).query(`SELECT recruiter FROM vm.department_owner WHERE department = @d`)).recordset[0]?.recruiter;
+      const owner = ownerRaw ? (recruiterCache.byLower.get(String(ownerRaw).trim().toLowerCase()) ?? null) : null; // inactive owner is not applied
       await new sql.Request(tx).input('id', sql.Int, id).input('no', sql.Int, no).input('why', sql.NVarChar(300), reason).input('n', sql.NVarChar(200), name)
         .query(`INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at, reopen_reason, reopened_by) VALUES (@id, @no, SYSUTCDATETIME(), @why, @n)`);
       await new sql.Request(tx).input('id', sql.Int, id).input('rec', sql.NVarChar(100), owner).input('by', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), name)
@@ -467,8 +520,7 @@ export async function createApp(): Promise<FastifyInstance> {
       LEFT JOIN vm.department_owner o ON o.department = d.department
       LEFT JOIN vm.vacancy v ON v.department = d.department
       GROUP BY d.department, o.recruiter ORDER BY d.department`);
-    const names = await pool.request().query(`SELECT recruiter FROM vm.vacancy WHERE recruiter IS NOT NULL AND recruiter <> N'' UNION SELECT recruiter FROM vm.department_owner ORDER BY recruiter`);
-    return { rows: rs.recordset, recruiters: names.recordset.map(r => r.recruiter) };
+    return { rows: rs.recordset.map(r => ({ ...r, recruiter_unlisted: !!r.recruiter && !recruiterCache.byLower.has(String(r.recruiter).trim().toLowerCase()) })), recruiters: [...recruiterCache.byLower.values()].sort((x, y) => x.localeCompare(y, 'th')) };
   });
 
   // set (or clear, with empty recruiter) the owner of a department; fills still-empty open vacancies of that department
@@ -477,8 +529,9 @@ export async function createApp(): Promise<FastifyInstance> {
     if (!canConfigureOwners(p.role)) return reply.code(403).send({ error: 'forbidden' });
     { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const dept = typeof b.department === 'string' ? b.department.trim() : '';
-    const rec = typeof b.recruiter === 'string' ? b.recruiter.trim() : '';
+    let rec = typeof b.recruiter === 'string' ? b.recruiter.trim() : '';
     if (!dept || dept.length > 80 || rec.length > 100) return reply.code(422).send({ error: 'validation', errors: ['department / recruiter ไม่ถูกต้อง'] });
+    if (rec) { const canon = recruiterCache.byLower.get(rec.toLowerCase()); if (!canon) return reply.code(422).send({ error: 'validation', errors: [`Recruiter "${rec.slice(0, 60)}" ไม่อยู่ในรายชื่อ Recruiter (ที่ใช้งานอยู่)`] }); rec = canon; }
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
       const rq = () => new sql.Request(tx).input('d', sql.NVarChar(80), dept).input('r', sql.NVarChar(100), rec)
@@ -496,6 +549,91 @@ export async function createApp(): Promise<FastifyInstance> {
       for (const s of stores.recordset) publish({ type: 'vacancy.updated', id: 0, store_code: String(s.store_code).trim(), by: b.acting_name.trim(), at: new Date().toISOString() });
       return { department: dept, recruiter: rec, filled: up.rowsAffected[0] ?? 0 };
     } catch (e) { await tx.rollback(); throw e; }
+  });
+
+  // ---- Recruiter master list (ADMIN only). Names stay as plain text in vm.vacancy.recruiter / vm.department_owner.recruiter ----
+  const nameProblem = (n: unknown): string | null => (typeof n !== 'string' ? 'กรุณากรอกชื่อ Recruiter' : (textProblem(n.trim(), 'ชื่อ Recruiter') ?? (n.trim().length > 100 ? 'ชื่อ Recruiter ยาวเกิน 100 ตัวอักษร' : null)));
+  const emailProblem = (e: unknown): string | null => (e == null || e === '' ? null : typeof e !== 'string' || e.length > 256 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim()) ? 'อีเมลไม่ถูกต้อง' : null);
+  const adminOnly = (req: FastifyRequest, reply: FastifyReply) => (canConfigureOwners(req.principal.role) ? null : reply.code(403).send({ error: 'forbidden', message: 'เฉพาะ ADMIN' }));
+
+  app.get('/api/admin/recruiters', async (req, reply) => {
+    if (adminOnly(req, reply)) return reply;
+    const rs = await (await getPool()).request().query(`SELECT r.recruiter_id, r.display_name, r.email, r.is_active, r.created_by, CONVERT(varchar(33), r.created_at, 127) AS created_at,
+        (SELECT COUNT(*) FROM vm.vacancy v WHERE v.recruiter = r.display_name) AS vacancies,
+        (SELECT COUNT(*) FROM vm.vacancy v WHERE v.recruiter = r.display_name AND v.queue_group <> 'CLOSED') AS open_vacancies,
+        (SELECT COUNT(*) FROM vm.department_owner o WHERE o.recruiter = r.display_name) AS owner_departments
+      FROM vm.recruiter r ORDER BY r.is_active DESC, r.display_name`);
+    // names used on vacancies but not in the master list (legacy data)
+    const unlisted = await (await getPool()).request().query(`SELECT v.recruiter AS display_name, COUNT(*) AS vacancies FROM vm.vacancy v
+      WHERE v.recruiter IS NOT NULL AND v.recruiter <> N'' AND NOT EXISTS (SELECT 1 FROM vm.recruiter r WHERE r.display_name = v.recruiter) GROUP BY v.recruiter ORDER BY v.recruiter`);
+    return { rows: rs.recordset, unlisted: unlisted.recordset };
+  });
+
+  app.post('/api/admin/recruiters', async (req, reply) => {
+    if (adminOnly(req, reply)) return reply;
+    const p = req.principal; const b = (req.body ?? {}) as Row;
+    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
+    const m = nameProblem(b.display_name) ?? emailProblem(b.email);
+    if (m) return reply.code(422).send({ error: 'validation', message: m, errors: [m] });
+    const name = String(b.display_name).trim().replace(/\s+/g, ' ');
+    const pool = await getPool();
+    const dup = await pool.request().input('n', sql.NVarChar(100), name).query(`SELECT 1 AS x FROM vm.recruiter WHERE LOWER(display_name) = LOWER(@n)`);
+    if (dup.recordset.length) return reply.code(422).send({ error: 'validation', message: 'ชื่อนี้มีในรายชื่อแล้ว', errors: ['ชื่อนี้มีในรายชื่อแล้ว'] });
+    const r = await pool.request().input('n', sql.NVarChar(100), name).input('em', sql.NVarChar(256), b.email ? String(b.email).trim() : null).input('by', sql.NVarChar(256), p.email)
+      .query(`INSERT INTO vm.recruiter (display_name, email, created_by) OUTPUT inserted.recruiter_id, inserted.display_name, inserted.email, inserted.is_active VALUES (@n, @em, @by)`);
+    await loadRecruiters(true);
+    return reply.code(201).send(r.recordset[0]);
+  });
+
+  // rename / change email / activate / deactivate. Renaming rewrites every vacancy (+ department owner) that uses the old name, with an audit row each.
+  app.patch('/api/admin/recruiters/:id', async (req, reply) => {
+    if (adminOnly(req, reply)) return reply;
+    const p = req.principal; const b = (req.body ?? {}) as Row; const id = Number((req.params as any).id);
+    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
+    const pool = await getPool();
+    const cur = (await pool.request().input('id', sql.Int, id).query(`SELECT recruiter_id, display_name, email, is_active FROM vm.recruiter WHERE recruiter_id = @id`)).recordset[0];
+    if (!cur) return reply.code(404).send({ error: 'not_found' });
+    let name: string = cur.display_name;
+    if (b.display_name !== undefined) {
+      const m = nameProblem(b.display_name); if (m) return reply.code(422).send({ error: 'validation', message: m, errors: [m] });
+      name = String(b.display_name).trim().replace(/\s+/g, ' ');
+      const dup = await pool.request().input('n', sql.NVarChar(100), name).input('id', sql.Int, id).query(`SELECT 1 AS x FROM vm.recruiter WHERE LOWER(display_name) = LOWER(@n) AND recruiter_id <> @id`);
+      if (dup.recordset.length) return reply.code(422).send({ error: 'validation', message: 'ชื่อนี้มีในรายชื่อแล้ว', errors: ['ชื่อนี้มีในรายชื่อแล้ว'] });
+    }
+    if (b.email !== undefined) { const m = emailProblem(b.email); if (m) return reply.code(422).send({ error: 'validation', message: m, errors: [m] }); }
+    const email = b.email !== undefined ? (b.email ? String(b.email).trim() : null) : cur.email;
+    const active = b.is_active !== undefined ? !!b.is_active : !!cur.is_active;
+    const tx = new sql.Transaction(pool); await tx.begin();
+    let renamed: Row[] = [];
+    try {
+      const rq = () => new sql.Request(tx).input('old', sql.NVarChar(100), cur.display_name).input('new', sql.NVarChar(100), name).input('e', sql.NVarChar(256), p.email)
+        .input('n', sql.NVarChar(200), String(b.acting_name).trim()).input('role', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip);
+      if (name !== cur.display_name) {
+        renamed = (await rq().query(`SELECT vacancy_id, store_code FROM vm.vacancy WHERE recruiter = @old`)).recordset;
+        await rq().query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, old_value, new_value, note)
+          SELECT @e, @n, @role, @ip, vacancy_id, 'UPDATE', 'recruiter', recruiter, @new, N'เปลี่ยนชื่อในรายชื่อ Recruiter' FROM vm.vacancy WHERE recruiter = @old`);
+        await rq().query(`UPDATE vm.vacancy SET recruiter = @new, updated_at = SYSUTCDATETIME(), updated_by = @e, acting_name = @n WHERE recruiter = @old`);
+        await rq().query(`UPDATE vm.department_owner SET recruiter = @new, updated_at = SYSUTCDATETIME(), updated_by = @e, acting_name = @n WHERE recruiter = @old`);
+      }
+      await rq().input('id', sql.Int, id).input('em', sql.NVarChar(256), email).input('act', sql.Bit, active)
+        .query(`UPDATE vm.recruiter SET display_name = @new, email = @em, is_active = @act WHERE recruiter_id = @id`);
+      await tx.commit();
+    } catch (e) { await tx.rollback(); throw e; }
+    await loadRecruiters(true);
+    for (const r of renamed.slice(0, 200)) publish({ type: 'vacancy.updated', id: r.vacancy_id, store_code: String(r.store_code).trim(), by: String(b.acting_name).trim(), at: new Date().toISOString() });
+    return { recruiter_id: id, display_name: name, email, is_active: active, renamed_vacancies: renamed.length };
+  });
+
+  app.delete('/api/admin/recruiters/:id', async (req, reply) => {
+    if (adminOnly(req, reply)) return reply;
+    const id = Number((req.params as any).id); const pool = await getPool();
+    const cur = (await pool.request().input('id', sql.Int, id).query(`SELECT display_name FROM vm.recruiter WHERE recruiter_id = @id`)).recordset[0];
+    if (!cur) return reply.code(404).send({ error: 'not_found' });
+    const use = (await pool.request().input('n', sql.NVarChar(100), cur.display_name).query(`SELECT (SELECT COUNT(*) FROM vm.vacancy WHERE recruiter = @n) AS v, (SELECT COUNT(*) FROM vm.department_owner WHERE recruiter = @n) AS o`)).recordset[0];
+    if (use.v > 0 || use.o > 0) return reply.code(409).send({ error: 'in_use', message: `ลบไม่ได้: ยังมี ${use.v} ตำแหน่ง${use.o ? ` และ ${use.o} แผนก (Default Owner)` : ''} ใช้ชื่อนี้ — ปิดใช้งานแทน` });
+    await pool.request().input('id', sql.Int, id).query(`DELETE FROM vm.recruiter WHERE recruiter_id = @id`);
+    await loadRecruiters(true);
+    return { deleted: id };
   });
 
   app.get('/api/events', (req, reply) => {

@@ -12,7 +12,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   devUsers: () => call<{ users: { email: string; role: string }[] }>('/api/dev-users'),
   me: () => call<Me>('/api/me'),
-  lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string; last_confirmed_on: string | null }[]; departments: string[]; levels: string[]; facets: { levels: string[]; regions: string[]; recruiters: string[] } }>('/api/lookups'),
+  lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string; last_confirmed_on: string | null }[]; departments: string[]; levels: string[]; recruiters: string[]; facets: { levels: string[]; regions: string[]; recruiters: string[] } }>('/api/lookups'),
   list: (qs: string) => call<{ rows: Row[] }>(`/api/vacancies?${qs}`),
   exportXlsx: async (qs: string) => {
     const dev = localStorage.getItem('devUser');
@@ -31,5 +31,9 @@ export const api = {
   confirmStore: (code: string, acting_name: string) => call<{ confirmed: number; store_code: string; confirmed_on: string }>(`/api/stores/${code}/confirm`, { method: 'POST', body: JSON.stringify({ acting_name }) }),
   cycles: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/cycles`),
   reopen: (id: number, row_version: string, acting_name: string, reason: string, reason_text: string) => call<Row>(`/api/vacancies/${id}/reopen`, { method: 'POST', body: JSON.stringify({ row_version, acting_name, reason, reason_text }) }),
+  recruiters: () => call<{ rows: Row[]; unlisted: { display_name: string; vacancies: number }[] }>('/api/admin/recruiters'),
+  addRecruiter: (display_name: string, email: string, acting_name: string) => call<Row>('/api/admin/recruiters', { method: 'POST', body: JSON.stringify({ display_name, email: email || null, acting_name }) }),
+  updateRecruiter: (id: number, changes: Row, acting_name: string) => call<Row>(`/api/admin/recruiters/${id}`, { method: 'PATCH', body: JSON.stringify({ ...changes, acting_name }) }),
+  deleteRecruiter: (id: number) => call<Row>(`/api/admin/recruiters/${id}`, { method: 'DELETE' }),
   audit: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/audit`),
 };

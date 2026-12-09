@@ -17,6 +17,15 @@ before(async () => {
   await (await getPool()).request().input('e', 'exec.test@cpaxtra.co.th').query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email=@e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, 'EXEC Test', 'EXEC')`);
   await (await getPool()).request().input('e', 'ta.test@cpaxtra.co.th').query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email=@e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, 'TA Test', 'TA')`);
 });
+/** make sure a name is an active Recruiter in the master list (tests register their own names) */
+async function ensureRecruiter(name: string) {
+  const A = as('admin.test@cpaxtra.co.th');
+  const add = await app.inject({ method: 'POST', url: '/api/admin/recruiters', headers: A, payload: { acting_name: 'Test Admin', display_name: name } });
+  assert.ok(add.statusCode === 201 || add.statusCode === 422, add.body);
+  const row = ((await app.inject({ url: '/api/admin/recruiters', headers: A })).json().rows as any[]).find(r => r.display_name.toLowerCase() === name.toLowerCase());
+  if (!row.is_active) await app.inject({ method: 'PATCH', url: `/api/admin/recruiters/${row.recruiter_id}`, headers: A, payload: { acting_name: 'Test Admin', is_active: true } });
+  return row.recruiter_id as number;
+}
 after(async () => { await app.close(); await closePool(); });
 
 describe('api', () => {
@@ -91,6 +100,7 @@ describe('api', () => {
     assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as('ta.test@cpaxtra.co.th'), payload: { acting_name: 'Test TA', department: dept, recruiter: 'X' } })).statusCode, 403);
     assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as('admin.test@cpaxtra.co.th'), payload: { department: dept, recruiter: 'X' } })).statusCode, 400);
     await pool.request().input('d', dept).query(`UPDATE TOP (1) vm.vacancy SET recruiter = N'Existing Owner' WHERE department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`);
+    await ensureRecruiter('Owner Test');
     const res = await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test Admin', department: dept, recruiter: 'Owner Test' } });
     assert.equal(res.statusCode, 200, res.body); assert.ok(res.json().filled >= 1);
     const left = (await pool.request().input('d', dept).query(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`)).recordset[0].n;
@@ -195,6 +205,7 @@ describe('api', () => {
     assert.equal((await cyclesOf(id)).length, 1);
     assert.equal((await cyclesOf(id))[0].recruiting_started_at, null);
     await patchAs(ADMIN, id, { fulfillment_plan: 'External Recruit' });
+    await ensureRecruiter('Recruiter Test');
     await patchAs(TA, id, { recruiter: 'Recruiter Test' });
     const reopen = (who: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(who), payload: { acting_name: 'Test User', ...payload } });
     assert.equal((await reopen(hrEmail, { reason: 'resign' })).statusCode, 409, 'cycle still open');
@@ -216,7 +227,9 @@ describe('api', () => {
     const ownerOf = async () => ((await app.inject({ url: '/api/admin/owners', headers: as(ADMIN) })).json().rows as any[]).find(o => o.department === dept)?.recruiter ?? null;
     const originalOwner = await ownerOf();
     try {
-    const expectedRecruiter = await ownerOf();
+    const activeNames: string[] = (await app.inject({ url: '/api/lookups', headers: as(ADMIN) })).json().recruiters;
+    const owner = await ownerOf();
+    const expectedRecruiter = owner && activeNames.some(n => n.toLowerCase() === String(owner).toLowerCase()) ? activeNames.find(n => n.toLowerCase() === String(owner).toLowerCase()) : null; // only an active master name is applied
     const ok = await reopen(hrEmail, { reason: 'other', reason_text: 'ขยายทีมเพิ่มอัตรา' });
     assert.equal(ok.statusCode, 201, ok.body);
     const r = ok.json();
@@ -334,5 +347,106 @@ describe('list filters, export.xlsx', () => {
     const noteBody = (await (await getPool()).request().query(`SELECT TOP 1 body FROM vm.vacancy_comment ORDER BY comment_id DESC`)).recordset[0]?.body;
     if (noteBody) assert.ok(!text.includes(noteBody), 'note text not exported');
     assert.equal((await app.inject({ url: '/api/vacancies/export.xlsx' })).statusCode, 401);
+  });
+});
+
+describe('recruiter master list + dashboard drill-down', () => {
+  const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th', EXEC = 'exec.test@cpaxtra.co.th';
+  const A = as(ADMIN);
+  const run = Date.now().toString(36);
+  const nm = (s: string) => `Zz ${s} ${run}`;
+  const list = async (who: string, qs = '') => (await app.inject({ url: `/api/vacancies${qs ? `?${qs}` : ''}`, headers: as(who) })).json().rows as any[];
+  const master = async () => (await app.inject({ url: '/api/admin/recruiters', headers: A })).json().rows as any[];
+  const enc = encodeURIComponent;
+  const newVac = async (dept = 'Test Dept Recruiter') => {
+    const res = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(hrEmail), payload: { acting_name: 'Test HR', store_code: hrStore, department: dept, level: 'Test Level', position_title: 'Recruiter Test Position' } });
+    assert.equal(res.statusCode, 201, res.body); return res.json();
+  };
+  const patch = (who: string, v: any, changes: Record<string, unknown>) => app.inject({ method: 'PATCH', url: `/api/vacancies/${v.vacancy_id}`, headers: as(who), payload: { acting_name: 'Test User', row_version: v.row_version, changes } });
+
+  it('only ADMIN manages the list; names are validated; duplicates (any case) rejected', async () => {
+    for (const who of [hrEmail, TA, EXEC]) {
+      assert.equal((await app.inject({ url: '/api/admin/recruiters', headers: as(who) })).statusCode, 403);
+      assert.equal((await app.inject({ method: 'POST', url: '/api/admin/recruiters', headers: as(who), payload: { acting_name: 'Test User', display_name: nm('x') } })).statusCode, 403);
+      assert.equal((await app.inject({ method: 'PATCH', url: '/api/admin/recruiters/1', headers: as(who), payload: { acting_name: 'Test User', is_active: false } })).statusCode, 403);
+      assert.equal((await app.inject({ method: 'DELETE', url: '/api/admin/recruiters/1', headers: as(who) })).statusCode, 403);
+    }
+    assert.equal((await app.inject({ method: 'POST', url: '/api/admin/recruiters', headers: A, payload: { display_name: nm('a') } })).statusCode, 400, 'acting_name required');
+    assert.equal((await app.inject({ method: 'POST', url: '/api/admin/recruiters', headers: A, payload: { acting_name: 'Test Admin', display_name: 'x' } })).statusCode, 422, 'too short');
+    assert.equal((await app.inject({ method: 'POST', url: '/api/admin/recruiters', headers: A, payload: { acting_name: 'Test Admin', display_name: nm('mail'), email: 'not-an-email' } })).statusCode, 422);
+    const ok = await app.inject({ method: 'POST', url: '/api/admin/recruiters', headers: A, payload: { acting_name: 'Test Admin', display_name: nm('Dup') } });
+    assert.equal(ok.statusCode, 201, ok.body);
+    assert.equal((await app.inject({ method: 'POST', url: '/api/admin/recruiters', headers: A, payload: { acting_name: 'Test Admin', display_name: nm('dup').toUpperCase() } })).statusCode, 422, 'duplicate ignoring case');
+    const id = ok.json().recruiter_id;
+    assert.equal((await app.inject({ method: 'DELETE', url: `/api/admin/recruiters/${id}`, headers: A })).statusCode, 200, 'unused name can be deleted');
+  });
+
+  it('vacancy recruiter must be an active master name (422); inactive names rejected; legacy names flagged', async () => {
+    const name = nm('Pick'); const id = await ensureRecruiter(name);
+    const v = await newVac();
+    assert.equal((await patch(TA, v, { recruiter: nm('Nobody') })).statusCode, 422);
+    const ok = await patch(TA, v, { recruiter: name.toLowerCase() });
+    assert.equal(ok.statusCode, 200, ok.body); assert.equal(ok.json().recruiter, name, 'stored with the canonical master spelling'); assert.equal(ok.json().recruiter_unlisted, false);
+    assert.ok((await app.inject({ url: '/api/lookups', headers: as(TA) })).json().recruiters.includes(name));
+    // clearing is always allowed
+    const cleared = await patch(TA, ok.json(), { recruiter: null }); assert.equal(cleared.statusCode, 200);
+    // deactivate -> no longer accepted, gone from the picker; a vacancy that already has it is flagged "unlisted"
+    const again = await patch(TA, cleared.json(), { recruiter: name }); assert.equal(again.statusCode, 200);
+    assert.equal((await app.inject({ method: 'PATCH', url: `/api/admin/recruiters/${id}`, headers: A, payload: { acting_name: 'Test Admin', is_active: false } })).statusCode, 200);
+    assert.equal((await patch(TA, again.json(), { recruiter: null })).statusCode, 200);
+    assert.equal((await patch(TA, (await app.inject({ url: `/api/vacancies/${v.vacancy_id}`, headers: A })).json(), { recruiter: name })).statusCode, 422, 'inactive name rejected');
+    assert.ok(!(await app.inject({ url: '/api/lookups', headers: as(TA) })).json().recruiters.includes(name));
+    await (await getPool()).request().input('n', name).input('id', v.vacancy_id).query(`UPDATE vm.vacancy SET recruiter = @n WHERE vacancy_id = @id`);
+    assert.equal((await app.inject({ url: `/api/vacancies/${v.vacancy_id}`, headers: A })).json().recruiter_unlisted, true, 'legacy / inactive name still shown but flagged');
+    assert.equal((await app.inject({ method: 'DELETE', url: `/api/admin/recruiters/${id}`, headers: A })).statusCode, 409, 'cannot delete while a vacancy uses the name');
+    // default owner must also be an active name
+    assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: A, payload: { acting_name: 'Test Admin', department: 'Test Dept Recruiter', recruiter: nm('Nobody') } })).statusCode, 422);
+    assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: A, payload: { acting_name: 'Test Admin', department: 'Test Dept Recruiter', recruiter: name } })).statusCode, 422, 'inactive owner rejected');
+  });
+
+  it('renaming updates every vacancy using the name (with audit) and the department owner', async () => {
+    const oldName = nm('Before'); const newName = nm('After'); const id = await ensureRecruiter(oldName);
+    const v1 = await newVac(), v2 = await newVac();
+    assert.equal((await patch(TA, v1, { recruiter: oldName })).statusCode, 200); assert.equal((await patch(TA, v2, { recruiter: oldName })).statusCode, 200);
+    assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: A, payload: { acting_name: 'Test Admin', department: 'Test Dept Recruiter', recruiter: oldName } })).statusCode, 200);
+    const res = await app.inject({ method: 'PATCH', url: `/api/admin/recruiters/${id}`, headers: A, payload: { acting_name: 'Test Admin', display_name: newName } });
+    assert.equal(res.statusCode, 200, res.body); assert.ok(res.json().renamed_vacancies >= 2);
+    for (const v of [v1, v2]) {
+      const got = (await app.inject({ url: `/api/vacancies/${v.vacancy_id}`, headers: A })).json();
+      assert.equal(got.recruiter, newName); assert.equal(got.recruiter_unlisted, false);
+      const audit = (await app.inject({ url: `/api/vacancies/${v.vacancy_id}/audit`, headers: A })).json().rows as any[];
+      assert.ok(audit.some(a => a.field === 'recruiter' && a.old_value === oldName && a.new_value === newName && a.acting_name === 'Test Admin'), 'rename audited');
+    }
+    assert.equal(((await app.inject({ url: '/api/admin/owners', headers: A })).json().rows as any[]).find(o => o.department === 'Test Dept Recruiter').recruiter, newName);
+    assert.equal((await list(TA, `recruiter=${enc(oldName)}`)).length, 0); assert.equal((await list(TA, `recruiter=${enc(newName)}`)).length, (await master()).find(m => m.recruiter_id === id).vacancies);
+    assert.equal((await app.inject({ method: 'PATCH', url: `/api/admin/recruiters/${id}`, headers: A, payload: { acting_name: 'Test Admin', display_name: (await master()).find(m => m.is_active && m.recruiter_id !== id).display_name.toUpperCase() } })).statusCode, 422, 'rename onto an existing name');
+    await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: A, payload: { acting_name: 'Test Admin', department: 'Test Dept Recruiter', recruiter: '' } }); // leave no owner behind
+  });
+
+  it('Dashboard numbers == rows in the drill-down list (same filter as the web link)', async () => {
+    const name = nm('Load'); await ensureRecruiter(name);
+    // make sure the interesting buckets exist: an External vacancy being recruited, an Internal one, a recruiter workload
+    const e = await newVac(); await patch(ADMIN, e, { fulfillment_plan: 'External Recruit' }); await patch(TA, (await app.inject({ url: `/api/vacancies/${e.vacancy_id}`, headers: A })).json(), { recruitment_status: 'Recruiting', recruiter: name });
+    const i = await newVac(); await patch(hrEmail, i, { fulfillment_plan: 'Internal Promote' });
+    const k = (await app.inject({ url: '/api/kpi', headers: as(TA) })).json();
+    const count = async (qs: string) => (await list(TA, qs)).length;
+    assert.equal(await count(''), k.total); assert.equal(await count('open=1'), k.open);
+    for (const [key, n] of Object.entries(k.by_queue)) assert.equal(await count(`queue=${enc(key)}`), n, `queue ${key}`);
+    for (const [key, n] of Object.entries(k.aging)) assert.equal(await count(`aging=${key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : enc(key)}`), n, `aging ${key}`);
+    for (const [key, n] of Object.entries(k.pipeline)) assert.equal(await count(`group=external&cycle=open&status=${key === 'ยังไม่ระบุสถานะ' ? '__none__' : enc(key)}`), n, `pipeline ${key}`);
+    for (const [key, n] of Object.entries(k.pipeline_internal)) assert.equal(await count(`group=internal&status=${key === 'Done' ? '__done__' : key === 'ยังไม่ระบุสถานะ' ? '__none__' : enc(key)}`), n, `internal ${key}`);
+    for (const [key, n] of Object.entries(k.by_region)) assert.equal(await count(`region=${key === '-' ? '__none__' : enc(key)}`), n, `region ${key}`);
+    for (const [key, n] of Object.entries(k.by_plan)) assert.equal(await count(`plan=${enc(key)}`), n, `plan ${key}`);
+    assert.equal(Object.values(k.by_plan).reduce((a: number, b: any) => a + b, 0), k.total, 'plan summary adds up to the total');
+    for (const w of k.workload) assert.equal(await count(`open=1&recruiter=${enc(w.recruiter ?? '__none__')}`), w.open, `workload ${w.recruiter}`);
+    assert.equal(k.workload.reduce((a: number, w: any) => a + w.open, 0), k.open, 'workload adds up to the open count');
+    assert.ok(k.workload.some((w: any) => w.recruiter === name && w.open >= 1 && w.avg_aging !== null), 'new recruiter appears with an average aging');
+    assert.ok(k.aging['0-30'] + k.aging['31-60'] + k.aging['61-90'] + k.aging['>90'] + k.aging['ยังไม่เริ่มสรรหา'] >= 1);
+    // HR sees only own store: same equality inside the scope
+    const kh = (await app.inject({ url: '/api/kpi', headers: as(hrEmail) })).json();
+    assert.equal((await list(hrEmail, 'open=1')).length, kh.open); assert.equal((await list(hrEmail)).length, kh.total);
+    for (const [key, n] of Object.entries(kh.aging)) assert.equal((await list(hrEmail, `aging=${key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : enc(key)}`)).length, n, `HR aging ${key}`);
+    // unknown drill values return nothing instead of everything
+    for (const q of ['aging=zzz', 'group=zzz', 'cycle=zzz', 'open=0']) assert.equal(await count(q), 0, q);
   });
 });

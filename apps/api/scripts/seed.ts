@@ -73,5 +73,10 @@ if (process.env.AUTH_MODE === 'dev') {
     await pool.request().input('e', e).input('n', n).input('r', r)
       .query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email = @e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, @n, @r)`);
 }
+if (process.env.AUTH_MODE === 'dev') {
+  // demo Recruiter master list (production starts from the names found in the data by migration V013)
+  for (const n of ['Recruiter Demo A', 'Recruiter Demo B', 'Recruiter Demo C'])
+    await pool.request().input('n', n).query(`IF NOT EXISTS (SELECT 1 FROM vm.recruiter WHERE display_name = @n) INSERT INTO vm.recruiter (display_name, created_by) VALUES (@n, N'seed')`);
+}
 console.log(`seed ok: lookup ${lookup.length}, stores ${stores.length}, vacancies new ${inserted}/${vac.length}`);
 await closePool();

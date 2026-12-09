@@ -20,6 +20,16 @@ const ORDER = ['recruitment_status', 'fulfillment_plan', 'internal_status', 'rec
 const canEditStatus = (me: Me, plan?: string | null) => { const g = statusGroup(plan); return g === 'external' ? me.status_edit.external : g === 'internal' ? me.status_edit.internal : false; };
 const statusPill = (v?: string | null) => (v ? <span className={`pill st-${String(v).replace(/\s/g, '')}`}>{v}</span> : '-');
 
+/** Recruiter picker: active master names only; a legacy name that is not in the list stays selectable-as-is and is flagged */
+function RecruiterSelect({ value, options, onChange, disabled, className }: { value: string; options: string[]; onChange: (v: string | null) => void; disabled?: boolean; className?: string }) {
+  const unlisted = value !== '' && !options.some(o => o.toLowerCase() === value.toLowerCase());
+  return <select className={className} disabled={disabled} value={value} onChange={e => onChange(e.target.value || null)}>
+    <option value="">- ไม่ระบุ -</option>
+    {unlisted && <option value={value}>{value} (ไม่อยู่ในรายชื่อ)</option>}
+    {options.map(n => <option key={n} value={n}>{n}</option>)}</select>;
+}
+const Unlisted = () => <span className="pill unlisted" title="ชื่อนี้ไม่อยู่ในรายชื่อ Recruiter ที่ใช้งานอยู่ — ให้ ADMIN เพิ่มชื่อ หรือเลือกชื่อใหม่">ไม่อยู่ในรายชื่อ</span>;
+
 const ActingCtx = createContext<{ ensure: () => Promise<string | null> }>({ ensure: async () => null });
 const useActing = () => useContext(ActingCtx);
 
@@ -68,7 +78,7 @@ export default function App() {
         <nav><button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>รายการ</button><button className={tab === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>Dashboard</button>{me.can_config_owners && <button className={tab === 'owners' ? 'on' : ''} onClick={() => setTab('owners')}>ตั้งค่า Owner</button>}</nav>
         <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>สลับผู้ใช้</button>}<i className={`live ${live ? 'ok' : ''}`} /> {me.name} · {me.role}{me.role !== 'EXEC' && <> · ผู้ดำเนินการ: {stored || 'ยังไม่ระบุชื่อ'} <button onClick={change}>เปลี่ยน</button></>}</span>
       </header>
-      <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : tab === 'dash' ? <Dash tick={tick} /> : <Owners me={me} />}</main>
+      <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : tab === 'dash' ? <Dash tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} /> : <Owners me={me} />}</main>
       {ask && <NameModal email={me.email} initial={ask.initial} onSubmit={finish} onCancel={() => finish(null)} />}
     </ActingCtx.Provider>
   );
@@ -94,11 +104,18 @@ function NameModal({ email, initial, onSubmit, onCancel }: { email: string; init
 
 function Owners({ me }: { me: Me }) {
   const [data, setData] = useState<{ rows: Row[]; recruiters: string[] } | null>(null);
+  const [master, setMaster] = useState<{ rows: Row[]; unlisted: { display_name: string; vacancies: number }[] } | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [newName, setNewName] = useState(''); const [newEmail, setNewEmail] = useState('');
+  const [editing, setEditing] = useState<{ id: number; name: string; email: string } | null>(null);
   const { ensure } = useActing();
   const [msg, setMsg] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState('');
-  const load = useCallback(() => { api.owners().then(setData).catch(e => setErr(e instanceof ApiError ? e.message : String(e))); }, []);
+  const load = useCallback(() => {
+    api.owners().then(setData).catch(e => setErr(e instanceof ApiError ? e.message : String(e)));
+    api.recruiters().then(setMaster).catch(e => setErr(e instanceof ApiError ? e.message : String(e)));
+  }, []);
   useEffect(load, [load]);
+  const fail = (e: unknown) => setErr(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.body?.message ?? e.message) : String(e));
   const save = async (dept: string) => {
     const name = await ensure(); if (!name) return;
     setBusy(dept); setMsg(''); setErr('');
@@ -106,20 +123,48 @@ function Owners({ me }: { me: Me }) {
       const r = await api.setOwner(dept, draft[dept] ?? '', name);
       setMsg(r.recruiter ? `${dept}: ตั้ง Owner = ${r.recruiter} และเติม Recruiter ให้ ${r.filled} ตำแหน่งที่ยังว่าง` : `${dept}: ยกเลิกค่า Default Owner แล้ว`);
       setDraft(d => { const n = { ...d }; delete n[dept]; return n; }); load();
-    } catch (e) { setErr(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e)); } finally { setBusy(''); }
+    } catch (e) { fail(e); } finally { setBusy(''); }
   };
-  if (!data) return <>{err ? <div className="err">{err}</div> : 'กำลังโหลด…'}</>;
+  /** run a Recruiter-list change: acting name -> API -> reload */
+  const act = async (key: string, fn: (actingName: string) => Promise<string>) => {
+    const name = await ensure(); if (!name) return;
+    setBusy(key); setMsg(''); setErr('');
+    try { setMsg(await fn(name)); load(); } catch (e) { fail(e); } finally { setBusy(''); }
+  };
+  if (!data || !master) return <>{err ? <div className="err">{err}</div> : 'กำลังโหลด…'}</>;
   return (
     <>
-      <div className="card"><h3>Default Recruiter (Owner) ตามแผนก</h3>
-        <p><small>ตำแหน่งใหม่ของแผนกจะได้ Recruiter นี้อัตโนมัติ และเมื่อบันทึก ระบบจะเติมให้ตำแหน่งที่ยังไม่มี Recruiter (ไม่รวม CLOSED) ตำแหน่งที่มี Recruiter อยู่แล้วจะไม่ถูกทับ ปล่อยว่างแล้วบันทึกเพื่อยกเลิก</small></p>
-        {msg && <div className="ok">{msg}</div>}{err && <div className="err">{err}</div>}
+      {msg && <div className="ok" onClick={() => setMsg('')}>{msg}</div>}{err && <div className="err" onClick={() => setErr('')}>{err}</div>}
+      <div className="card"><h3>รายชื่อ Recruiter</h3>
+        <p><small>ช่อง Recruiter ในรายการ / drawer / Default Owner เลือกได้เฉพาะชื่อที่ใช้งานอยู่ในรายชื่อนี้ · เปลี่ยนชื่อ = อัปเดตทุกตำแหน่งที่ใช้ชื่อนั้นพร้อมบันทึกประวัติ · ลบได้เมื่อไม่มีตำแหน่งใช้ชื่อนั้น (ไม่เช่นนั้นให้ปิดใช้งาน)</small></p>
+        <div className="addrow">
+          <input placeholder="ชื่อ Recruiter ใหม่" value={newName} maxLength={100} onChange={e => setNewName(e.target.value)} />
+          <input placeholder="อีเมล (ถ้ามี)" value={newEmail} maxLength={256} onChange={e => setNewEmail(e.target.value)} />
+          <button className="pri" disabled={!newName.trim() || busy === 'add'} onClick={() => act('add', async n => { await api.addRecruiter(newName.trim(), newEmail.trim(), n); setNewName(''); setNewEmail(''); return `เพิ่ม ${newName.trim()} แล้ว`; })}>+ เพิ่ม</button>
+        </div>
+        {master.unlisted.length > 0 && <div className="warn">มีชื่อในตำแหน่งงานที่ไม่อยู่ในรายชื่อ: {master.unlisted.map(u => `${u.display_name} (${u.vacancies})`).join(', ')} — เพิ่มชื่อเหล่านี้ในรายชื่อ หรือเปลี่ยน Recruiter ของตำแหน่งนั้น</div>}
       </div>
-      <datalist id="owner-recruiters">{data.recruiters.map(n => <option key={n} value={n} />)}</datalist>
+      <div className="tablewrap" style={{ marginBottom: 16 }}><table><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>ตำแหน่งที่ใช้ (เปิดอยู่)</th><th>Owner ของแผนก</th><th>สถานะ</th><th></th></tr></thead>
+        <tbody>{master.rows.map(r => { const ed = editing?.id === r.recruiter_id ? editing : null; const k = `r${r.recruiter_id}`;
+          return <tr key={r.recruiter_id} className={r.is_active ? '' : 'inactive'}>
+            <td>{ed ? <input value={ed.name} maxLength={100} onChange={e => setEditing({ ...ed, name: e.target.value })} /> : r.display_name}</td>
+            <td>{ed ? <input value={ed.email} maxLength={256} onChange={e => setEditing({ ...ed, email: e.target.value })} /> : (r.email ?? '-')}</td>
+            <td>{r.vacancies} ({r.open_vacancies})</td><td>{r.owner_departments}</td>
+            <td>{r.is_active ? 'ใช้งาน' : 'ปิดใช้งาน'}</td>
+            <td className="rowbtns">{ed
+              ? <><button className="pri" disabled={busy === k} onClick={() => act(k, async n => { const x = await api.updateRecruiter(r.recruiter_id, { display_name: ed.name, email: ed.email }, n); setEditing(null); return x.renamed_vacancies ? `เปลี่ยนชื่อเป็น ${x.display_name} และอัปเดต ${x.renamed_vacancies} ตำแหน่งแล้ว` : 'บันทึกแล้ว'; })}>บันทึก</button> <button className="sec" onClick={() => setEditing(null)}>ยกเลิก</button></>
+              : <><button className="sec" onClick={() => setEditing({ id: r.recruiter_id, name: r.display_name, email: r.email ?? '' })}>แก้ไข</button>{' '}
+                <button className="sec" disabled={busy === k} onClick={() => act(k, async n => { await api.updateRecruiter(r.recruiter_id, { is_active: !r.is_active }, n); return `${r.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'} ${r.display_name} แล้ว`; })}>{r.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</button>{' '}
+                <button className="sec danger" disabled={busy === k || r.vacancies > 0 || r.owner_departments > 0} title={r.vacancies > 0 || r.owner_departments > 0 ? 'ยังมีตำแหน่ง/แผนกใช้ชื่อนี้ — ปิดใช้งานแทน' : ''}
+                  onClick={() => { if (window.confirm(`ลบ ${r.display_name} ออกจากรายชื่อ?`)) act(k, async () => { await api.deleteRecruiter(r.recruiter_id); return `ลบ ${r.display_name} แล้ว`; }); }}>ลบ</button></>}</td></tr>; })}
+        </tbody></table></div>
+      <div className="card"><h3>Default Recruiter (Owner) ตามแผนก</h3>
+        <p><small>ตำแหน่งใหม่ของแผนกจะได้ Recruiter นี้อัตโนมัติ และเมื่อบันทึก ระบบจะเติมให้ตำแหน่งที่ยังไม่มี Recruiter (ไม่รวม CLOSED) ตำแหน่งที่มี Recruiter อยู่แล้วจะไม่ถูกทับ เลือก "- ไม่ระบุ -" แล้วบันทึกเพื่อยกเลิก</small></p>
+      </div>
       <div className="tablewrap"><table><thead><tr><th>Department</th><th>ตำแหน่งทั้งหมด</th><th>ยังไม่มี Recruiter</th><th>Default Owner</th><th></th></tr></thead>
         <tbody>{data.rows.map(r => { const cur = draft[r.department] ?? r.recruiter ?? ''; const changed = cur !== (r.recruiter ?? '');
           return <tr key={r.department}><td>{r.department}</td><td>{r.vacancies}</td><td>{r.unassigned}</td>
-            <td><input className="qe" list="owner-recruiters" value={cur} maxLength={100} placeholder="ระบุชื่อ Recruiter" onChange={e => setDraft({ ...draft, [r.department]: e.target.value })} />
+            <td><RecruiterSelect className="qe" value={cur} options={data.recruiters} onChange={v => setDraft({ ...draft, [r.department]: v ?? '' })} />{r.recruiter_unlisted && cur === r.recruiter && <Unlisted />}
               {r.recruiter && r.acting_name && <div><small>ตั้งโดย {r.acting_name}</small></div>}</td>
             <td><button className="pri" disabled={!changed || busy === r.department} onClick={() => save(r.department)}>บันทึก</button></td></tr>; })}
         </tbody></table></div>
@@ -127,37 +172,57 @@ function Owners({ me }: { me: Me }) {
   );
 }
 
-function Dash({ tick }: { tick: number }) {
+function Dash({ tick, onDrill }: { tick: number; onDrill: (qs: string) => void }) {
   const [k, setK] = useState<Row | null>(null);
-  useEffect(() => { api.kpi().then(setK); }, [tick]);
+  const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null);
+  useEffect(() => { api.kpi().then(setK); api.lookups().then(setLk); }, [tick]);
   if (!k) return <>กำลังโหลด…</>;
-  const bars = (title: string, m: Record<string, number>, color = 'var(--blue)', keepOrder = false) => {
+  const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
+  /** every bar / card opens the list with the filter that yields exactly the same rows */
+  const bars = (title: string, m: Record<string, number>, color: string, keepOrder: boolean, drill: (key: string) => string, label: (key: string) => string = x => x) => {
     const mx = Math.max(1, ...Object.values(m));
     return <div className="card"><h3>{title}</h3>{(keepOrder ? Object.entries(m) : Object.entries(m).sort((a, b) => b[1] - a[1])).map(([n, v]) =>
-      <div className="bar" key={n}><em>{n}</em><i style={{ width: `${(v / mx) * 70}%`, background: color }} />{v}</div>)}</div>;
+      <div className="bar click" key={n} role="button" tabIndex={0} title="คลิกเพื่อดูรายการ" onClick={() => onDrill(drill(n))} onKeyDown={e => { if (e.key === 'Enter') onDrill(drill(n)); }}><em>{label(n)}</em><i style={{ width: `${(v / mx) * 70}%`, background: color }} />{v}</div>)}</div>;
   };
+  const NONE_ST = 'ยังไม่ระบุสถานะ';
+  const stFilter = (key: string) => (key === NONE_ST ? NONE : key);
+  const planLabel = (c: string) => (c === NONE ? 'ยังไม่ระบุ Plan' : lk?.domains.fulfillment_plan?.find(o => o.code === c)?.label ?? c);
+  const wl: Row[] = k.workload ?? []; const wmax = Math.max(1, ...wl.map(w => w.open));
   return (
     <>
       <div className="tiles">
-        <div className="tile"><b>{k.total}</b><span>Vacancy ทั้งหมด</span></div>
-        <div className="tile green"><b>{k.open}</b><span>ยังเปิดอยู่ (ไม่รวม CLOSED)</span></div>
+        <div className="tile click" onClick={() => onDrill('')}><b>{k.total}</b><span>Vacancy ทั้งหมด</span></div>
+        <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{k.open}</b><span>ยังเปิดอยู่ (ไม่รวม CLOSED)</span></div>
         <div className="tile yellow"><b>{(k.dq_rate * 100).toFixed(1)}%</b><span>แถวข้อมูลไม่ครบ ({k.dq_rows})</span></div>
         <div className="tile"><b>{(k.confirmed_7d * 100).toFixed(0)}%</b><span>ยืนยันภายใน 7 วัน</span></div>
         <div className="tile green"><b>{k.time_to_fill.avg_days === null ? '-' : k.time_to_fill.avg_days}</b><span>Time to Fill เฉลี่ย (วัน) · จาก {k.time_to_fill.cycles} รอบที่ปิดแล้ว</span></div>
       </div>
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
-        {bars('Queue Group', k.by_queue)}
-        {bars('Aging (วัน นับจากเริ่มสรรหา · รอบที่ยังไม่ปิด)', k.aging, 'var(--yellow)', true)}
-        {bars('Pipeline (TA) · External / Parallel ที่ยังไม่ปิด', k.pipeline, 'var(--blue)', true)}
-        {bars('Internal (Promote / Transfer)', k.pipeline_internal, 'var(--green)', true)}
-        {bars('Vacancy ตาม Region', k.by_region, 'var(--green)')}
+        {bars('Queue Group', k.by_queue, 'var(--blue)', false, key => q({ queue: key }))}
+        {bars('Aging (วัน นับจากเริ่มสรรหา · รอบที่ยังไม่ปิด)', k.aging, 'var(--yellow)', true, key => q({ aging: key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : key }))}
+        {bars('Pipeline (TA) · External / Parallel ที่ยังไม่ปิด', k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }))}
+        {bars('Internal (Promote / Transfer)', k.pipeline_internal, 'var(--green)', true, key => q({ group: 'internal', status: key === 'Done' ? '__done__' : stFilter(key) }))}
+        {bars('Vacancy ตาม Region', k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }))}
+        {bars('สรุปตาม Fulfillment Plan', k.by_plan, 'var(--blue)', true, key => q({ plan: key }), planLabel)}
+        <div className="card"><h3>Workload ต่อ Recruiter · ตำแหน่งที่ยังเปิด / Aging เฉลี่ย (วัน)</h3>
+          {wl.length === 0 && <small>ไม่มีตำแหน่งที่ยังเปิด</small>}
+          {wl.map(w => <div className="bar click" key={w.recruiter ?? NONE} role="button" tabIndex={0} title="คลิกเพื่อดูรายการ" onClick={() => onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE }))}
+              onKeyDown={e => { if (e.key === 'Enter') onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE })); }}>
+            <em style={{ minWidth: 110 }}>{w.recruiter ?? 'ยังไม่มี Recruiter'}{w.unlisted && <> <Unlisted /></>}</em><i style={{ width: `${(w.open / wmax) * 45}%`, background: 'var(--blue)' }} />{w.open}
+            <small style={{ marginLeft: 8, color: 'var(--mut)' }}>Aging เฉลี่ย {w.avg_aging === null ? '-' : w.avg_aging}</small></div>)}
+        </div>
       </div>
     </>
   );
 }
 
 const NONE = '__none__';
-const EMPTY_FILTERS = { q: '', store: '', queue: '', plan: '', status: '', recruiter: '', level: '', region: '' };
+const EMPTY_FILTERS = { q: '', store: '', queue: '', plan: '', status: '', recruiter: '', level: '', region: '', aging: '', group: '', cycle: '', open: '' };
+/** filters that come from Dashboard drill-down: shown as removable chips instead of dropdowns */
+const CHIPS: Record<string, (v: string) => string> = {
+  aging: v => `Aging ${v === 'not_started' ? 'ยังไม่เริ่มสรรหา' : v + ' วัน'}`, group: v => (v === 'external' ? 'External / Parallel' : v === 'internal' ? 'Internal' : v),
+  cycle: v => (v === 'open' ? 'รอบที่ยังไม่ปิด' : v), open: () => 'ยังเปิดอยู่ (ไม่รวม CLOSED)',
+};
 const readFilters = () => { const p = new URLSearchParams(location.search); return Object.fromEntries(Object.entries(EMPTY_FILTERS).map(([k]) => [k, p.get(k) ?? ''])) as typeof EMPTY_FILTERS; };
 const readSort = () => { const p = new URLSearchParams(location.search); const key = p.get('sort') ?? ''; return { key: SORT_COLS.some(c => c.key === key) ? key : '', dir: p.get('dir') === 'desc' ? 'desc' as const : 'asc' as const }; };
 const SORT_COLS: { key: string; get: (r: Row) => string }[] = [
@@ -219,10 +284,9 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     return <select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r.recruitment_status ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
       <option value="">- เลือก -</option>{dom.filter(o => ok.includes(o.code)).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
   };
-  const quickText = (r: Row, field: string) => me.editable.includes(field)
-    ? <input className="qe" list="recruiters" defaultValue={r[field] ?? ''} key={`${r.vacancy_id}:${r.row_version}`} placeholder="ระบุชื่อ Recruiter" maxLength={100}
-        onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} onBlur={e => quickSave(r, field, e.target.value.trim() || null)} />
-    : (r[field] ?? '-');
+  const quickRecruiter = (r: Row) => (me.editable.includes('recruiter')
+    ? <><RecruiterSelect className="qe" disabled={saving === `${r.vacancy_id}:recruiter`} value={r.recruiter ?? ''} options={lk?.recruiters ?? []} onChange={v => quickSave(r, 'recruiter', v)} />{r.recruiter_unlisted && <Unlisted />}</>
+    : <>{r.recruiter ?? '-'}{r.recruiter_unlisted && <> <Unlisted /></>}</>);
   // weekly store confirmation (HR_STORE / AREA_HR): confirms every open vacancy of the store is accurate
   const canConfirm = me.role === 'HR_STORE' || me.role === 'AREA_HR';
   const confirmStore = f.store || (me.stores && me.stores.length === 1 ? me.stores[0] : '');
@@ -268,14 +332,16 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         <select value={f.recruiter} onChange={e => setF({ ...f, recruiter: e.target.value })} title="Recruiter"><option value="">ทุก Recruiter</option><option value={NONE}>ยังไม่มี Recruiter</option>{withCur(lk?.facets.recruiters ?? [], f.recruiter === NONE ? '' : f.recruiter).map(c => <option key={c}>{c}</option>)}</select>
         <select value={f.level} onChange={e => setF({ ...f, level: e.target.value })} title="Position Level"><option value="">ทุก Level</option>{withCur(lk?.facets.levels ?? [], f.level).map(c => <option key={c}>{c}</option>)}</select>
         <select value={f.region} onChange={e => setF({ ...f, region: e.target.value })} title="Region"><option value="">ทุก Region</option>{withCur(lk?.facets.regions ?? [], f.region).map(c => <option key={c}>{c}</option>)}</select>
-        {hasFilter && <button onClick={() => setF({ ...EMPTY_FILTERS })}>ล้างตัวกรอง</button>}
-        <button onClick={doExport} disabled={exporting}>{exporting ? 'กำลังส่งออก…' : 'Export Excel'}</button>
+        {hasFilter && <button className="sec" onClick={() => setF({ ...EMPTY_FILTERS })}>ล้างตัวกรอง</button>}
+        <button className="sec" onClick={doExport} disabled={exporting}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11" /></svg>{exporting ? 'กำลังส่งออก…' : 'Export Excel'}</button>
+        <span className="count">{rows.length} แถว</span>
+      </div>
+      {(Object.keys(CHIPS).some(k => f[k as keyof typeof f]) || me.can_create || canConfirm) && <div className="actions">
+        {Object.entries(CHIPS).filter(([k]) => f[k as keyof typeof f]).map(([k, fmt]) => <span className="chip" key={k}>{fmt(f[k as keyof typeof f])}<button aria-label="ลบตัวกรองนี้" onClick={() => setF({ ...f, [k]: '' })}>×</button></span>)}
         {me.can_create && <button className="pri" onClick={() => setAdding(true)}>+ เพิ่มตำแหน่ง</button>}
         {canConfirm && <><button className="pri conf" disabled={!confirmStore || saving === 'confirm'} onClick={doConfirm}>ยืนยันข้อมูลสาขาถูกต้อง</button>
           <small>{confirmStore ? `สาขา ${confirmStore}: ยืนยันล่าสุด ${confirmInfo?.last_confirmed_on ? fmtDate(confirmInfo.last_confirmed_on) : 'ยังไม่เคยยืนยัน'}` : 'เลือกสาขาก่อนจึงจะยืนยันได้'}</small></>}
-        <span style={{ marginLeft: 'auto', color: 'var(--mut)' }}>{rows.length} แถว</span>
-      </div>
-      <datalist id="recruiters">{[...new Set(rows.map(r => r.recruiter).filter(Boolean))].map(n => <option key={n} value={n} />)}</datalist>
+      </div>}
       {toast && <div className="err" onClick={() => setToast('')}>{toast}</div>}
       {ok && <div className="ok" onClick={() => setOk('')}>{ok}</div>}
       <div className="tablewrap"><table><thead><tr>{th('store', 'Store Name')}{th('department', 'Department')}{th('position', 'Position')}{th('level', 'Position Level')}{th('plan', 'Fulfillment Plan')}{th('status', 'Recruitment Status')}{th('recruiter', 'Recruiter')}</tr></thead>
@@ -287,7 +353,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
             <td>{r.level}</td>
             <td onClick={stop}>{quickSelect(r, 'fulfillment_plan')}</td>
             <td onClick={stop}>{quickSelect(r, 'recruitment_status')}</td>
-            <td onClick={stop}>{quickText(r, 'recruiter')}</td>
+            <td onClick={stop}>{quickRecruiter(r)}</td>
           </tr>))}
         </tbody></table></div>
       {sel && lk && <Drawer me={me} lk={lk} row={sel} onClose={() => { setSel(null); load(); }} />}
@@ -363,6 +429,7 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
       const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
       return <select value={effStatus} onChange={e => setDraft({ ...draft, recruitment_status: e.target.value || null })}><option value="" />{dom.filter(o => planStatuses.includes(o.code)).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
     }
+    if (k === 'recruiter') return <><RecruiterSelect value={val(k)} options={lk.recruiters} onChange={v => setDraft({ ...draft, recruiter: v })} />{cur.recruiter_unlisted && !('recruiter' in draft) && <Unlisted />}</>;
     const dom = DOMAIN[k];
     if (dom) return <select value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value || null })}><option value="" />{lk.domains[dom]?.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
     if (DATES.has(k)) return <input type="date" value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value || null })} />;
