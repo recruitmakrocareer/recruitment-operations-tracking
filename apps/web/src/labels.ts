@@ -53,7 +53,12 @@ export const T = {
   readOnlyHint: 'หน้านี้สำหรับดูภาพรวม แก้ไขข้อมูลไม่ได้',
   plan: 'แผนการเติมอัตรา',
   progress: 'สถานะความคืบหน้า (Progress Status)',
-  emptyState: { empty: 'ไม่มีข้อมูล', filtered: 'ไม่พบตำแหน่งตามตัวกรองที่เลือก', filteredHint: 'ลองเปลี่ยนเงื่อนไข หรือล้างตัวกรองเพื่อดูตำแหน่งทั้งหมด', error: 'โหลดข้อมูลไม่สำเร็จ', unconfigured: 'ยังไม่ได้กำหนดค่า' },
+  emptyState: {
+    // headings only where they add meaning (empty / error / unconfigured); filtered and ok show just the description
+    title: { empty: 'ไม่มีข้อมูล', error: 'เกิดข้อผิดพลาด', unconfigured: 'ยังไม่ได้กำหนดค่า' },
+    empty: 'ยังไม่มีรายการให้แสดงในส่วนนี้', filtered: 'ไม่พบตำแหน่งตามตัวกรองที่เลือก', filteredHint: 'ลองเปลี่ยนเงื่อนไข หรือล้างตัวกรองเพื่อดูตำแหน่งทั้งหมด', error: 'โหลดข้อมูลไม่สำเร็จ', unconfigured: 'โปรดติดต่อผู้ดูแลระบบเพื่อกำหนดค่า',
+    clear: 'ล้างตัวกรอง', retry: 'ลองใหม่',
+  },
   progressShort: 'สถานะความคืบหน้า',
   /** data grid column headers (table only): short Thai title + tooltip with the full / English name. Drawer, filters and Excel keep the full names. */
   grid: {
