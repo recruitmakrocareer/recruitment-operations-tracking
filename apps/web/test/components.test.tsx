@@ -59,3 +59,9 @@ test('StatusBadge: every plan / status value from the spec renders text and an i
   }
   assert.ok(html(<WaitBadge en="รอ TA" th="รอทีมสรรหาอัปเดต" />).includes('<svg') && html(<ClosedBadge />).includes('<svg'));
 });
+
+test('EmptyState: filtered text names positions + hint; no-data text differs', () => {
+  const f = html(<EmptyState kind="filtered" onClear={() => undefined} />); const e = html(<EmptyState kind="empty" />);
+  assert.ok(f.includes('ไม่พบตำแหน่งตามตัวกรองที่เลือก') && f.includes('ล้างตัวกรองเพื่อดูตำแหน่งทั้งหมด'));
+  assert.ok(e.includes('ไม่มีข้อมูล') && !e.includes('ตัวกรอง') && !f.includes('แถว') && !e.includes('แถว'));
+});

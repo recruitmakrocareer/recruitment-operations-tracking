@@ -51,6 +51,7 @@ export const T = {
   readOnly: 'อ่านอย่างเดียว',
   readOnlyHint: 'หน้านี้สำหรับดูภาพรวม แก้ไขข้อมูลไม่ได้',
   progress: 'สถานะความคืบหน้า (Progress Status)',
+  emptyState: { empty: 'ไม่มีข้อมูล', filtered: 'ไม่พบตำแหน่งตามตัวกรองที่เลือก', filteredHint: 'ลองเปลี่ยนเงื่อนไข หรือล้างตัวกรองเพื่อดูตำแหน่งทั้งหมด', error: 'โหลดข้อมูลไม่สำเร็จ', unconfigured: 'ยังไม่ได้กำหนดค่า' },
   progressShort: 'สถานะความคืบหน้า',
   /** data grid column headers (table only): short Thai title + tooltip with the full / English name. Drawer, filters and Excel keep the full names. */
   grid: {
