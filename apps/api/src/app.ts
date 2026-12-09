@@ -149,12 +149,11 @@ export async function createApp(): Promise<FastifyInstance> {
     const p = req.principal; const id = Number((req.params as any).id); const b = (req.body ?? {}) as Row;
     const cur = await getOne(id);
     if (!cur || !canSeeStore(p, cur.store_code.trim())) return reply.code(404).send({ error: 'not_found' });
-    if (!actingNameOk(b.acting_name)) return reply.code(400).send({ error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' });
-    if (typeof b.row_version !== 'string' || !/^[0-9A-Fa-f]{16}$/.test(b.row_version)) return reply.code(400).send({ error: 'row_version_required' });
-
     const changes = (b.changes ?? {}) as Row; const allowed = editableFields(p.role);
     const denied = Object.keys(changes).filter(k => !allowed.includes(k));
     if (denied.length) return reply.code(403).send({ error: 'forbidden_fields', fields: denied, message: `role ${p.role} แก้ฟิลด์เหล่านี้ไม่ได้` });
+    if (!actingNameOk(b.acting_name)) return reply.code(400).send({ error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' });
+    if (typeof b.row_version !== 'string' || !/^[0-9A-Fa-f]{16}$/.test(b.row_version)) return reply.code(400).send({ error: 'row_version_required', got: typeof b.row_version === 'string' ? b.row_version.length : typeof b.row_version });
     const [clean, errors] = await cleanFields(changes, allowed);
     if (errors.length) return reply.code(422).send({ error: 'validation', errors });
     const diff = Object.keys(clean).filter(k => String(clean[k] ?? '') !== String(cur[k] ?? ''));

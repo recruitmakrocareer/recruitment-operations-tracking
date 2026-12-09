@@ -35,11 +35,11 @@ describe('api', () => {
     const rows = (await app.inject({ url: '/api/vacancies', headers: as(hrEmail) })).json().rows as any[];
     const r = rows[0];
     const bad = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: r.row_version, changes: { recruiter: 'x' } } });
-    assert.equal(bad.statusCode, 403);
+    assert.equal(bad.statusCode, 403, bad.body);
     const ok = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: r.row_version, changes: { hr_remark: 'int-test ' + Date.now() } } });
-    assert.equal(ok.statusCode, 200);
+    assert.equal(ok.statusCode, 200, ok.body);
     const stale = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version: r.row_version, changes: { hr_remark: 'again' } } });
-    assert.equal(stale.statusCode, 409);
+    assert.equal(stale.statusCode, 409, stale.body);
   });
   it('missing acting_name -> 400', async () => {
     const r = ((await app.inject({ url: '/api/vacancies', headers: as(hrEmail) })).json().rows as any[])[0];
