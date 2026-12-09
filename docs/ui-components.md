@@ -27,3 +27,9 @@ Later phases add @tanstack/react-table v8 + react-virtual (MIT); this file is up
 ## Phase 2 primitives (`apps/web/src/components/ui/`)
 Hand-written following shadcn/ui (new-york) source; reference pages: https://ui.shadcn.com/docs/components/<name>. 21st.dev registry not reachable from the sandbox. All animations removed; focus ring = `ring-[3px] ring-ring/40`.
 button, input, select (Radix), checkbox (Radix), badge, card, tooltip, dialog, alert-dialog, popover, dropdown-menu, skeleton, sonner (Toaster).
+
+## Phase 3 data grid
+- `components/DataGrid.tsx`: @tanstack/react-table v8 (column/row model, manual sorting) + @tanstack/react-virtual (window virtualizer, active from 120 rows, spacer rows keep table semantics and the sticky header). Pattern: https://ui.shadcn.com/docs/components/data-table
+- `gridSort.ts`: pure sort (open > closed > not vacant, then LEVEL_ORDER / chosen column) with unit tests.
+- `components/InlineSelect.tsx`: shadcn Select + Saving / Saved / Error state in the cell.
+- Removed: `components/DataTable.tsx` (replaced).

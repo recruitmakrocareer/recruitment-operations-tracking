@@ -47,14 +47,14 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
         check(`${role}: + เพิ่มตำแหน่ง only for ADMIN`, (await pg.getByText('+ เพิ่มตำแหน่ง').count() > 0) === (role === 'ADMIN'));
         check(`${role}: แจ้งตำแหน่งว่าง button only when can_report_vacancy`, (await pg.getByRole('button', { name: 'แจ้งตำแหน่งว่าง' }).count() > 0) === perms.can_report_vacancy);
         check(`${role}: อ่านอย่างเดียว badge only for EXEC`, body.includes('อ่านอย่างเดียว') === (role === 'EXEC'));
-        const sels = await pg.locator('select.qe').count();
+        const sels = await pg.locator('.qe').count();
         check(`${role}: quick-edit selects ${sels > 0 ? 'present' : 'absent'}`, role === 'EXEC' ? sels === 0 : sels > 0);
         check(`${role}: TA quick chips only for TA`, (await pg.locator('.quick').count() > 0) === (role === 'TA'));
         check(`${role}: store box + confirm only for HR roles`, (await pg.locator('.storebox').count() > 0) === (role === 'HR_STORE' || role === 'AREA_HR'));
         check(`${role}: Owners menu only for ADMIN`, (await pg.getByRole('button', { name: 'ตั้งค่า Owner / Recruiter' }).count() > 0) === (role === 'ADMIN'));
         if (role === 'HR_STORE') check('HR_STORE: no store selector (own store only)', !body.includes('ทุกสาขา') && body.includes('สาขา 001 ลาดพร้าว'));
         if (role === 'TA') { // TA can set Progress Status / Recruiter on an open External row
-          const st = pg.locator('tbody tr', { hasText: 'Butchery Manager' }).locator('select.qe');
+          const st = pg.locator('tbody tr', { hasText: 'Butchery Manager' }).locator('.qe');
           check('TA: Progress Status + Recruiter editable on External row', (await st.count()) === 2);
           await pg.getByRole('button', { name: 'รอ TA' }).click(); await pg.waitForTimeout(150);
         }

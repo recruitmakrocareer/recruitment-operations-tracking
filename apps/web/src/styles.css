@@ -176,3 +176,9 @@ button.pri .spin{display:inline-block;width:12px;height:12px;border:2px solid rg
   header .who{margin-left:0;flex-wrap:wrap}
 }
 .cta-inline{font-weight:400;color:var(--blue);margin-left:6px}.bar.click::after{content:'›';margin-left:auto;color:var(--blue);font-weight:700}.spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.6);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:-1px}
+/* Phase 3: data grid + inline edit */
+.thbtn{display:inline-flex;align-items:center;gap:4px}.thbtn svg{width:12px;height:12px}.thbtn .idle{opacity:.4}
+.inlsel{display:flex;flex-direction:column;gap:2px;min-width:150px;max-width:300px}
+.cellstate{font-size:11px}.cellstate:empty{display:none}.cellstate svg{width:12px;height:12px;vertical-align:-2px;margin-right:3px}.cellstate .ok{color:var(--green-d)}.cellstate .err{color:var(--red-d);font-weight:600}
+tr.vspace td{padding:0;border:0;background:none}tr.vspace:hover td{background:none}
+@media(max-width:820px){.inlsel{max-width:none}table.dt tr.vspace{border:0;margin:0;padding:0;background:none}table.dt tr.vspace td{padding:0}table.dt tr.vspace td::before{display:none}}

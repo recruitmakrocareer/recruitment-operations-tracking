@@ -1,4 +1,3 @@
-import { levelRank } from './levelOrder';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type Me, type Row } from './api';
 import { clearLegacyActing, getActing, saveActing } from './acting';
@@ -11,7 +10,9 @@ import { SkeletonCards, SkeletonTable } from './components/Skeleton';
 import { EmptyState } from './components/EmptyState';
 import { Toast } from './components/Toast';
 import { FilterBar } from './components/FilterBar';
-import { DataTable } from './components/DataTable';
+import { DataGrid, type GridColumn } from './components/DataGrid';
+import { InlineSelect, type CellState } from './components/InlineSelect';
+import { sortRows, type SortState } from './gridSort';
 import { ROLE_TH, scopeText, codeParts, optLabel, setViewerRole, T, WAIT_TA, WAIT_TA_OPT } from './labels';
 import { allowedStatuses, defaultStatus, isInternalDone, OTHER_REASON, SHORT_REASON, statusGroup } from './plans';
 
@@ -331,11 +332,8 @@ const CHIPS: Record<string, (v: string) => string> = {
   cycle: v => (v === 'open' ? 'รอบที่ยังไม่ปิด' : v), open: v => (v === '0' ? 'ไม่ว่าง (ปิดแล้ว)' : 'ยังเปิดอยู่ (ไม่รวมตำแหน่งที่ปิดแล้ว)'),
 };
 const readFilters = () => { const p = new URLSearchParams(location.search); return Object.fromEntries(Object.entries(EMPTY_FILTERS).map(([k]) => [k, p.get(k) ?? ''])) as typeof EMPTY_FILTERS; };
-const readSort = () => { const p = new URLSearchParams(location.search); const key = p.get('sort') ?? ''; return { key: SORT_COLS.some(c => c.key === key) ? key : '', dir: p.get('dir') === 'desc' ? 'desc' as const : 'asc' as const }; };
-const SORT_COLS: { key: string; get: (r: Row) => string }[] = [
-  { key: 'store', get: r => r.store_name ?? '' }, { key: 'department', get: r => r.department ?? '' }, { key: 'position', get: r => r.position_title ?? '' }, { key: 'level', get: r => r.level ?? '' },
-  { key: 'plan', get: r => r.fulfillment_plan ?? '' }, { key: 'status', get: r => (allowedStatuses(r.fulfillment_plan).includes(r.recruitment_status) ? r.recruitment_status : '') ?? '' }, { key: 'recruiter', get: r => r.recruiter ?? '' },
-];
+const SORT_KEYS = ['store', 'department', 'position', 'level', 'plan', 'status', 'recruiter'];
+const readSort = (): SortState => { const p = new URLSearchParams(location.search); const key = p.get('sort') ?? ''; return { key: SORT_KEYS.includes(key) ? key : '', dir: p.get('dir') === 'desc' ? 'desc' : 'asc' }; };
 
 /** TA quick filters: what needs action next (filters only; no new rule) */
 const QUICK: { label: string; set: Record<string, string> }[] = [
@@ -384,6 +382,9 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const setToast = useCallback((t: string) => setFb(t ? { kind: 'error', text: t } : null), []);
   const setOk = useCallback((t: string) => setFb(t ? { kind: 'success', text: t } : null), []);
   const [saving, setSaving] = useState<string | null>(null);
+  const [cellSt, setCellSt] = useState<Record<string, CellState>>({}); // Saved / Error marker per cell, cleared after a few seconds
+  const markCell = (key: string, st: CellState) => { setCellSt(m => ({ ...m, [key]: st })); setTimeout(() => setCellSt(m => { const { [key]: _gone, ...rest } = m; return rest; }), st === 'error' ? 6000 : 2500); };
+  const cs = (r: Row, field: string): CellState => (saving === `${r.vacancy_id}:${field}` ? 'saving' : cellSt[`${r.vacancy_id}:${field}`] ?? 'idle');
   const { ensure } = useActing();
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
   /** Quick edit: change a field straight from the table (same PATCH, audit and RBAC as the drawer) */
@@ -401,9 +402,11 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     const key = `${r.vacancy_id}:${field}`; setSaving(key); setToast('');
     try {
       const nr = await api.patch(r.vacancy_id, r.row_version, name, { [field]: value }, extra); setRows(rs => rs.map(x => (x.vacancy_id === nr.vacancy_id ? nr : x)));
+      markCell(key, 'saved');
       if (nr.cleared?.includes('recruitment_status')) setOk('เปลี่ยน Plan แล้ว ระบบตั้งสถานะเริ่มต้นให้ตาม Plan ใหม่');
     }
     catch (e) {
+      markCell(key, 'error');
       if (e instanceof ApiError && e.status === 409) { setToast(T.list.stale); setRows(rs => rs.map(x => (x.vacancy_id === r.vacancy_id ? e.body.current : x))); }
       else setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e));
     } finally { setSaving(null); }
@@ -412,8 +415,8 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     if (!lk) return '-';
     if (field === 'fulfillment_plan') {
       if (!me.editable.includes(field)) return r[field] ? lbl(field, r[field]) : '-';
-      return <select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r[field] ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
-        <option value="">- เลือก -</option>{(lk.domains.fulfillment_plan ?? []).map(o => <option key={o.code} value={o.code}>{optLabel(o.code)}</option>)}</select>;
+      return <InlineSelect ariaLabel="Fulfillment Plan" value={r[field] ?? ''} emptyLabel="- เลือก -" state={cs(r, field)} onChange={v => quickSave(r, field, v)}
+        options={(lk.domains.fulfillment_plan ?? []).map(o => ({ value: o.code, label: optLabel(o.code) }))} />;
     }
     // status depends on the plan: External -> TA/ADMIN only ("รอ TA" for HR), Internal -> HR (In Progress / Done), Hold -> automatic, no plan -> "-"
     const g = statusGroup(r.fulfillment_plan);
@@ -422,11 +425,12 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     if (!canEditStatus(me, r.fulfillment_plan)) return g === 'external' ? externalReadOnly(r) : <>{statusPill(r.recruitment_status)}{pendingBadge(r)}</>;
     const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
     const ok = allowedStatuses(r.fulfillment_plan);
-    return <><select className="qe" disabled={saving === `${r.vacancy_id}:${field}`} value={r.recruitment_status ?? ''} onChange={e => quickSave(r, field, e.target.value || null)}>
-      <option value="">{g === 'external' ? WAIT_TA_OPT : '- เลือก -'}</option>{dom.filter(o => ok.includes(o.code)).map(o => <option key={o.code} value={o.code}>{optLabel(o.code)}</option>)}</select>{pendingBadge(r)}</>;
+    return <><InlineSelect ariaLabel={T.progress} value={r.recruitment_status ?? ''} emptyLabel={g === 'external' ? WAIT_TA_OPT : '- เลือก -'} state={cs(r, field)} onChange={v => quickSave(r, field, v)}
+      options={dom.filter(o => ok.includes(o.code)).map(o => ({ value: o.code, label: optLabel(o.code) }))} />{pendingBadge(r)}</>;
   };
   const quickRecruiter = (r: Row) => (me.editable.includes('recruiter')
-    ? <><RecruiterSelect className="qe" disabled={saving === `${r.vacancy_id}:recruiter`} value={r.recruiter ?? ''} options={lk?.recruiters ?? []} onChange={v => quickSave(r, 'recruiter', v)} />{r.recruiter_unlisted && <Unlisted />}</>
+    ? <><InlineSelect ariaLabel="Recruiter" value={r.recruiter ?? ''} emptyLabel="- ไม่ระบุ -" state={cs(r, 'recruiter')} onChange={v => quickSave(r, 'recruiter', v)}
+        options={[...(r.recruiter && !(lk?.recruiters ?? []).some(o => o.toLowerCase() === r.recruiter.toLowerCase()) ? [{ value: r.recruiter, label: `${r.recruiter} (ไม่อยู่ในรายชื่อ)` }] : []), ...(lk?.recruiters ?? []).map(n => ({ value: n, label: n }))]} />{r.recruiter_unlisted && <Unlisted />}</>
     : <>{r.recruiter ?? '-'}{r.recruiter_unlisted && <> <Unlisted /></>}</>);
   // weekly store confirmation (HR_STORE / AREA_HR): confirms every open vacancy of the store is accurate
   const canConfirm = me.role === 'HR_STORE' || me.role === 'AREA_HR';
@@ -441,23 +445,8 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   };
   const posTotal = useMemo(() => positionTotal(rows), [rows]);
   const hasFilter = Object.entries(f).some(([k, v]) => v && k !== 'filled');
-  const rankOf = (r: Row) => (r.row_type === 'filled' ? 2 : r.row_type === 'closed' || r.is_open === false ? 1 : 0); // open first, then closed, then not vacant
-  const sortedRows = useMemo(() => {
-    const col = SORT_COLS.find(c => c.key === sort.key);
-    const dir = sort.dir === 'desc' ? -1 : 1;
-    return [...rows].sort((a, b) => {
-      if (rankOf(a) !== rankOf(b)) return rankOf(a) - rankOf(b);
-      if (!col) { // default order: seniority of the level, then department A-Z (open / closed / filled keep their own group above)
-        const lr = levelRank(a.level) - levelRank(b.level); if (lr) return lr;
-        return (a.department ?? '').localeCompare(b.department ?? '', 'th', { numeric: true });
-      }
-      const x = col.get(a), y = col.get(b);
-      if (!x && !y) return 0; if (!x) return 1; if (!y) return -1; // empty values last
-      return dir * x.localeCompare(y, 'th', { numeric: true });
-    });
-  }, [rows, sort]);
+  const sortedRows = useMemo(() => sortRows(rows, sort), [rows, sort]);
   const toggleSort = (key: string) => setSort(s => (s.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : { key: '', dir: 'asc' }));
-  const th = (key: string, label: string) => <th className="sortable" onClick={() => toggleSort(key)} aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>{label}<span className="arrow">{sort.key === key ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}</span></th>;
   const exportQs = () => { const p = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== 'filled') as [string, string][]); if (!showFilled && !f.open) p.set('open', '1'); return p.toString(); };
   const [exporting, setExporting] = useState(false);
   const busyNow = saving !== null || exporting;
@@ -468,6 +457,22 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); setOk(T.list.exported);
     } catch (e) { setToast(e instanceof ApiError ? (e.body?.message ?? e.message) : String(e)); } finally { setExporting(false); }
   };
+  const closedOf = (r: Row) => r.row_type === 'closed' || r.is_open === false;
+  const noEdit = (r: Row) => ({ title: closedOf(r) ? T.list.closedNoEdit : undefined, onClick: stop });
+  const cols: GridColumn<Row>[] = [
+    { id: 'store', header: 'Store Name', label: 'สาขา', sortKey: 'store', cell: r => <>{r.store_name}<br /><small>{r.store_code}</small></> },
+    { id: 'department', header: 'Department', label: 'แผนก', sortKey: 'department', cell: r => r.department },
+    { id: 'position', header: 'Position', label: 'ตำแหน่ง', sortKey: 'position', cell: r => <>{r.position_title}{r.row_type === 'open' && r.vacancy_reason && <div className="opened-info">{SHORT_REASON[r.vacancy_reason] ?? r.vacancy_reason}{r.requested_start_date ? ` · เริ่มสรรหา ${fmtDmy(r.requested_start_date)}` : ''}</div>}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</> },
+    { id: 'level', header: 'Position Level', label: 'ระดับตำแหน่ง', sortKey: 'level', cell: r => r.level },
+    { id: 'plan', header: 'Fulfillment Plan', label: 'แผนการเติมอัตรา', sortKey: 'plan', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
+      cell: r => (r.row_type === 'filled' ? '-' : closedOf(r) ? (r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-') : quickSelect(r, 'fulfillment_plan')) },
+    { id: 'status', header: T.progress, label: 'สถานะความคืบหน้า', sortKey: 'status', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
+      cell: r => (r.row_type === 'filled' ? <span className="pill grey">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</span> : closedOf(r) ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <ClosedBadge /></> : <ClosedBadge />) : quickSelect(r, 'recruitment_status')) },
+    { id: 'recruiter', header: 'Recruiter', label: 'Recruiter / ดำเนินการ', sortKey: 'recruiter', cellProps: r => noEdit(r),
+      cell: r => (r.row_type === 'filled'
+        ? (me.can_report_vacancy && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title, ...(r.closed_vacancy_id ? { closed_vacancy_id: r.closed_vacancy_id } : {}) })}>แจ้งตำแหน่งว่าง</button>)
+        : closedOf(r) ? (r.recruiter ?? '-') : quickRecruiter(r)) },
+  ];
   const withCur = (opts: string[], cur: string) => (cur && !opts.includes(cur) ? [cur, ...opts] : opts);
   const statusOpts = withCur([...new Set([...(lk?.domains.recruitment_status ?? []), ...(lk?.domains.internal_progress ?? []), ...(lk?.domains.hold_status ?? [])].map(o => o.code))], f.status === NONE ? '' : f.status);
   const lbl = (_dom: string, code: string) => optLabel(code);
@@ -498,23 +503,9 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       {busyNow && <Toast kind="saving" text={T.list.saving} onClose={() => undefined} />}
       {!busyNow && fb && <Toast kind={fb.kind} text={fb.text} onClose={() => setFb(null)} />}
       {!loaded ? <SkeletonTable cols={7} /> : loadErr ? <EmptyState kind="error" message={T.list.loadError} onRetry={load} /> : sortedRows.length === 0 ? <EmptyState kind={hasFilter ? 'filtered' : 'empty'} message={hasFilter ? undefined : T.list.empty} onClear={() => setF({ ...EMPTY_FILTERS })} /> :
-      <DataTable label="รายการตำแหน่ง" head={<>{th('store', 'Store Name')}{th('department', 'Department')}{th('position', 'Position')}{th('level', 'Position Level')}{th('plan', 'Fulfillment Plan')}{th('status', T.progress)}{th('recruiter', 'Recruiter')}</>}>
-        {sortedRows.map(r => {
-          const filled = r.row_type === 'filled', closed = r.row_type === 'closed' || r.is_open === false;
-          return (
-          <tr key={r.row_key ?? r.vacancy_id} className={`row ${filled ? `filled${r.closed_vacancy_id ? ' hasclosed' : ''}` : closed ? 'closedrow' : ''} ${flash.has(r.vacancy_id) ? 'flash' : ''}`} onClick={() => { if (!filled) setSel(r); else if (r.closed_vacancy_id) api.vacancy(r.closed_vacancy_id).then(setViewing).catch(() => setToast('เปิดประวัติตำแหน่งไม่ได้')); }}>
-            <td data-label="สาขา">{r.store_name}<br /><small>{r.store_code}</small></td>
-            <td data-label="แผนก">{r.department}</td>
-            <td data-label="ตำแหน่ง">{r.position_title}{r.row_type === 'open' && r.vacancy_reason && <div className="opened-info">{SHORT_REASON[r.vacancy_reason] ?? r.vacancy_reason}{r.requested_start_date ? ` · เริ่มสรรหา ${fmtDmy(r.requested_start_date)}` : ''}</div>}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</td>
-            <td data-label="ระดับตำแหน่ง">{r.level}</td>
-            {filled
-              ? <><td data-label="แผนการเติมอัตรา">-</td><td data-label="สถานะ"><span className="pill grey">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</span></td>
-                  <td data-label="ดำเนินการ" onClick={stop}>{me.can_report_vacancy && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title, ...(r.closed_vacancy_id ? { closed_vacancy_id: r.closed_vacancy_id } : {}) })}>แจ้งตำแหน่งว่าง</button>}</td></>
-              : <><td data-label="แผนการเติมอัตรา" title={closed ? T.list.closedNoEdit : undefined} onClick={stop}>{closed ? (r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-') : quickSelect(r, 'fulfillment_plan')}</td>
-                  <td data-label="สถานะความคืบหน้า" title={closed ? T.list.closedNoEdit : undefined} onClick={stop}>{closed ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <ClosedBadge /></> : <ClosedBadge />) : quickSelect(r, 'recruitment_status')}</td>
-                  <td data-label="Recruiter" title={closed ? T.list.closedNoEdit : undefined} onClick={stop}>{closed ? (r.recruiter ?? '-') : quickRecruiter(r)}</td></>}
-          </tr>); })}
-      </DataTable>}
+      <DataGrid label="รายการตำแหน่ง" rows={sortedRows} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols}
+        rowClass={r => `${r.row_type === 'filled' ? `filled${r.closed_vacancy_id ? ' hasclosed' : ''}` : closedOf(r) ? 'closedrow' : ''} ${flash.has(r.vacancy_id) ? 'flash' : ''}`}
+        onRowClick={r => { if (r.row_type !== 'filled') setSel(r); else if (r.closed_vacancy_id) api.vacancy(r.closed_vacancy_id).then(setViewing).catch(() => setToast('เปิดประวัติตำแหน่งไม่ได้')); }} />}
       {sel && lk && <Drawer me={me} lk={lk} row={sel} onDone={setOk} onClose={() => { setSel(null); load(); }} />}
       {viewing && lk && <Drawer me={me} lk={lk} row={viewing} readonly onClose={() => setViewing(null)} />}
       {adding && lk && <Drawer me={me} lk={lk} row={null} prefill={adding} onDone={setOk} onClose={() => { setAdding(false); load(); }} />}
