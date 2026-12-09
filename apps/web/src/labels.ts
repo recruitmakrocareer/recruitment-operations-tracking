@@ -67,7 +67,7 @@ export const T = {
     noRegion: 'ไม่ระบุ Region',
     noBudgetTitle: 'ตำแหน่งที่ไม่มี Budget',
     noBudgetEmpty: 'ทุกตำแหน่งมี Budget รองรับแล้ว',
-    rate: 'Vacancy Rate · อัตราว่าง (กลุ่มที่มี Budget) ÷ อัตรา Budget',
+    rate: 'Vacancy Rate · อัตราว่างเทียบ Budget',
     overBudget: 'กลุ่มที่อัตราว่างเกิน Budget',
     byLevel: 'อัตราว่างเทียบกับ Budget แยกตามระดับตำแหน่ง (คลิกเพื่อดูรายการ)',
     colLevel: 'ระดับตำแหน่ง', colBudget: 'อัตรา Budget (คน)', colOpenHc: 'อัตราว่าง (คน)', colRate: 'อัตราว่าง (%)',

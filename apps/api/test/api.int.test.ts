@@ -1073,3 +1073,24 @@ describe('Vacancy info on opening (reason + dates), one not-vacant row per Budge
     assert.equal((await q(`SELECT d.dq_int_status AS n FROM rpt.v_vacancy_dq d WHERE d.vacancy_id = @id`, { id: idL }))[0].n, 0);
   });
 });
+
+describe('Demo AREA_HR (seed, AUTH_MODE=dev)', () => {
+  const AREA = 'areahr@demo.local';
+  it('areahr@demo.local is seeded as AREA_HR with 3-5 stores and only sees those', async () => {
+    const me = await app.inject({ method: 'GET', url: '/api/me', headers: as(AREA) });
+    assert.equal(me.statusCode, 200, me.body);
+    const m = me.json(); assert.equal(m.role, 'AREA_HR');
+    assert.ok(Array.isArray(m.stores) && m.stores.length >= 3 && m.stores.length <= 5, `stores ${m.stores}`);
+    const list = await app.inject({ method: 'GET', url: '/api/vacancies?include_filled=1', headers: as(AREA) });
+    const rows = list.json().rows as { store_code: string }[];
+    assert.ok(rows.length > 0, 'has rows');
+    assert.ok(rows.every(r => m.stores.includes(String(r.store_code).trim())), 'rows only from own stores');
+    const dev = await app.inject({ method: 'GET', url: '/api/dev-users' });
+    assert.ok((dev.json().users as { email: string }[]).some(u => u.email === AREA), 'listed in the dev login picker');
+  });
+  it('default (open only) list: open=1 returns no closed vacancy for ADMIN', async () => {
+    const r = await app.inject({ method: 'GET', url: '/api/vacancies?open=1', headers: as('admin@demo.local') });
+    const rows = r.json().rows as { is_open: boolean }[]; assert.ok(rows.length > 0);
+    assert.ok(rows.every(x => x.is_open === true));
+  });
+});

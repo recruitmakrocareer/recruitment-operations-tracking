@@ -92,6 +92,11 @@ if (process.env.AUTH_MODE === 'dev') {
   for (const [e, n, r] of [['ta@demo.local', 'TA Demo', 'TA'], ['exec@demo.local', 'Executive Demo', 'EXEC'], ['admin@demo.local', 'Admin Demo', 'ADMIN']])
     await pool.request().input('e', e).input('n', n).input('r', r)
       .query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email = @e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, @n, @r)`);
+  // demo AREA_HR: looks after 4 stores (first stores that have a Budget), dev mode only
+  await pool.request().query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email = N'areahr@demo.local') INSERT INTO core.app_user (email, display_name, role) VALUES (N'areahr@demo.local', N'Area HR Demo', 'AREA_HR');
+    INSERT INTO core.user_store_scope (user_id, store_code)
+    SELECT u.user_id, s.store_code FROM core.app_user u CROSS APPLY (SELECT TOP 4 store_code FROM core.store st WHERE st.is_active = 1 AND EXISTS (SELECT 1 FROM core.manpower_budget b WHERE b.store_code = st.store_code) ORDER BY store_code) s
+    WHERE u.email = N'areahr@demo.local' AND NOT EXISTS (SELECT 1 FROM core.user_store_scope x WHERE x.user_id = u.user_id AND x.store_code = s.store_code)`);
 }
 if (process.env.AUTH_MODE === 'dev') {
   // demo Recruiter master list (production starts from the names found in the data by migration V013)

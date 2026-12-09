@@ -1,0 +1,57 @@
+// Playwright mock: default list = open vacancies only (ADMIN/TA/EXEC), HR sees Budget view; closed rows never above open rows; Dashboard drills; Vacancy Rate card shows one basis line.
+// Run (vite preview on :4173): NODE_PATH=$(npm root -g) node apps/web/test/list-default.e2e.cjs
+const { chromium } = require('playwright');
+const base = { store_code: '001', store_name: 'ลาดพร้าว', department: 'Butchery', level: 'Section Manager', row_version: '1', headcount: 1, dq: [], cycle_closed_at: null, has_budget: true, recruiter_unlisted: false, recruiter: null, fulfillment_plan: 'External Recruit', recruitment_status: null };
+const closedRow = { ...base, vacancy_id: 9, department: 'Aaa Closed', position_title: 'Closed SGM', is_open: false, recruitment_status: 'Promote Done', fulfillment_plan: 'Internal Promote' };
+const openRow = { ...base, vacancy_id: 1, department: 'Zzz Open', position_title: 'Open SGM', is_open: true };
+const lk = { domains: { fulfillment_plan: [], recruitment_status: [], internal_progress: [], hold_status: [], vacancy_reason: [] }, stores: [{ code: '001', name: 'ลาดพร้าว' }], recruiters: [], facets: { levels: [], regions: [], recruiters: [] }, departments: [], levels: [] };
+const kpi = { total: 322, open: 250, dq_rate: 0, dq_rows: 0, confirmed_7d: 0, time_to_fill: { cycles: 0, avg_days: null }, aging: {}, pipeline: {}, pipeline_internal: {}, by_region: { 'BKK and Greater': 100 }, by_plan: {}, workload: [] };
+const bud = { budget_hc: 3008, open_vacancy_hc: 260, no_budget_hc: 0, vacancy_rate: 0.086, over_budget_groups: 0, by_level: [] };
+const roles = {
+  ADMIN: { stores: null, editable: [], can_report_vacancy: true, can_add_position: true, can_comment: true, can_config_owners: true, can_reopen: true, status_edit: { external: true, internal: true } },
+  TA: { stores: null, editable: ['recruiter'], can_report_vacancy: false, can_add_position: false, can_comment: true, can_config_owners: false, can_reopen: false, status_edit: { external: true, internal: false } },
+  EXEC: { stores: null, editable: [], can_report_vacancy: false, can_add_position: false, can_comment: false, can_config_owners: false, can_reopen: false, status_edit: { external: false, internal: false } },
+  HR_STORE: { stores: ['001'], editable: ['fulfillment_plan'], can_report_vacancy: true, can_add_position: false, can_comment: true, can_config_owners: false, can_reopen: true, status_edit: { external: false, internal: true } },
+};
+let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n); if (!ok) failed++; };
+(async () => {
+  const b = await chromium.launch();
+  for (const [role, perms] of Object.entries(roles)) {
+    const pg = await b.newPage({ viewport: { width: 1440, height: 900 } }); const urls = [];
+    await pg.route('**/api/**', r => { const u = new URL(r.request().url()); const j = o => r.fulfill({ json: o });
+      if (u.pathname.endsWith('/events')) return r.abort();
+      if (u.pathname === '/api/me') return j({ email: 'u@x.co', name: role, role, ...perms });
+      if (u.pathname === '/api/lookups') return j(lk); if (u.pathname === '/api/kpi') return j(kpi);
+      if (u.pathname === '/api/budget/summary') return j(bud); if (u.pathname.startsWith('/api/budget')) return j({ rows: [], groups: 0, open_vacancy_hc: 0 });
+      if (u.pathname === '/api/vacancies') { urls.push(u.search); const sp = u.searchParams;
+        // API without include_filled returns closed first by id (as the real one orders by store, vacancy_id)
+        const all = [closedRow, openRow]; const rows = sp.get('open') === '1' ? all.filter(x => x.is_open) : all;
+        return j({ rows: sp.get('include_filled') ? rows.map(x => ({ ...x, row_type: x.is_open ? 'open' : 'closed' })) : rows }); }
+      return j({ rows: [] }); });
+    await pg.addInitScript(() => localStorage.setItem('actingName:u@x.co', JSON.stringify({ name: 'T' })));
+    await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label]'); await pg.waitForTimeout(400);
+    const text = await pg.locator('tbody').innerText(); const hr = role === 'HR_STORE';
+    const last = () => urls[urls.length - 1] || '';
+    if (!hr) {
+      check(`${role}: default request has open=1, no include_filled`, last().includes('open=1') && !last().includes('include_filled'));
+      check(`${role}: default list hides closed row`, !text.includes('Closed SGM') && text.includes('Open SGM'));
+      await pg.getByLabel('แสดงตำแหน่งที่ไม่ว่าง').check(); await pg.waitForTimeout(500);
+      check(`${role}: ticked -> include_filled=1 and no open=1`, last().includes('include_filled=1') && !last().includes('open=1'));
+      const rowsTxt = await pg.locator('tbody tr').allInnerTexts();
+      check(`${role}: open row above closed row after tick`, rowsTxt.findIndex(t => t.includes('Open SGM')) < rowsTxt.findIndex(t => t.includes('Closed SGM')));
+      await pg.locator('th.sortable', { hasText: 'Department' }).click(); await pg.waitForTimeout(150);
+      const r2 = await pg.locator('tbody tr').allInnerTexts();
+      check(`${role}: open row stays on top when sorted by department`, r2.findIndex(t => t.includes('Open SGM')) < r2.findIndex(t => t.includes('Closed SGM')));
+      // dashboard drills
+      await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).click(); await pg.waitForSelector('.tile');
+      const dt = await pg.locator('main').innerText();
+      check(`${role}: Vacancy Rate card shows basis once`, (dt.match(/อัตราว่างที่มี Budget ÷ อัตรา Budget/g) || []).length === 1 && !dt.includes('อัตราว่าง (กลุ่มที่มี Budget)'));
+      await pg.locator('.tile', { hasText: 'ตำแหน่งในระบบ' }).first().click(); await pg.waitForSelector('td[data-label]'); await pg.waitForTimeout(400);
+      check(`${role}: total card drill sends filled=1 (include_filled)`, last().includes('include_filled=1') && /filled=1/.test(await pg.evaluate(() => location.search)));
+    } else {
+      check(`HR_STORE: default = Budget view (include_filled=1)`, last().includes('include_filled=1'));
+    }
+    await pg.close();
+  }
+  await b.close(); console.log(failed ? `${failed} FAILED` : 'all ok'); process.exit(failed ? 1 : 0);
+})().catch(e => { console.error('ERROR', e.message); process.exit(1); });

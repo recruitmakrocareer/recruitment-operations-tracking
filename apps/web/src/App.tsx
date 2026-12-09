@@ -277,7 +277,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
       <div className="pagehead"><h2>{T.nav.dash}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}
         {asOf && <span className="asof">{T.dash.asOf(fmtAsOf(asOf))}</span>}</div>
       <div className="tiles">
-        <KpiCard label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => onDrill('')} />
+        <KpiCard label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => onDrill(q({ filled: '1' }))} />
         <KpiCard tone="green" label={T.dash.open} value={k.open} unit={T.units.item} onClick={() => onDrill(q({ open: '1' }))} basis={T.dash.openHcHint} />
         <KpiCard tone="yellow" label={T.dash.dq(k.dq_rows)} value={`${(k.dq_rate * 100).toFixed(1)}%`} basis={T.dash.dqBasis} />
         <KpiCard label={T.dash.confirmed} value={`${(k.confirmed_7d * 100).toFixed(0)}%`} basis={T.dash.confirmedBasis} />
@@ -307,7 +307,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
         {bars(T.dash.aging, k.aging, 'var(--yellow)', true, key => q({ aging: key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : key }))}
         {bars(T.dash.pipeline, k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }), key => (key === NONE_ST ? WAIT_TA_OPT : optLabel(key)))}
         {bars(T.dash.internal, k.pipeline_internal, 'var(--green)', true, key => (key === 'In Progress' ? q({ group: 'internal', status: 'In Progress' }) : key === 'Done' ? q({ group: 'internal', status: '__done__', open: '0' }) : q({ group: 'internal', status: '__done__', cycle: 'open' })))}
-        {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }), key => (key === '-' ? T.dash.noRegion : key))}
+        {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key, filled: '1' }), key => (key === '-' ? T.dash.noRegion : key))}
         {bars(T.dash.byPlan, k.by_plan, 'var(--blue)', true, planDrill, planLabel)}
         <div className="card"><h3>{T.dash.workload}</h3>
           {wl.length === 0 && <small>ไม่มีตำแหน่งที่ยังเปิด</small>}
@@ -365,7 +365,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   useEffect(() => { api.lookups().then(setLk); }, []);
   const load = useCallback(() => {
     const p = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== 'filled') as [string, string][]);
-    if (showFilled) p.set('include_filled', '1');
+    if (showFilled) p.set('include_filled', '1'); else if (!f.open) p.set('open', '1'); // not ticked: only vacancies that are still open
     api.list(p.toString()).then(r => { setRows(r.rows); setLoadErr(''); setLoaded(true); }).catch(e => { setLoadErr(e instanceof ApiError ? e.message : String(e)); setLoaded(true); });
   }, [f, showFilled]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
@@ -441,7 +441,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   };
   const posTotal = useMemo(() => positionTotal(rows), [rows]);
   const hasFilter = Object.entries(f).some(([k, v]) => v && k !== 'filled');
-  const rankOf = (r: Row) => (r.row_type === 'closed' ? 1 : r.row_type === 'filled' ? 2 : 0); // open first, then closed, then not vacant
+  const rankOf = (r: Row) => (r.row_type === 'filled' ? 2 : r.row_type === 'closed' || r.is_open === false ? 1 : 0); // open first, then closed, then not vacant
   const sortedRows = useMemo(() => {
     const col = SORT_COLS.find(c => c.key === sort.key);
     const dir = sort.dir === 'desc' ? -1 : 1;
@@ -458,12 +458,13 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   }, [rows, sort]);
   const toggleSort = (key: string) => setSort(s => (s.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : { key: '', dir: 'asc' }));
   const th = (key: string, label: string) => <th className="sortable" onClick={() => toggleSort(key)} aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>{label}<span className="arrow">{sort.key === key ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}</span></th>;
+  const exportQs = () => { const p = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== 'filled') as [string, string][]); if (!showFilled && !f.open) p.set('open', '1'); return p.toString(); };
   const [exporting, setExporting] = useState(false);
   const busyNow = saving !== null || exporting;
   const doExport = async () => {
     setExporting(true); setFb(null);
     try {
-      const { blob, name } = await api.exportXlsx(new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== 'filled') as [string, string][]).toString());
+      const { blob, name } = await api.exportXlsx(exportQs());
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); setOk(T.list.exported);
     } catch (e) { setToast(e instanceof ApiError ? (e.body?.message ?? e.message) : String(e)); } finally { setExporting(false); }
   };
