@@ -243,7 +243,8 @@ describe('api', () => {
     await ensureRecruiter('Recruiter Test');
     await patchAs(TA, id, { recruiter: 'Recruiter Test' });
     const reopen = (who: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(who), payload: { acting_name: 'Test User', ...INFO, ...payload } });
-    assert.equal((await reopen(hrEmail, {})).statusCode, 409, 'cycle still open');
+    // ADMIN: the Budget cap (HR only) is checked before the cycle state, so an open cycle would answer 422 for HR; ADMIN isolates the "cycle still open" rule
+    assert.equal((await reopen(ADMIN, {})).statusCode, 409, 'cycle still open');
     assert.equal((await patchAs(TA, id, { recruitment_status: 'Recruiting' })).statusCode, 200);
     assert.ok((await cyclesOf(id))[0].recruiting_started_at, 'recruiting_started_at set');
     assert.equal((await cyclesOf(id))[0].closed_at, null);
@@ -252,6 +253,7 @@ describe('api', () => {
 
     assert.equal((await reopen(TA, {})).statusCode, 403);
     assert.equal((await reopen(EXEC, {})).statusCode, 403);
+    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(hrEmail), payload: { acting_name: 'Test User' } })).statusCode, 422, 'empty body: reason + dates required');
     assert.equal((await reopen(hrEmail, { vacancy_reason: '' })).statusCode, 422, 'reason required');
     assert.equal((await reopen(hrEmail, { vacancy_reason: 'Nope' })).statusCode, 422, 'reason must be in the lookup');
     assert.equal((await reopen(hrEmail, { vacancy_reason: 'Other' })).statusCode, 422, 'other needs text');
@@ -286,7 +288,7 @@ describe('api', () => {
     assert.ok(audit0Has(audit0(await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })), 'vacancy_info'), 'reason + dates are audited');
     const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })).json().rows as any[];
     assert.ok(audit.some(a => a.action === 'REOPEN'));
-    assert.equal((await reopen(hrEmail, {})).statusCode, 409, 'new cycle is open again');
+    assert.equal((await reopen(ADMIN, {})).statusCode, 409, 'new cycle is open again');
     } finally {
       if ((await ownerOf()) !== originalOwner) await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as(ADMIN), payload: { department: dept, recruiter: originalOwner ?? '', acting_name: 'Test User' } });
     }
