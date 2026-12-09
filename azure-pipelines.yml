@@ -1,0 +1,18 @@
+# Azure DevOps pipeline — import step after GitHub CI is green.
+trigger: [main]
+pool: { vmImage: ubuntu-latest }
+steps:
+  - task: NodeTool@0
+    inputs: { versionSpec: '22.x' }
+  - script: npm ci || npm install
+    displayName: Install
+  - script: npm test && npm run build
+    displayName: Test + build
+  - task: ArchiveFiles@2
+    inputs:
+      rootFolderOrFile: '$(Build.SourcesDirectory)'
+      includeRootFolder: false
+      archiveFile: '$(Build.ArtifactStagingDirectory)/app.zip'
+  - publish: '$(Build.ArtifactStagingDirectory)/app.zip'
+    artifact: app
+# Deploy stage (App Service + Azure SQL) added after infra exists — see README "Azure".

@@ -1,0 +1,20 @@
+export type Row = Record<string, any>;
+export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_create: boolean }
+export class ApiError extends Error { constructor(public status: number, public body: any) { super(body?.message ?? body?.error ?? `HTTP ${status}`); } }
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const dev = localStorage.getItem('devUser');
+  const r = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(dev ? { 'x-dev-user': dev } : {}), ...init?.headers } });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw new ApiError(r.status, body);
+  return body as T;
+}
+export const api = {
+  me: () => call<Me>('/api/me'),
+  lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string }[]; departments: string[]; levels: string[] }>('/api/lookups'),
+  list: (qs: string) => call<{ rows: Row[] }>(`/api/vacancies?${qs}`),
+  patch: (id: number, row_version: string, acting_name: string, changes: Row) => call<Row>(`/api/vacancies/${id}`, { method: 'PATCH', body: JSON.stringify({ row_version, acting_name, changes }) }),
+  create: (b: Row) => call<Row>('/api/vacancies', { method: 'POST', body: JSON.stringify(b) }),
+  kpi: () => call<Row>('/api/kpi'),
+  audit: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/audit`),
+};

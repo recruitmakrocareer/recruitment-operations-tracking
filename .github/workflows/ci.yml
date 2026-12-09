@@ -1,0 +1,38 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env: { ACCEPT_EULA: 'Y', MSSQL_SA_PASSWORD: 'Strong!Passw0rd', MSSQL_PID: Developer }
+        ports: ['1433:1433']
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Strong!Passw0rd -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 12 --health-start-period 20s
+    env:
+      NODE_ENV: test
+      AUTH_MODE: dev
+      DB_SERVER: localhost
+      DB_NAME: vacancy_ci
+      DB_USER: sa
+      DB_PASSWORD: Strong!Passw0rd
+      DB_TRUST_CERT: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm install --no-audit --no-fund
+      - name: Unit tests (rules)
+        run: npm test -w @taw/api
+      - name: Build web + api
+        run: npm run build
+      - name: Create database
+        run: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$DB_PASSWORD" -Q "CREATE DATABASE vacancy_ci"
+      - name: Migrate + seed
+        run: npm run db:migrate && npm run db:seed
+      - name: Parity SQL view vs rules.ts
+        run: npm run db:parity -w @taw/api
+      - name: Integration tests
+        run: npm run test:int -w @taw/api

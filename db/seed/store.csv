@@ -1,0 +1,172 @@
+store_code,name_th,name_en,format,store_type,subregion,regional_group,area_hr,area_manager,province_th,hrm_email
+001,ลาดพร้าว,Lardprao,Large Format,Classic A,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm01@cpaxtra.co.th
+002,แจ้งวัฒนะ,Chaengwattana,Large Format,Classic A,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,นนทบุรี,hrm02@cpaxtra.co.th
+003,ศรีนครินทร์,Srinakarin,Large Format,Classic A,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,สมุทรปราการ,hrm03@cpaxtra.co.th
+004,บางบอน,Bangbon,Large Format,Classic A,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm04@cpaxtra.co.th
+005,ชลบุรี,Chonburi,Large Format,Classic A,Upper East,East,Wasana P.,Wattarapoo K.,ชลบุรี,hrm05@cpaxtra.co.th
+006,เชียงใหม่ 1,Chiang Mai 1,Large Format,Classic A,Upper North,North,Pornpan N.,Suphanan C.,เชียงใหม่,hrm06@cpaxtra.co.th
+007,นครราชสีมา,Nakhon Ratchasima,Large Format,Classic A,Lower West Northeast,Northeast,Pakorn H.,Kanda P.,นครราชสีมา,hrm07@cpaxtra.co.th
+008,รังสิต,Rangsit,Large Format,Classic A,North Central,BKK and Greater,Wasana P.,Sirada P.,ปทุมธานี,hrm08@cpaxtra.co.th
+009,หาดใหญ่,Hat Yai,Large Format,Classic A,Lower South,South,Tanawat M.,Sainan L.,สงขลา,hrm09@cpaxtra.co.th
+010,อุดรธานี,Udonthani,Large Format,Classic A,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,อุดรธานี,hrm10@cpaxtra.co.th
+011,พิษณุโลก,Phitsanulok,Large Format,Classic A,Lower North,North,Pornpan N.,Pongsiri K.,พิษณุโลก,hrm11@cpaxtra.co.th
+012,ขอนแก่น,Khon Kaen,Large Format,Classic A,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,ขอนแก่น,hrm12@cpaxtra.co.th
+013,สุราษฎร์ธานี,Surat Thani,Large Format,Classic A,Upper South,South,Tanawat M.,Sanur C.,สุราษฎร์ธานี,hrm13@cpaxtra.co.th
+014,อุบลราชธานี,Ubol Ratchathani,Large Format,Classic A,Lower East Northeast,Northeast,Pakorn H.,Uraiwan N.,อุบลราชธานี,hrm14@cpaxtra.co.th
+015,ระยอง,Rayong,Large Format,Classic A,Lower East,East,Wasana P.,Kritsada T.,ระยอง,hrm15@cpaxtra.co.th
+016,นครสวรรค์,Nakhon Sawan,Large Format,Classic A,Lower North,North,Pornpan N.,Pongsiri K.,นครสวรรค์,hrm16@cpaxtra.co.th
+017,จรัญสนิทวงศ์,Charansanitwongse,Large Format,Classic A,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm17@cpaxtra.co.th
+018,สาทร,Sathorn,Large Format,Classic A,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm18@cpaxtra.co.th
+019,นครปฐม,Nakhon Pathom,Large Format,Classic B,West Central,BKK and Greater,Wasana P.,Thitiwat Y.,นครปฐม,hrm19@cpaxtra.co.th
+020,สุรินทร์,Surin,Large Format,Classic B,Lower East Northeast,Northeast,Pakorn H.,Uraiwan N.,สุรินทร์,hrm20@cpaxtra.co.th
+021,สามเสน,Samsen,Large Format,ECO Plus B,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm21@cpaxtra.co.th
+022,นครศรีธรรมราช,Nakhon Si Thammarat,Large Format,Classic C,Lower South,South,Tanawat M.,Sainan L.,นครศรีธรรมราช,hrm22@cpaxtra.co.th
+023,เชียงราย,Chiang Rai,Large Format,Classic C,Upper North,North,Pornpan N.,Suphanan C.,เชียงราย,hrm23@cpaxtra.co.th
+024,สกลนคร,Sakon Nakhon,Large Format,Classic C,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,สกลนคร,hrm24@cpaxtra.co.th
+025,สุพรรณบุรี,Suphan Buri,Large Format,Classic C,North Central,Central,Wasana P.,Sirada P.,สุพรรณบุรี,hrm25@cpaxtra.co.th
+026,จันทบุรี,Chanthaburi,Large Format,Classic C,Lower East,East,Wasana P.,Kritsada T.,จันทบุรี,hrm26@cpaxtra.co.th
+027,ภูเก็ต,Phuket,Large Format,ECO Plus B,Upper South,South,Tanawat M.,Sanur C.,ภูเก็ต,hrm27@cpaxtra.co.th
+028,ร้อยเอ็ด,Roi Et,Large Format,Classic C,Lower East Northeast,Northeast,Pakorn H.,Uraiwan N.,ร้อยเอ็ด,hrm28@cpaxtra.co.th
+029,ตรัง,Trang,Large Format,Classic C,Lower South,South,Tanawat M.,Sainan L.,ตรัง,hrm29@cpaxtra.co.th
+030,สระแก้ว,Sakaeo,Large Format,Classic B,Upper East,East,Wasana P.,Wattarapoo K.,สระแก้ว,hrm30@cpaxtra.co.th
+031,เกาะสมุย,Koh Samui,Large Format,Food Service C,Upper South,South,Tanawat M.,Sanur C.,สุราษฎร์ธานี,hrm31@cpaxtra.co.th
+032,บุรีรัมย์,Buri Ram,Large Format,Classic B,Lower West Northeast,Northeast,Pakorn H.,Kanda P.,บุรีรัมย์,hrm32@cpaxtra.co.th
+033,ศรีสะเกษ,Sisaket,Large Format,Classic B,Lower East Northeast,Northeast,Pakorn H.,Uraiwan N.,ศรีสะเกษ,hrm33@cpaxtra.co.th
+034,ลำพูน,Lamphun,Large Format,Classic B,Upper North,North,Pornpan N.,Suphanan C.,ลำพูน,hrm34@cpaxtra.co.th
+035,กระบี่,Krabi,Large Format,ECO Plus C,Lower South,South,Tanawat M.,Sainan L.,กระบี่,hrm35@cpaxtra.co.th
+036,เพชรบุรี,Phetchaburi ,Large Format,Classic B,West Central,Central,Wasana P.,Thitiwat Y.,เพชรบุรี,hrm36@cpaxtra.co.th
+037,ชัยภูมิ,Chaiyaphum,Large Format,Classic B,Lower West Northeast,Northeast,Pakorn H.,Kanda P.,ชัยภูมิ,hrm37@cpaxtra.co.th
+038,สระบุรี,Saraburi,Large Format,Classic B,North Central,Central,Wasana P.,Sirada P.,สระบุรี,hrm38@cpaxtra.co.th
+039,ปราณบุรี,Pran Buri,Large Format,Classic B,West Central,Central,Wasana P.,Thitiwat Y.,ประจวบคีรีขันธ์,hrm39@cpaxtra.co.th
+040,ฉะเชิงเทรา,Chachoengsao,Large Format,Classic B,Upper East,East,Wasana P.,Wattarapoo K.,ฉะเชิงเทรา,hrm40@cpaxtra.co.th
+041,เชียงใหม่ 2,Chiang Mai 2,Large Format,ECO Plus B,Upper North,North,Pornpan N.,Suphanan C.,เชียงใหม่,hrm41@cpaxtra.co.th
+042,รามอินทรา,Ram Inthra,Large Format,Classic B,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm42@cpaxtra.co.th
+043,ชุมพร,Chumphon,Large Format,Classic B,Upper South,South,Tanawat M.,Sanur C.,ชุมพร,hrm43@cpaxtra.co.th
+044,พัทยา,Pattaya,Large Format,ECO Plus B,Lower East,East,Wasana P.,Kritsada T.,ชลบุรี,hrm44@cpaxtra.co.th
+045,กำแพงเพชร,Kamphangphet,Large Format,Classic B,Lower North,North,Pornpan N.,Pongsiri K.,กำแพงเพชร,hrm45@cpaxtra.co.th
+046,กาญจนบุรี,Kanchanaburi,Large Format,Classic B,West Central,Central,Wasana P.,Thitiwat Y.,กาญจนบุรี,hrm46@cpaxtra.co.th
+047,ลพบุรี,Lop Buri,Large Format,Classic B,North Central,Central,Wasana P.,Sirada P.,ลพบุรี,hrm47@cpaxtra.co.th
+048,หนองคาย,Nong Khai,Large Format,Classic B,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,หนองคาย,hrm48@cpaxtra.co.th
+049,ราชบุรี,Ratchaburi,Large Format,Classic B,West Central,Central,Wasana P.,Thitiwat Y.,ราชบุรี,hrm49@cpaxtra.co.th
+050,แม่ริม,Mae Rim,Large Format,Classic B,Upper North,North,Pornpan N.,Suphanan C.,เชียงใหม่,hrm50@cpaxtra.co.th
+051,อยุธยา,Ayutthaya,Large Format,Classic B,North Central,Central,Wasana P.,Sirada P.,พระนครศรีอยุธยา,hrm51@cpaxtra.co.th
+052,ลำปาง,Lampang,Large Format,Classic B,Upper North,North,Pornpan N.,Suphanan C.,ลำปาง,hrm52@cpaxtra.co.th
+053,หัวหิน,Hua Hin,Large Format,Food Service C,West Central,Central,Wasana P.,Thitiwat Y.,ประจวบคีรีขันธ์,hrm53@cpaxtra.co.th
+054,คลองหลวง,Khlong Luang,Large Format,Classic B,North Central,BKK and Greater,Wasana P.,Sirada P.,ปทุมธานี,hrm54@cpaxtra.co.th
+055,เลย,Loei,Large Format,Classic B,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,เลย,hrm55@cpaxtra.co.th
+056,เพชรบูรณ์,Phetchaboon,Large Format,Classic B,Lower North,North,Pornpan N.,Pongsiri K.,เพชรบูรณ์,hrm56@cpaxtra.co.th
+057,บางพลี,Bang Phli,Large Format,Classic B,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,สมุทรปราการ,hrm57@cpaxtra.co.th
+058,มุกดาหาร,Mukdahan,Large Format,Classic B,Lower East Northeast,Northeast,Pakorn H.,Uraiwan N.,มุกดาหาร,hrm58@cpaxtra.co.th
+059,สตูล,Satun,Large Format,Classic B,Lower South,South,Tanawat M.,Sainan L.,สตูล,hrm59@cpaxtra.co.th
+060,ตราด,Trat,Large Format,Classic B,Lower East,East,Wasana P.,Kritsada T.,ตราด,hrm60@cpaxtra.co.th
+061,ชุมแพ,Chum Pae,Large Format,Classic B,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,ขอนแก่น,hrm61@cpaxtra.co.th
+062,ราไวย์,Rawai,Small Format,Food Service E,Upper South,South,Tanawat M.,Sanur C.,ภูเก็ต,hrm62@cpaxtra.co.th
+063,นครพนม,Nakorn Panom,Large Format,Classic B,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,นครพนม,hrm63@cpaxtra.co.th
+064,เกาะพะงัน,Koh Phangan,Small Format,Food Service E,Upper South,South,Tanawat M.,Sanur C.,สุราษฎร์ธานี,hrm64@cpaxtra.co.th
+065,บึงกาฬ,Bueng Kan,Large Format,Classic B,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,บึงกาฬ,hrm65@cpaxtra.co.th
+066,พัทยาเหนือ,North Pattaya,Small Format,Food Service D,Lower East,East,Wasana P.,Kritsada T.,ชลบุรี,hrm66@cpaxtra.co.th
+067,แม่สาย,Mae Sai,Large Format,Classic B,Upper North,North,Pornpan N.,Suphanan C.,เชียงราย,hrm67@cpaxtra.co.th
+068,ศาลายา,Salaya,Large Format,Classic B,West Central,BKK and Greater,Wasana P.,Thitiwat Y.,นครปฐม,hrm68@cpaxtra.co.th
+069,พัทลุง,Pattalung,Large Format,Classic B,Lower South,South,Tanawat M.,Sainan L.,พัทลุง,hrm69@cpaxtra.co.th
+070,สุโขทัย,Sukhothai,Large Format,Classic C,Lower North,North,Pornpan N.,Pongsiri K.,สุโขทัย,hrm70@cpaxtra.co.th
+071,ป่าตอง,Patong,Small Format,Food Service E,Upper South,South,Tanawat M.,Sanur C.,ภูเก็ต,hrm71@cpaxtra.co.th
+072,สมุทรสาคร,Samutsakhon,Large Format,Classic B,West Central,Central,Wasana P.,Thitiwat Y.,สมุทรสาคร,hrm72@cpaxtra.co.th
+073,แม่สอด,Maesod,Large Format,Classic B,Lower North,North,Pornpan N.,Pongsiri K.,ตาก,hrm73@cpaxtra.co.th
+074,ปากช่อง,Pakchong,Large Format,ECO Plus B,Lower West Northeast,Northeast,Pakorn H.,Kanda P.,นครราชสีมา,hrm74@cpaxtra.co.th
+075,ถลาง,Thalang,Large Format,ECO Plus B,Upper South,South,Tanawat M.,Sanur C.,ภูเก็ต,hrm75@cpaxtra.co.th
+076,ระนอง,Ranong,Large Format,Classic B,Upper South,South,Tanawat M.,Sanur C.,ระนอง,hrm76@cpaxtra.co.th
+077,ละไม,Lamai,Large Format,Food Service C,Upper South,South,Tanawat M.,Sanur C.,สุราษฎร์ธานี,hrm77@cpaxtra.co.th
+078,กัลปพฤกษ์,Kalapapurk,Small Format,Food Service D,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm78@cpaxtra.co.th
+079,ยโสธร,Yasothon,Large Format,Classic B,Lower East Northeast,Northeast,Pakorn H.,Uraiwan N.,ยโสธร,hrm79@cpaxtra.co.th
+080,มหาสารคาม,Mahasarakam,Large Format,Classic B,Lower West Northeast,Northeast,Pakorn H.,Kanda P.,มหาสารคาม,hrm80@cpaxtra.co.th
+081,ฝาง,Phang,Large Format,Classic C,Upper North,North,Pornpan N.,Suphanan C.,เชียงใหม่,hrm81@cpaxtra.co.th
+082,นครนายก,Nakhon Nayok,Large Format,Classic B,Upper East,East,Wasana P.,Wattarapoo K.,นครนายก,hrm82@cpaxtra.co.th
+083,นครอินทร์,Nakhon In,Large Format,ECO Plus B,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,นนทบุรี,hrm83@cpaxtra.co.th
+084,บ้านเพ,Banphae,Small Format,Food Service D,Lower East,East,Wasana P.,Kritsada T.,ระยอง,hrm84@cpaxtra.co.th
+085,ทุ่งสง,Tung Song,Large Format,Classic B,Lower South,South,Tanawat M.,Sainan L.,นครศรีธรรมราช,hrm85@cpaxtra.co.th
+086,ศรีนครินทร์ 2,Srinakarin 2,Small Format,Food Service D,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm86@cpaxtra.co.th
+087,พะเยา,Phayao,Large Format,Classic B,Upper North,North,Pornpan N.,Suphanan C.,พะเยา,hrm87@cpaxtra.co.th
+089,พิษณุโลก 2,Phitsanulok 2,Large Format,ECO Plus B,Lower North,North,Pornpan N.,Pongsiri K.,พิษณุโลก,hrm89@cpaxtra.co.th
+091,สยามโฟรเซ่น ตลาดเมืองใหม่,Siam Frozen Talad Muang Mai,Small Format,Frozen Shop,Upper North,North,Pornpan N.,Suphanan C.,เชียงใหม่,hrm91@cpaxtra.co.th
+096,ทาวน์อินทาวน์,Town in Town,Small Format,Food Shop,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm96@cpaxtra.co.th
+100,แพร่,Phrae,Large Format,Classic C,Upper North,North,Pornpan N.,Suphanan C.,แพร่,hrm100@cpaxtra.co.th
+101,เกาะช้าง,Koh Chang,Small Format,Food Service E,Lower East,East,Wasana P.,Kritsada T.,ตราด,hrm101@cpaxtra.co.th
+102,นครราชสีมา 2,Nakhon Ratchasima 2,Large Format,ECO Plus B,Lower West Northeast,Northeast,Pakorn H.,Kanda P.,นครราชสีมา,hrm102@cpaxtra.co.th
+103,น่าน,Nan,Large Format,Classic B,Upper North,North,Pornpan N.,Suphanan C.,น่าน,hrm103@cpaxtra.co.th
+104,อ่าวนาง,Ao Nang,Small Format,Food Service E,Lower South,South,Tanawat M.,Sainan L.,กระบี่,hrm104@cpaxtra.co.th
+105,กะรน,Karon,Small Format,Food Service E,Upper South,South,Tanawat M.,Sanur C.,ภูเก็ต,hrm105@cpaxtra.co.th
+106,วารินชำราบ,Warinchamrab,Large Format,Classic B,Lower East Northeast,Northeast,Pakorn H.,Uraiwan N.,อุบลราชธานี,hrm106@cpaxtra.co.th
+107,หนองบัวลำภู,Nongbualamphu,Large Format,Classic B,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,หนองบัวลำภู,hrm107@cpaxtra.co.th
+108,หนองจอก,Nong Chok,Large Format,Classic C,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm108@cpaxtra.co.th
+109,แหลมฉบัง,Laem Chabang,Large Format,Food Service C,Lower East,East,Wasana P.,Kritsada T.,ชลบุรี,hrm109@cpaxtra.co.th
+110,ประจวบคีรีขันธ์,Prachuap Khiri Khan,Large Format,Classic B,West Central,Central,Wasana P.,Thitiwat Y.,ประจวบคีรีขันธ์,hrm110@cpaxtra.co.th
+111,เพชรเกษม,Phetchakasem,Large Format,ECO Plus B,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm111@cpaxtra.co.th
+113,วังหิน,Wang Hin,Small Format,Food Service E,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm113@cpaxtra.co.th
+114,สิงห์บุรี,Singburi,Large Format,Classic B,North Central,Central,Wasana P.,Sirada P.,ลพบุรี,hrm114@cpaxtra.co.th
+115,บางบัวทอง,Bang Bua Thong,Large Format,ECO Plus B,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,นนทบุรี,hrm115@cpaxtra.co.th
+116,กาฬสินธุ์,Kalasin,Large Format,Classic B,Lower East Northeast,Northeast,Pakorn H.,Uraiwan N.,กาฬสินธุ์,hrm116@cpaxtra.co.th
+117,อุดมสุข,Udomsuk,Small Format,Food Service E,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm117@cpaxtra.co.th
+118,รามคำแหง (สัมมากร),Ramkhamhaeng (Sammakorn),Small Format,Food Service E,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm118@cpaxtra.co.th
+119,พิจิตร,Phichit,Large Format,Classic C,Lower North,North,Pornpan N.,Pongsiri K.,พิจิตร,hrm119@cpaxtra.co.th
+120,ปทุมธานี,Pathumthani,Large Format,Classic B,North Central,BKK and Greater,Wasana P.,Sirada P.,ปทุมธานี,hrm120@cpaxtra.co.th
+121,บดินทรเดชา,Bodindecha,Small Format,Food Service D,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm121@cpaxtra.co.th
+122,ประชาอุทิศ,Prachautit,Small Format,Food Service E,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm122@cpaxtra.co.th
+123,สุขุมวิท 71,Sukhumvit 71,Small Format,Food Service E,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm123@cpaxtra.co.th
+124,นวมินทร์ 70,Navamin 70,Small Format,Food Service D,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm124@cpaxtra.co.th
+125,ชะอำ,Cha-am,Small Format,Food Service D,West Central,Central,Wasana P.,Thitiwat Y.,เพชรบุรี,hrm125@cpaxtra.co.th
+126,อ่อนนุช,On Nut,Small Format,Food Service D,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm126@cpaxtra.co.th
+127,สุขสวัสดิ์,Suksawas,Small Format,Food Service E,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm127@cpaxtra.co.th
+128,กบินทร์บุรี,Kabin Buri,Large Format,ECO Plus B,Upper East,East,Wasana P.,Wattarapoo K.,ปราจีนบุรี,hrm128@cpaxtra.co.th
+129,ลาดกระบัง,Ladkrabang,Small Format,Food Service E,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm129@cpaxtra.co.th
+130,นาทองเจริญ,Nathong Charoen,Small Format,Food Service E,North Central,BKK and Greater,Wasana P.,Sirada P.,ปทุมธานี,hrm130@cpaxtra.co.th
+131,บ่อวิน,Bo Win,Large Format,ECO Plus C,Lower East,East,Wasana P.,Kritsada T.,ระยอง,hrm131@cpaxtra.co.th
+132,สัตหีบ,Sattahip,Large Format,ECO Plus C,Lower East,East,Wasana P.,Kritsada T.,ชลบุรี,hrm132@cpaxtra.co.th
+133,รามคำแหง 24,Ramkhamhaeng 24,Large Format,Food Service C,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm133@cpaxtra.co.th
+134,อมตะนคร,Amata Nakorn,Small Format,Food Service D,Upper East,East,Wasana P.,Wattarapoo K.,ชลบุรี,hrm134@cpaxtra.co.th
+135,บางคอแหลม,Bangkholaem,Small Format,Food Service E,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm135@cpaxtra.co.th
+136,ขอนแก่น 2,Khon Kaen 2,Large Format,Classic B,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,ขอนแก่น,hrm136@cpaxtra.co.th
+137,วงศกร 2,Wongsakorn 2,Small Format,Food Service D,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm137@cpaxtra.co.th
+138,เหม่งจ๋าย,Meng Jai,Small Format,Food Service E,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm138@cpaxtra.co.th
+139,สุขุมวิท 22,Sukhumvit 22,Small Format,Food Service D,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm139@cpaxtra.co.th
+140,ถนนจันทน์,Chan Road,Small Format,Food Service E,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm140@cpaxtra.co.th
+141,ลำลูกกา,Lam Luk Ka,Small Format,Food Service D,North Central,BKK and Greater,Wasana P.,Sirada P.,ปทุมธานี,hrm141@cpaxtra.co.th
+142,แพรกษา,Phraeksa,Small Format,Food Service E,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,สมุทรปราการ,hrm142@cpaxtra.co.th
+143,ประดิษฐ์มนูธรรม,Praditmanutham,Large Format,Food Service C,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm143@cpaxtra.co.th
+144,ตลาดรุ่งโรจน์ (คลอง 4),Rungroj Market (Klong 4)Branch,Small Format,Food Service E,North Central,BKK and Greater,Wasana P.,Sirada P.,ปทุมธานี,hrm144@cpaxtra.co.th
+145,พงษ์เพชร,Pongpeth,Small Format,Food Service E,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm145@cpaxtra.co.th
+146,อุตรดิตถ์,Uttaradit,Large Format,ECO Plus C,Lower North,North,Pornpan N.,Pongsiri K.,อุตรดิตถ์,hrm146@cpaxtra.co.th
+147,เมืองทอง,Muangthong,Small Format,Food Service D,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,นนทบุรี,hrm147@cpaxtra.co.th
+148,เลียบคลองสอง,Liap Khlong Song,Small Format,Food Service E,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm148@cpaxtra.co.th
+149,อ้อมน้อย,Omnoi,Large Format,Classic C,West Central,BKK and Greater,Wasana P.,Thitiwat Y.,สมุทรสาคร,hrm149@cpaxtra.co.th
+150,สนามบินน้ำ,Sanam Bin Nam,Small Format,Food Service D,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,นนทบุรี,hrm150@cpaxtra.co.th
+151,เทพรักษ์,Thep Rak,Small Format,ECO Plus B,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm151@cpaxtra.co.th
+152,สมุทรสงคราม,Samut Songkharm,Large Format,ECO Plus C,West Central,Central,Wasana P.,Thitiwat Y.,สมุทรสงคราม,hrm152@cpaxtra.co.th
+153,เวียงสระ,Wiang Sa,Large Format,ECO Plus C,Upper South,South,Tanawat M.,Sanur C.,สุราษฎร์ธานี,hrm153@cpaxtra.co.th
+154,ปราจีนบุรี,Prachin Buri,Large Format,ECO Plus C,Upper East,East,Wasana P.,Wattarapoo K.,ปราจีนบุรี,hrm154@cpaxtra.co.th
+155,ปิ่นเกล้า,Pinklao,Small Format,Food Service D,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm155@cpaxtra.co.th
+156,สมุทรปราการ,Samut Prakan,Large Format,ECO Plus C,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,สมุทรปราการ,hrm156@cpaxtra.co.th
+157,นครราชสีมา 3 (เซฟวัน),Nakhon Ratchasima 3,Large Format,ECO Plus C,Lower West Northeast,Northeast,Pakorn H.,Kanda P.,นครราชสีมา,hrm157@cpaxtra.co.th
+158,นครสวรรค์ 2 (พรหมนิมิต),Nakhon Sawan2 (Phrom Nimit),Large Format,ECO Plus C,Lower North,North,Pornpan N.,Pongsiri K.,นครสวรรค์,hrm158@cpaxtra.co.th
+159,อุดรธานี 2 (บ้านเลื่อม),Udon Thani 2 (Ban Lueam),Large Format,ECO Plus C,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,อุดรธานี,hrm159@cpaxtra.co.th
+160,มหาชัย,Mahachai,Large Format,ECO Plus C,West Central,Central,Wasana P.,Thitiwat Y.,สมุทรสาคร,hrm160@cpaxtra.co.th
+161,ขอนแก่น 3 (บ้านโนนม่วง),Khon Kaen 3 (Ban Non Muang),Large Format,ECO Plus C,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,ขอนแก่น,hrm161@cpaxtra.co.th
+162,อมตะนคร 2,Amatanakorn 2,Large Format,ECO Plus C,Upper East,East,Wasana P.,Wattarapoo K.,ชลบุรี,hrm162@cpaxtra.co.th
+163,สงขลา 2,Songkhla 2,Large Format,ECO Plus C,Lower South,South,Tanawat M.,Sainan L.,สงขลา,hrm163@cpaxtra.co.th
+164,ชัยนาท,Chainat,Large Format,ECO Plus C,North Central,Central,Wasana P.,Sirada P.,ชัยนาท,hrm164@cpaxtra.co.th
+165,ถนนศรีอยุธยา,Sri Ayutthaya Road,Large Format,ECO Plus C,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm165@cpaxtra.co.th
+166,ราไวย์ 2,Rawai 2,Large Format,ECO Plus C,Upper South,South,Tanawat M.,Sanur C.,ภูเก็ต,hrm166@cpaxtra.co.th
+167,เชียงใหม่ (จอมทอง),Chiang Mai (Chom Thong),Large Format,ECO Plus C,Upper North,North,Pornpan N.,Suphanan C.,เชียงใหม่,hrm167@cpaxtra.co.th
+168,บ้านบึง,Ban Bueng,Large Format,ECO Plus C,Upper East,East,Wasana P.,Wattarapoo K.,ชลบุรี,hrm168@cpaxtra.co.th
+169,พังงา (ตะกั่วป่า),Phang Nga,Large Format,ECO Plus C,Upper South,South,Tanawat M.,Sanur C.,พังงา,hrm169@cpaxtra.co.th
+170,อำนาจเจริญ,Amnat Charoen,Large Format,ECO Plus C,Lower East Northeast,Northeast,Pakorn H.,Uraiwan N.,อำนาจเจริญ,hrm170@cpaxtra.co.th
+171,จอหอ (นครราชสิมา),Jo Ho (Nakhon Ratchasima),Large Format,ECO Plus C,Lower West Northeast,Northeast,Pakorn H.,Kanda P.,นครราชสีมา,hrm171@cpaxtra.co.th
+172,บ้านไผ่,Ban Pai,Large Format,ECO Plus C,Upper Northeast,Northeast,Phuwanat C.,Thitikarn P.,ขอนแก่น,hrm172@cpaxtra.co.th
+173,หาดใหญ่ 2,Hat Yai 2,Large Format,ECO Plus B,Lower South,South,Tanawat M.,Sainan L.,,hrm173@cpaxtra.co.th
+174,เชิงทะเล,Cherng Talay ,Large Format,ECO Plus B,Upper South,South,Tanawat M.,Sanur C.,,hrm174@cpaxtra.co.th
+175,แฮปปี้แทท (บางนา),Happitat (Bangna),Large Format,Club Model,Happitat (Forestias-Bangna),,Pakorn H.,Tien-Hung Chou,,hrm175@cpaxtra.co.th
+176,พะงัน 2,Pha Ngan ,Large Format,ECO Plus B,Upper South,,Tanawat M.,Sanur C.,,hrm176@cpaxtra.co.th
+301,พระราม 4,Rama 4,Small Format,Food Shop,Bangkok West,BKK and Greater,Pramual L.,Suppakarn R.,กรุงเทพมหานคร,hrm301@cpaxtra.co.th
+303,ศิริมังคลาจารย์,Sirimangkalajarn,Small Format,Food Shop,Upper North,North,Pornpan N.,Suphanan C.,เชียงใหม่,hrm303@cpaxtra.co.th
+350,รามอินทรา กม.4,Ram Intra KM4,Small Format,Fresh Shop,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm350@cpaxtra.co.th
+351,ซิโนพาร์ค,Sinopark,Small Format,Fresh Shop,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,สมุทรปราการ,hrm351@cpaxtra.co.th
+352,พัฒนาการ,Patthanakarn,Small Format,Fresh Shop,Bangkok East,BKK and Greater,Pakorn H.,Ornanong S.,กรุงเทพมหานคร,hrm352@cpaxtra.co.th
