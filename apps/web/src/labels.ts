@@ -52,6 +52,12 @@ export const T = {
   readOnlyHint: 'หน้านี้สำหรับดูภาพรวม แก้ไขข้อมูลไม่ได้',
   progress: 'สถานะความคืบหน้า (Progress Status)',
   progressShort: 'สถานะความคืบหน้า',
+  /** data grid column headers (table only): short Thai title + tooltip with the full / English name. Drawer, filters and Excel keep the full names. */
+  grid: {
+    store: { th: 'สาขา', tip: 'Store' }, department: { th: 'แผนก', tip: 'Department' }, position: { th: 'ตำแหน่ง', tip: 'Position' },
+    level: { th: 'ระดับตำแหน่ง', tip: 'Position Level' }, plan: { th: 'แผนการเติมอัตรา', tip: 'Fulfillment Plan' },
+    status: { th: 'สถานะ', tip: 'สถานะความคืบหน้า (Progress Status)' }, recruiter: { th: 'ผู้รับผิดชอบ', tip: 'Recruiter' },
+  },
   units: { item: 'รายการ', person: 'คน', day: 'วัน', group: 'กลุ่ม' },
   filter: {
     group: 'ตัวกรอง', active: 'ตัวกรองที่ใช้อยู่', add: 'เพิ่มตัวกรอง', none: 'ยังไม่ได้ใช้ตัวกรอง', clearAll: 'ล้างตัวกรอง', back: 'กลับไปเลือกหัวข้อ',

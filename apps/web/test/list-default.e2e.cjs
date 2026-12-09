@@ -30,6 +30,13 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
       return j({ rows: [] }); });
     await pg.addInitScript(() => localStorage.setItem('actingName:u@x.co', JSON.stringify({ name: 'T' })));
     await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label]'); await pg.waitForTimeout(400);
+    const heads = (await pg.locator('thead th').allInnerTexts()).map(t => t.trim()).join('|');
+    check(`${role}: Thai column headers`, heads === 'สาขา|แผนก|ตำแหน่ง|ระดับตำแหน่ง|แผนการเติมอัตรา|สถานะ|ผู้รับผิดชอบ');
+    await pg.getByRole('columnheader', { name: 'สถานะ', exact: true }).getByRole('button').hover(); await pg.waitForTimeout(500);
+    check(`${role}: header tooltip shows full name`, (await pg.getByRole('tooltip').first().innerText()).includes('Progress Status'));
+    await pg.mouse.move(700, 800);
+    const nQe = await pg.locator('tbody .qe').count(); const nChev = await pg.locator('tbody .qe svg').count();
+    check(`${role}: editable cells (${nQe}) have a chevron, read-only cells none`, role === 'EXEC' ? nQe === 0 : nQe > 0 && nChev >= nQe);
     const text = await pg.locator('tbody').innerText(); const hr = role === 'HR_STORE';
     const last = () => urls[urls.length - 1] || '';
     if (!hr) {
@@ -39,7 +46,7 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
       check(`${role}: ticked -> include_filled=1 and no open=1`, last().includes('include_filled=1') && !last().includes('open=1'));
       const rowsTxt = await pg.locator('tbody tr').allInnerTexts();
       check(`${role}: open row above closed row after tick`, rowsTxt.findIndex(t => t.includes('Open SGM')) < rowsTxt.findIndex(t => t.includes('Closed SGM')));
-      await pg.locator('th.sortable', { hasText: 'Department' }).click(); await pg.waitForTimeout(150);
+      await pg.getByRole('columnheader', { name: 'แผนก', exact: true }).click(); await pg.waitForTimeout(150);
       const r2 = await pg.locator('tbody tr').allInnerTexts();
       check(`${role}: open row stays on top when sorted by department`, r2.findIndex(t => t.includes('Open SGM')) < r2.findIndex(t => t.includes('Closed SGM')));
       // dashboard drills

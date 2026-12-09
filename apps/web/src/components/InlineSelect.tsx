@@ -13,7 +13,7 @@ export function InlineSelect({ value, options, emptyLabel, onChange, state = 'id
   const label = options.find(o => o.value === value)?.label;
   return <div className="inlsel">
     <Select value={value || NONE} onValueChange={v => onChange(v === NONE ? null : v)} disabled={disabled || state === 'saving'}>
-      <SelectTrigger className={cn('qe h-8 w-auto max-w-full justify-start gap-1 rounded-md border-transparent bg-transparent px-2 -mx-2 text-sm hover:bg-secondary max-[900px]:h-11 max-[900px]:mx-0', state === 'error' && 'border-destructive')} aria-label={ariaLabel}>
+      <SelectTrigger className={cn('qe h-8 w-auto max-w-full justify-start gap-1 rounded-md border-transparent bg-transparent px-2 -mx-2 text-sm hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-ring max-[900px]:h-11 max-[900px]:mx-0', state === 'error' && 'border-destructive')} aria-label={ariaLabel}>
         <SelectValue>{label ?? (value || emptyLabel)}</SelectValue>
       </SelectTrigger>
       <SelectContent>
