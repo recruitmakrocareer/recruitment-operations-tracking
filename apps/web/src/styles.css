@@ -135,3 +135,4 @@ button.danger{background:#DA3832;border-color:#DA3832;color:#fff}
 .stk{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px}.stk .sub{font-size:10.5px;color:#6b7690;line-height:1.1}
 .tile .hint{display:block;margin-top:4px;font-size:10.5px;color:#6b7690;font-weight:400}.bar .unit{color:#6b7690;font-size:11px}
 .tile .hint.red{color:#DA3832;font-weight:600}
+.empty{padding:14px 12px;color:#4b5568;background:#f3f7fd;border-radius:8px;text-align:center}

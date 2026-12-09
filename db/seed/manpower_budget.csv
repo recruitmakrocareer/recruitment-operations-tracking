@@ -1196,6 +1196,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 062,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 062,HR,Section Manager,1,Human Resources,SM.,Phase 38
 062,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+062,O2O Delivery,Section Manager,1,O2O Delivery,"Section Manager (added 2026-12-09, confirmed by TA Manager)",Phase 38
 062,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 063,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 063,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
@@ -1259,6 +1260,7 @@ store_code,department,level,budget_hc,src_dept,src_pos,budget_phase
 066,Goods Receiving,Section Manager,1,Goods Receiving Section,SM.,Phase 38
 066,HR,Section Manager,1,Human Resources,SM.,Phase 38
 066,Non Fresh,Section Manager,1,Non Fresh (Store Food Service),SM.,Phase 38
+066,O2O Delivery,Section Manager,1,O2O Delivery,"Section Manager (added 2026-12-09, confirmed by TA Manager)",Phase 38
 066,SGM,SGM,1,GM Office,03. FS Store Manager,Phase 38
 067,ASGM,ASGM,2,ASGM,02.1 ASGM,Phase 38
 067,B2B Sales,Sales Manager,1,Sales Manager,Sales Manager,Phase 38
