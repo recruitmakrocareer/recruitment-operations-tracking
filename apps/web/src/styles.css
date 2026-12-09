@@ -80,4 +80,6 @@ small{color:var(--mut)}
 select.qe,input.qe{width:100%;min-width:150px;max-width:300px;padding:4px 6px;font-size:13px;border-color:transparent;background:var(--blue-l)}
 select.qe:hover,input.qe:hover{border-color:var(--blue)}select.qe:disabled{opacity:.5}
 .ok{background:var(--green-l);color:#25605c;padding:9px 12px;border-radius:8px;margin:8px 0;font-size:13px;border-left:4px solid var(--green)}
+button.pri.conf{background:var(--green)}button.pri.conf:hover{background:#357773}
+header .who button{margin-left:4px}
 @media(max-width:760px){header{padding:0 12px;gap:8px}header h1{font-size:14px}.filters input{min-width:0;flex:1}main{padding:12px}}

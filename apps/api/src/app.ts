@@ -10,6 +10,7 @@ import {
   CORE_FIELDS, DATE_FIELDS, HR_FIELDS, INTERNAL_PLANS, LOOKUP_DOMAIN, canComment, canConfigureOwners, canCreate, canSeeRemark, canSeeStore, editableFields,
   type Principal,
 } from './rbac.js';
+import { textProblem } from './validate.js';
 import { dqIssues, queueGroup, type VacancyRules } from './rules.js';
 
 declare module 'fastify' { interface FastifyRequest { principal: Principal } }
@@ -70,7 +71,12 @@ async function getOne(id: number): Promise<Row | null> {
   return r.recordset[0] ?? null;
 }
 
-const actingNameOk = (n: unknown): n is string => typeof n === 'string' && n.trim().length >= 2 && n.trim().length <= 100;
+/** acting_name: missing -> 400; present but invalid (too short, repeated letters, keyboard mash, > 100) -> 422 with Thai message */
+function actingProblem(n: unknown): { code: number; body: Row } | null {
+  if (typeof n !== 'string') return { code: 400, body: { error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' } };
+  const m = textProblem(n, 'ชื่อผู้ดำเนินการ') ?? (n.trim().length > 100 ? 'ชื่อผู้ดำเนินการยาวเกิน 100 ตัวอักษร' : null);
+  return m ? { code: 422, body: { error: 'validation', message: m, errors: [m] } } : null;
+}
 
 export async function createApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: process.env.NODE_ENV !== 'test', trustProxy: true });
@@ -101,10 +107,10 @@ export async function createApp(): Promise<FastifyInstance> {
 
   app.get('/api/lookups', async req => {
     const lk = await lookups(); const p = req.principal; const rq = (await getPool()).request();
-    const stores = await rq.query(`SELECT s.store_code, s.name_th FROM core.store s WHERE s.is_active = 1 AND ${scopeSql(p, rq, 's')} ORDER BY s.store_code`);
+    const stores = await rq.query(`SELECT s.store_code, s.name_th, (SELECT CONVERT(varchar(10), MAX(v.last_confirmed_on), 23) FROM vm.vacancy v WHERE v.store_code = s.store_code) AS last_confirmed_on FROM core.store s WHERE s.is_active = 1 AND ${scopeSql(p, rq, 's')} ORDER BY s.store_code`);
     const dim = await (await getPool()).request().query(`SELECT DISTINCT department, level FROM vm.vacancy`);
     return {
-      domains: lk.list, stores: stores.recordset.map(r => ({ code: r.store_code.trim(), name: r.name_th })),
+      domains: lk.list, stores: stores.recordset.map(r => ({ code: r.store_code.trim(), name: r.name_th, last_confirmed_on: r.last_confirmed_on })),
       departments: [...new Set(dim.recordset.map(r => r.department))].sort(), levels: [...new Set(dim.recordset.map(r => r.level))].sort(),
     };
   });
@@ -128,7 +134,7 @@ export async function createApp(): Promise<FastifyInstance> {
   app.post('/api/vacancies', async (req, reply) => {
     const p = req.principal; const b = (req.body ?? {}) as Row;
     if (!canCreate(p.role)) return reply.code(403).send({ error: 'forbidden', message: 'role นี้เพิ่มตำแหน่งไม่ได้' });
-    if (!actingNameOk(b.acting_name)) return reply.code(400).send({ error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' });
+    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const store = String(b.store_code ?? '');
     if (!canSeeStore(p, store)) return reply.code(403).send({ error: 'forbidden_store', message: 'เพิ่มตำแหน่งได้เฉพาะสาขาของตัวเอง' });
     const [clean, errors] = await cleanFields(b, [...CORE_FIELDS, ...HR_FIELDS]);
@@ -163,7 +169,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const changes = (b.changes ?? {}) as Row; const allowed = editableFields(p.role);
     const denied = Object.keys(changes).filter(k => !allowed.includes(k));
     if (denied.length) return reply.code(403).send({ error: 'forbidden_fields', fields: denied, message: `role ${p.role} แก้ฟิลด์เหล่านี้ไม่ได้` });
-    if (!actingNameOk(b.acting_name)) return reply.code(400).send({ error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' });
+    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     if (typeof b.row_version !== 'string' || !/^\d{1,19}$/.test(b.row_version)) return reply.code(400).send({ error: 'row_version_required', got: typeof b.row_version === 'string' ? b.row_version.length : typeof b.row_version });
     const [clean, errors] = await cleanFields(changes, allowed);
     if (errors.length) return reply.code(422).send({ error: 'validation', errors });
@@ -201,12 +207,15 @@ export async function createApp(): Promise<FastifyInstance> {
     const p = req.principal; const code = String((req.params as any).code); const b = (req.body ?? {}) as Row;
     if (p.role !== 'HR_STORE' && p.role !== 'AREA_HR' && p.role !== 'ADMIN') return reply.code(403).send({ error: 'forbidden' });
     if (!canSeeStore(p, code)) return reply.code(403).send({ error: 'forbidden_store' });
-    if (!actingNameOk(b.acting_name)) return reply.code(400).send({ error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' });
+    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const r = await (await getPool()).request().input('s', sql.Char(3), code).input('by', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim())
-      .query(`UPDATE vm.vacancy SET last_confirmed_on = CONVERT(date, SYSUTCDATETIME()), updated_at = SYSUTCDATETIME(), updated_by = @by, acting_name = @n
+      .query(`UPDATE vm.vacancy SET last_confirmed_on = CONVERT(date, SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time'), updated_at = SYSUTCDATETIME(), updated_by = @by, acting_name = @n
               WHERE store_code = @s AND queue_group NOT IN ('CLOSED')`);
+    await (await getPool()).request().input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim()).input('r', sql.VarChar(20), p.role)
+      .input('ip', sql.VarChar(64), req.ip).input('s', sql.NVarChar(1000), code)
+      .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, new_value) VALUES (@e, @n, @r, @ip, NULL, 'CONFIRM', 'store', @s)`);
     publish({ type: 'vacancy.updated', id: 0, store_code: code, by: b.acting_name.trim(), at: new Date().toISOString() });
-    return { confirmed: r.rowsAffected[0] };
+    return { confirmed: r.rowsAffected[0], store_code: code, confirmed_on: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date()) };
   });
 
   app.get('/api/kpi', async req => {
@@ -214,7 +223,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const rs = await rq.query(`SELECT v.store_code, s.subregion, s.regional_group, v.headcount, v.fulfillment_plan,
         v.internal_status, v.recruitment_status, v.queue_group,
         DATEDIFF(day, v.opened_on, CONVERT(date, SYSUTCDATETIME())) AS age_days,
-        DATEDIFF(day, v.last_confirmed_on, CONVERT(date, SYSUTCDATETIME())) AS since_confirm
+        DATEDIFF(day, v.last_confirmed_on, CONVERT(date, SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')) AS since_confirm
       ${FROM} WHERE ${scopeSql(p, rq)}`);
     const rows = rs.recordset; const by = (f: (r: Row) => string) => rows.reduce((m: Record<string, number>, r) => { const k = f(r); m[k] = (m[k] ?? 0) + 1; return m; }, {});
     const open = rows.filter(r => r.queue_group !== 'CLOSED');
@@ -253,9 +262,10 @@ export async function createApp(): Promise<FastifyInstance> {
     const cur = await getOne(id);
     if (!cur || !canSeeStore(p, cur.store_code.trim())) return reply.code(404).send({ error: 'not_found' });
     if (!canComment(p.role)) return reply.code(403).send({ error: 'forbidden', message: 'role นี้เพิ่ม Note ไม่ได้' });
-    if (!actingNameOk(b.acting_name)) return reply.code(400).send({ error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' });
+    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const body = typeof b.body === 'string' ? b.body.trim() : '';
-    if (!body || body.length > 2000) return reply.code(422).send({ error: 'validation', errors: ['Note ต้องมี 1–2000 ตัวอักษร'] });
+    const noteErr = textProblem(body, 'Note') ?? (body.length > 2000 ? 'Note ยาวเกิน 2000 ตัวอักษร' : null);
+    if (noteErr) return reply.code(422).send({ error: 'validation', message: noteErr, errors: [noteErr] });
     const r = await (await getPool()).request().input('id', sql.Int, id).input('b', sql.NVarChar(2000), body).input('n', sql.NVarChar(200), b.acting_name.trim())
       .input('e', sql.NVarChar(256), p.email).input('r', sql.VarChar(20), p.role)
       .query(`INSERT INTO vm.vacancy_comment (vacancy_id, body, author_name, author_email, author_role) OUTPUT inserted.comment_id, inserted.body, inserted.author_name, inserted.author_role,
@@ -283,7 +293,7 @@ export async function createApp(): Promise<FastifyInstance> {
   app.put('/api/admin/owners', async (req, reply) => {
     const p = req.principal; const b = (req.body ?? {}) as Row;
     if (!canConfigureOwners(p.role)) return reply.code(403).send({ error: 'forbidden' });
-    if (!actingNameOk(b.acting_name)) return reply.code(400).send({ error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' });
+    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const dept = typeof b.department === 'string' ? b.department.trim() : '';
     const rec = typeof b.recruiter === 'string' ? b.recruiter.trim() : '';
     if (!dept || dept.length > 80 || rec.length > 100) return reply.code(422).send({ error: 'validation', errors: ['department / recruiter ไม่ถูกต้อง'] });

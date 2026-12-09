@@ -10,7 +10,7 @@ const as = (u: string) => ({ 'x-dev-user': u });
 
 before(async () => {
   app = await createApp();
-  const r = await (await getPool()).request().query(`SELECT TOP 2 s.store_code, s.hrm_email FROM core.store s WHERE EXISTS (SELECT 1 FROM vm.vacancy v WHERE v.store_code = s.store_code) AND s.hrm_email IS NOT NULL ORDER BY s.store_code`);
+  const r = await (await getPool()).request().query(`SELECT TOP 2 s.store_code, s.hrm_email FROM core.store s WHERE EXISTS (SELECT 1 FROM vm.vacancy v WHERE v.store_code = s.store_code AND v.queue_group <> 'CLOSED') AND s.hrm_email IS NOT NULL ORDER BY s.store_code`);
   hrStore = r.recordset[0].store_code.trim(); hrEmail = r.recordset[0].hrm_email; otherStore = r.recordset[1].store_code.trim();
   await (await getPool()).request().input('e', 'admin.test@cpaxtra.co.th').query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email=@e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, 'Admin Test', 'ADMIN')`);
   await (await getPool()).request().input('e', 'exec.test@cpaxtra.co.th').query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email=@e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, 'EXEC Test', 'EXEC')`);
@@ -83,5 +83,39 @@ describe('api', () => {
   it('note without acting_name -> 400', async () => {
     const r = ((await app.inject({ url: '/api/vacancies', headers: as('ta.test@cpaxtra.co.th') })).json().rows as any[])[0];
     assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as('ta.test@cpaxtra.co.th'), payload: { body: 'x' } })).statusCode, 400);
+  });
+  it('acting_name / note validation -> 422 with Thai message (missing -> 400)', async () => {
+    const r = ((await app.inject({ url: '/api/vacancies', headers: as(hrEmail) })).json().rows as any[])[0];
+    const patch = (acting_name: unknown) => app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name, row_version: r.row_version, changes: { fulfillment_plan: 'Hold' } } });
+    for (const bad of ['a', ' ก ', 'กกกก', 'หกกหก', 'sdasd', 'asdfgh']) {
+      const res = await patch(bad);
+      assert.equal(res.statusCode, 422, `${bad}: ${res.body}`);
+      assert.match(res.json().message, /[ก-๙]/, 'message is Thai');
+    }
+    assert.equal((await patch(undefined)).statusCode, 400);
+    const ta = 'ta.test@cpaxtra.co.th';
+    for (const bad of ['', 'ก', 'sdasd', 'หกกหก', 'aaaa']) {
+      const res = await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as(ta), payload: { acting_name: 'Test TA', body: bad } });
+      assert.equal(res.statusCode, 422, `note ${JSON.stringify(bad)}: ${res.body}`);
+      assert.match(res.json().message, /[ก-๙]/);
+    }
+    const badName = await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as(ta), payload: { acting_name: 'sdasd', body: 'รอผลสัมภาษณ์' } });
+    assert.equal(badName.statusCode, 422);
+    const good = await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as(ta), payload: { acting_name: 'Test TA', body: 'รอผลสัมภาษณ์ 2 คน' } });
+    assert.equal(good.statusCode, 201, good.body);
+  });
+  it('store confirmation: HR own store ok + last date shown; validation, role and store scope enforced', async () => {
+    const url = `/api/stores/${hrStore}/confirm`;
+    assert.equal((await app.inject({ method: 'POST', url, headers: as(hrEmail), payload: {} })).statusCode, 400);
+    assert.equal((await app.inject({ method: 'POST', url, headers: as(hrEmail), payload: { acting_name: 'sdasd' } })).statusCode, 422);
+    assert.equal((await app.inject({ method: 'POST', url, headers: as('ta.test@cpaxtra.co.th'), payload: { acting_name: 'Test TA' } })).statusCode, 403);
+    assert.equal((await app.inject({ method: 'POST', url: `/api/stores/${otherStore}/confirm`, headers: as(hrEmail), payload: { acting_name: 'Test HR' } })).statusCode, 403);
+    const ok = await app.inject({ method: 'POST', url, headers: as(hrEmail), payload: { acting_name: 'Test HR' } });
+    assert.equal(ok.statusCode, 200, ok.body);
+    assert.ok(ok.json().confirmed >= 1);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
+    assert.equal(ok.json().confirmed_on, today);
+    const lk = (await app.inject({ url: '/api/lookups', headers: as(hrEmail) })).json();
+    assert.equal(lk.stores.find((x: any) => x.code === hrStore).last_confirmed_on, today);
   });
 });

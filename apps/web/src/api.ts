@@ -12,7 +12,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   devUsers: () => call<{ users: { email: string; role: string }[] }>('/api/dev-users'),
   me: () => call<Me>('/api/me'),
-  lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string }[]; departments: string[]; levels: string[] }>('/api/lookups'),
+  lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string; last_confirmed_on: string | null }[]; departments: string[]; levels: string[] }>('/api/lookups'),
   list: (qs: string) => call<{ rows: Row[] }>(`/api/vacancies?${qs}`),
   patch: (id: number, row_version: string, acting_name: string, changes: Row) => call<Row>(`/api/vacancies/${id}`, { method: 'PATCH', body: JSON.stringify({ row_version, acting_name, changes }) }),
   create: (b: Row) => call<Row>('/api/vacancies', { method: 'POST', body: JSON.stringify(b) }),
@@ -21,5 +21,6 @@ export const api = {
   addComment: (id: number, acting_name: string, body: string) => call<Row>(`/api/vacancies/${id}/comments`, { method: 'POST', body: JSON.stringify({ acting_name, body }) }),
   owners: () => call<{ rows: Row[]; recruiters: string[] }>('/api/admin/owners'),
   setOwner: (department: string, recruiter: string, acting_name: string) => call<{ department: string; recruiter: string | null; filled: number }>('/api/admin/owners', { method: 'PUT', body: JSON.stringify({ department, recruiter, acting_name }) }),
+  confirmStore: (code: string, acting_name: string) => call<{ confirmed: number; store_code: string; confirmed_on: string }>(`/api/stores/${code}/confirm`, { method: 'POST', body: JSON.stringify({ acting_name }) }),
   audit: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/audit`),
 };

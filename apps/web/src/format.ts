@@ -1,0 +1,32 @@
+// One date/time format everywhere: Asia/Bangkok, Buddhist year, e.g. "9 ธ.ค. 2569 14:56".
+const parts = (d: Date, withTime: boolean) => {
+  const o: Intl.DateTimeFormatOptions = { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : {}) };
+  const m: Record<string, string> = {};
+  for (const p of new Intl.DateTimeFormat('th-TH', o).formatToParts(d)) m[p.type] = p.value;
+  return m;
+};
+/** timestamp from the API (UTC, with or without trailing Z) */
+export function fmtDt(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + 'Z');
+  if (isNaN(d.getTime())) return iso;
+  const m = parts(d, true);
+  return `${m.day} ${m.month} ${m.year} ${m.hour}:${m.minute}`;
+}
+/** calendar date 'YYYY-MM-DD' (no time-zone shift) */
+export function fmtDate(ymd?: string | null): string {
+  if (!ymd) return '';
+  const [y, mo, da] = ymd.slice(0, 10).split('-').map(Number);
+  if (!y || !mo || !da) return ymd;
+  const m = parts(new Date(Date.UTC(y, mo - 1, da, 5)), false); // 12:00 Bangkok
+  return `${m.day} ${m.month} ${m.year}`;
+}
+/** Thai labels for fields shown in the audit log (current + retired columns) */
+export const FIELD_TH: Record<string, string> = {
+  recruitment_status: 'สถานะสรรหา', fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer', recruiter: 'Recruiter',
+  start_date: 'วันเริ่มงาน', headcount: 'จำนวน (HC)', department: 'แผนก', level: 'Position Level', position_title: 'ตำแหน่ง', store: 'สาขา',
+  vacancy_confirmed: 'ยืนยัน Vacancy (เดิม)', current_coverage: 'Coverage ปัจจุบัน (เดิม)', internal_decision_date: 'วันที่ตัดสินใจ (เดิม)',
+  external_required: 'ต้องสรรหาภายนอก (เดิม)', offer_date: 'วันที่เสนอ Offer (เดิม)', hr_remark: 'หมายเหตุ HR (เดิม)', recruit_remark: 'หมายเหตุ TA (เดิม)',
+  hiring_priority: 'ความเร่งด่วน (เดิม)',
+};
+export const ACTION_TH: Record<string, string> = { CREATE: 'สร้างตำแหน่ง', UPDATE: 'แก้ไข', CONFIRM: 'ยืนยันข้อมูลสาขา' };
