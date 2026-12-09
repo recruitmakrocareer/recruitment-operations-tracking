@@ -28,6 +28,7 @@ export function editableFields(role: Role): readonly string[] {
     default: return [];
   }
 }
+export const canConfigureOwners = (role: Role) => role === 'ADMIN';
 export const canCreate = (role: Role) => role === 'HR_STORE' || role === 'AREA_HR' || role === 'ADMIN';
 export const canSeeStore = (p: Principal, store: string) => p.stores === null || p.stores.includes(store);
 /** Notes/comments may contain employee names (PDPA): hidden from EXEC, and EXEC cannot write them */

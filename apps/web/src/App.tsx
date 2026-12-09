@@ -17,7 +17,7 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [err, setErr] = useState('');
   const [devUsers, setDevUsers] = useState<{ email: string; role: string }[] | null>(null);
-  const [tab, setTab] = useState<'list' | 'dash'>('list');
+  const [tab, setTab] = useState<'list' | 'dash' | 'owners'>('list');
   const [live, setLive] = useState(false);
   const [tick, setTick] = useState(0);
   const flash = useRef<Set<number>>(new Set());
@@ -48,10 +48,46 @@ export default function App() {
     <>
       <header>
         <h1>Vacancy Management · CP AXTRA</h1>
-        <nav><button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>รายการ</button><button className={tab === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>Dashboard</button></nav>
+        <nav><button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>รายการ</button><button className={tab === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>Dashboard</button>{me.can_config_owners && <button className={tab === 'owners' ? 'on' : ''} onClick={() => setTab('owners')}>ตั้งค่า Owner</button>}</nav>
         <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>สลับผู้ใช้</button>}<i className={`live ${live ? 'ok' : ''}`} /> {me.name} · {me.role}</span>
       </header>
-      <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : <Dash tick={tick} />}</main>
+      <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : tab === 'dash' ? <Dash tick={tick} /> : <Owners />}</main>
+    </>
+  );
+}
+
+function Owners() {
+  const [data, setData] = useState<{ rows: Row[]; recruiters: string[] } | null>(null);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [name, setName] = useState(localStorage.getItem('actingName') ?? '');
+  const [msg, setMsg] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState('');
+  const load = useCallback(() => { api.owners().then(setData).catch(e => setErr(e instanceof ApiError ? e.message : String(e))); }, []);
+  useEffect(load, [load]);
+  const save = async (dept: string) => {
+    setBusy(dept); setMsg(''); setErr('');
+    try {
+      localStorage.setItem('actingName', name);
+      const r = await api.setOwner(dept, draft[dept] ?? '', name);
+      setMsg(r.recruiter ? `${dept}: ตั้ง Owner = ${r.recruiter} และเติม Recruiter ให้ ${r.filled} ตำแหน่งที่ยังว่าง` : `${dept}: ยกเลิกค่า Default Owner แล้ว`);
+      setDraft(d => { const n = { ...d }; delete n[dept]; return n; }); load();
+    } catch (e) { setErr(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e)); } finally { setBusy(''); }
+  };
+  if (!data) return <>{err ? <div className="err">{err}</div> : 'กำลังโหลด…'}</>;
+  return (
+    <>
+      <div className="card"><h3>Default Recruiter (Owner) ตามแผนก</h3>
+        <p><small>ตำแหน่งใหม่ของแผนกจะได้ Recruiter นี้อัตโนมัติ และเมื่อบันทึก ระบบจะเติมให้ตำแหน่งที่ยังไม่มี Recruiter (ไม่รวม CLOSED) ตำแหน่งที่มี Recruiter อยู่แล้วจะไม่ถูกทับ ปล่อยว่างแล้วบันทึกเพื่อยกเลิก</small></p>
+        <label>ชื่อผู้ดำเนินการ (จำเป็น)</label> <input value={name} onChange={e => setName(e.target.value)} placeholder="ชื่อ-นามสกุล" />
+        {msg && <div className="ok">{msg}</div>}{err && <div className="err">{err}</div>}
+      </div>
+      <datalist id="owner-recruiters">{data.recruiters.map(n => <option key={n} value={n} />)}</datalist>
+      <div className="tablewrap"><table><thead><tr><th>Department</th><th>ตำแหน่งทั้งหมด</th><th>ยังไม่มี Recruiter</th><th>Default Owner</th><th></th></tr></thead>
+        <tbody>{data.rows.map(r => { const cur = draft[r.department] ?? r.recruiter ?? ''; const changed = cur !== (r.recruiter ?? '');
+          return <tr key={r.department}><td>{r.department}</td><td>{r.vacancies}</td><td>{r.unassigned}</td>
+            <td><input className="qe" list="owner-recruiters" value={cur} maxLength={100} placeholder="ระบุชื่อ Recruiter" onChange={e => setDraft({ ...draft, [r.department]: e.target.value })} />
+              {r.recruiter && r.acting_name && <div><small>ตั้งโดย {r.acting_name}</small></div>}</td>
+            <td><button className="pri" disabled={!changed || name.trim().length < 2 || busy === r.department} onClick={() => save(r.department)}>บันทึก</button></td></tr>; })}
+        </tbody></table></div>
     </>
   );
 }

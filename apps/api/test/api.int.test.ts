@@ -12,6 +12,7 @@ before(async () => {
   app = await createApp();
   const r = await (await getPool()).request().query(`SELECT TOP 2 s.store_code, s.hrm_email FROM core.store s WHERE EXISTS (SELECT 1 FROM vm.vacancy v WHERE v.store_code = s.store_code) AND s.hrm_email IS NOT NULL ORDER BY s.store_code`);
   hrStore = r.recordset[0].store_code.trim(); hrEmail = r.recordset[0].hrm_email; otherStore = r.recordset[1].store_code.trim();
+  await (await getPool()).request().input('e', 'admin.test@cpaxtra.co.th').query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email=@e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, 'Admin Test', 'ADMIN')`);
   await (await getPool()).request().input('e', 'exec.test@cpaxtra.co.th').query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email=@e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, 'EXEC Test', 'EXEC')`);
   await (await getPool()).request().input('e', 'ta.test@cpaxtra.co.th').query(`IF NOT EXISTS (SELECT 1 FROM core.app_user WHERE email=@e) INSERT INTO core.app_user (email, display_name, role) VALUES (@e, 'TA Test', 'TA')`);
 });
@@ -62,6 +63,22 @@ describe('api', () => {
     assert.ok(list.some(c => c.body === 'int-test note' && c.author_name === 'Test TA'));
     assert.equal((await app.inject({ url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as('exec.test@cpaxtra.co.th') })).statusCode, 403);
     assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as('exec.test@cpaxtra.co.th'), payload: { acting_name: 'X Y', body: 'no' } })).statusCode, 403);
+  });
+  it('default recruiter owner: ADMIN only; fills empty open vacancies, never overwrites', async () => {
+    const pool = await getPool();
+    const dept = (await pool.request().query(`SELECT TOP 1 department FROM vm.vacancy WHERE queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'') GROUP BY department ORDER BY COUNT(*) DESC`)).recordset[0]?.department;
+    assert.ok(dept, 'seed has open vacancies without recruiter');
+    assert.equal((await app.inject({ url: '/api/admin/owners', headers: as(hrEmail) })).statusCode, 403);
+    assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as('ta.test@cpaxtra.co.th'), payload: { acting_name: 'Test TA', department: dept, recruiter: 'X' } })).statusCode, 403);
+    assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as('admin.test@cpaxtra.co.th'), payload: { department: dept, recruiter: 'X' } })).statusCode, 400);
+    await pool.request().input('d', dept).query(`UPDATE TOP (1) vm.vacancy SET recruiter = N'Existing Owner' WHERE department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`);
+    const res = await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test Admin', department: dept, recruiter: 'Owner Test' } });
+    assert.equal(res.statusCode, 200, res.body); assert.ok(res.json().filled >= 1);
+    const left = (await pool.request().input('d', dept).query(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`)).recordset[0].n;
+    assert.equal(left, 0);
+    assert.ok((await pool.request().input('d', dept).query(`SELECT 1 x FROM vm.vacancy WHERE department = @d AND recruiter = N'Existing Owner'`)).recordset.length >= 1, 'existing recruiter kept');
+    const list = (await app.inject({ url: '/api/admin/owners', headers: as('admin.test@cpaxtra.co.th') })).json().rows as any[];
+    assert.equal(list.find(x => x.department === dept).recruiter, 'Owner Test');
   });
   it('note without acting_name -> 400', async () => {
     const r = ((await app.inject({ url: '/api/vacancies', headers: as('ta.test@cpaxtra.co.th') })).json().rows as any[])[0];

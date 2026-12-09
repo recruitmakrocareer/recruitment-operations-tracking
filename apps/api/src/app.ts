@@ -7,7 +7,7 @@ import { config } from './config.js';
 import { getPool, sql } from './db.js';
 import { publish, subscribe } from './realtime.js';
 import {
-  CORE_FIELDS, DATE_FIELDS, HR_FIELDS, INTERNAL_PLANS, LOOKUP_DOMAIN, canComment, canCreate, canSeeRemark, canSeeStore, editableFields,
+  CORE_FIELDS, DATE_FIELDS, HR_FIELDS, INTERNAL_PLANS, LOOKUP_DOMAIN, canComment, canConfigureOwners, canCreate, canSeeRemark, canSeeStore, editableFields,
   type Principal,
 } from './rbac.js';
 import { dqIssues, queueGroup, type VacancyRules } from './rules.js';
@@ -96,7 +96,7 @@ export async function createApp(): Promise<FastifyInstance> {
 
   app.get('/api/me', async req => {
     const p = req.principal;
-    return { email: p.email, name: p.displayName, role: p.role, stores: p.stores, editable: editableFields(p.role), can_create: canCreate(p.role), can_comment: canComment(p.role) };
+    return { email: p.email, name: p.displayName, role: p.role, stores: p.stores, editable: editableFields(p.role), can_create: canCreate(p.role), can_comment: canComment(p.role), can_config_owners: canConfigureOwners(p.role) };
   });
 
   app.get('/api/lookups', async req => {
@@ -135,6 +135,9 @@ export async function createApp(): Promise<FastifyInstance> {
     for (const k of ['department', 'level', 'position_title']) if (!clean[k]) errors.push(`${k} จำเป็นต้องกรอก`);
     if (clean.headcount === undefined) clean.headcount = 1;
     if (errors.length) return reply.code(422).send({ error: 'validation', errors });
+    // default Recruiter (owner) of the department, configured by ADMIN
+    const own = await (await getPool()).request().input('d', sql.NVarChar(80), clean.department).query(`SELECT recruiter FROM vm.department_owner WHERE department = @d`);
+    if (own.recordset[0]) clean.recruiter = own.recordset[0].recruiter;
 
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
@@ -259,6 +262,48 @@ export async function createApp(): Promise<FastifyInstance> {
               CONVERT(varchar(33), inserted.created_at, 127) AS created_at VALUES (@id, @b, @n, @e, @r)`);
     publish({ type: 'vacancy.updated', id, store_code: cur.store_code.trim(), by: b.acting_name.trim(), at: new Date().toISOString() });
     return reply.code(201).send(r.recordset[0]);
+  });
+
+  // ADMIN: default Recruiter (owner) per Department
+  app.get('/api/admin/owners', async (req, reply) => {
+    if (!canConfigureOwners(req.principal.role)) return reply.code(403).send({ error: 'forbidden' });
+    const pool = await getPool();
+    const rs = await pool.request().query(`SELECT d.department, o.recruiter, COUNT(v.vacancy_id) AS vacancies,
+        SUM(CASE WHEN v.queue_group <> 'CLOSED' AND (v.recruiter IS NULL OR v.recruiter = N'') THEN 1 ELSE 0 END) AS unassigned,
+        CONVERT(varchar(33), MAX(o.updated_at), 127) AS updated_at, MAX(o.acting_name) AS acting_name
+      FROM (SELECT DISTINCT department FROM vm.vacancy UNION SELECT department FROM vm.department_owner) d
+      LEFT JOIN vm.department_owner o ON o.department = d.department
+      LEFT JOIN vm.vacancy v ON v.department = d.department
+      GROUP BY d.department, o.recruiter ORDER BY d.department`);
+    const names = await pool.request().query(`SELECT recruiter FROM vm.vacancy WHERE recruiter IS NOT NULL AND recruiter <> N'' UNION SELECT recruiter FROM vm.department_owner ORDER BY recruiter`);
+    return { rows: rs.recordset, recruiters: names.recordset.map(r => r.recruiter) };
+  });
+
+  // set (or clear, with empty recruiter) the owner of a department; fills still-empty open vacancies of that department
+  app.put('/api/admin/owners', async (req, reply) => {
+    const p = req.principal; const b = (req.body ?? {}) as Row;
+    if (!canConfigureOwners(p.role)) return reply.code(403).send({ error: 'forbidden' });
+    if (!actingNameOk(b.acting_name)) return reply.code(400).send({ error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' });
+    const dept = typeof b.department === 'string' ? b.department.trim() : '';
+    const rec = typeof b.recruiter === 'string' ? b.recruiter.trim() : '';
+    if (!dept || dept.length > 80 || rec.length > 100) return reply.code(422).send({ error: 'validation', errors: ['department / recruiter ไม่ถูกต้อง'] });
+    const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
+    try {
+      const rq = () => new sql.Request(tx).input('d', sql.NVarChar(80), dept).input('r', sql.NVarChar(100), rec)
+        .input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim()).input('role', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip);
+      if (!rec) { await rq().query(`DELETE FROM vm.department_owner WHERE department = @d`); await tx.commit(); return { department: dept, recruiter: null, filled: 0 }; }
+      await rq().query(`MERGE vm.department_owner AS t USING (SELECT @d d) x ON t.department = x.d
+        WHEN MATCHED THEN UPDATE SET recruiter = @r, updated_at = SYSUTCDATETIME(), updated_by = @e, acting_name = @n
+        WHEN NOT MATCHED THEN INSERT (department, recruiter, updated_by, acting_name) VALUES (@d, @r, @e, @n);`);
+      const empty = `department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`;
+      const stores = await rq().query(`SELECT DISTINCT store_code FROM vm.vacancy WHERE ${empty}`);
+      await rq().query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, old_value, new_value)
+        SELECT @e, @n, @role, @ip, vacancy_id, 'UPDATE', 'recruiter', recruiter, @r FROM vm.vacancy WHERE ${empty}`);
+      const up = await rq().query(`UPDATE vm.vacancy SET recruiter = @r, updated_at = SYSUTCDATETIME(), updated_by = @e, acting_name = @n WHERE ${empty}`);
+      await tx.commit();
+      for (const s of stores.recordset) publish({ type: 'vacancy.updated', id: 0, store_code: String(s.store_code).trim(), by: b.acting_name.trim(), at: new Date().toISOString() });
+      return { department: dept, recruiter: rec, filled: up.rowsAffected[0] ?? 0 };
+    } catch (e) { await tx.rollback(); throw e; }
   });
 
   app.get('/api/events', (req, reply) => {

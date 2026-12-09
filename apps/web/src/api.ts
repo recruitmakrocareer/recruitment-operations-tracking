@@ -1,5 +1,5 @@
 export type Row = Record<string, any>;
-export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_create: boolean; can_comment: boolean }
+export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_create: boolean; can_comment: boolean; can_config_owners: boolean }
 export class ApiError extends Error { constructor(public status: number, public body: any) { super(body?.message ?? body?.error ?? `HTTP ${status}`); } }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -19,5 +19,7 @@ export const api = {
   kpi: () => call<Row>('/api/kpi'),
   comments: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/comments`),
   addComment: (id: number, acting_name: string, body: string) => call<Row>(`/api/vacancies/${id}/comments`, { method: 'POST', body: JSON.stringify({ acting_name, body }) }),
+  owners: () => call<{ rows: Row[]; recruiters: string[] }>('/api/admin/owners'),
+  setOwner: (department: string, recruiter: string, acting_name: string) => call<{ department: string; recruiter: string | null; filled: number }>('/api/admin/owners', { method: 'PUT', body: JSON.stringify({ department, recruiter, acting_name }) }),
   audit: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/audit`),
 };
