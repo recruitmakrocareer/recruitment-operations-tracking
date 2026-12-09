@@ -57,3 +57,14 @@ button, input, select (Radix), checkbox (Radix), badge, card, tooltip, dialog, a
 | Phase 0 baseline | 68.0 KB | 4.6 KB |
 | After Phase 6 | 159.3 KB | 7.6 KB |
 Fonts: Noto Sans Thai woff2 files (self-hosted, loaded by unicode-range).
+
+## 21st.dev / ReUI sources (vendor/21st, reference only — nothing imports from vendor/)
+| Component in app | Source | Licence (checked at the origin repo, 2026-12-09) |
+|---|---|---|
+| `components/ui/badge.tsx` | ReUI badge, `vendor/21st/reui-badge/badge.tsx` (https://reui.io/r/badge.json) | **MIT**, Copyright (c) 2025 Keenthemes Inc — `LICENSE.md` of https://github.com/keenthemes/reui (README badge also says MIT). Note: ReUI sells a separate Pro/Ultimate catalogue; the badge and data-grid come from the free MIT registry. |
+| `components/FilterToolbar.tsx` | kuratlielia/arc-library `filter-toolbar` (https://docs.21st.dev/@kuratlielia/components/filter-toolbar) | **MIT**, Copyright (c) 2026 Elia Kuratli — `LICENSE` of https://github.com/kuratlielia/arc-library (package.json also "MIT") |
+| Data grid (`components/DataGrid.tsx`) | **not ported** (see below) | ReUI data-grid: MIT (same repo as above) |
+
+### Adaptations
+- Badge: `@base-ui/react` (`useRender`/`mergeProps`) -> Radix `Slot` (`asChild`); colour tokens re-mapped to CP AXTRA; solid warning uses dark text (white on #F6C24A fails AA); added `neutral`; dark-mode variants removed.
+- Filter toolbar: `motion` + `arc-motion-tokens` removed (no animation), CSS Module -> Tailwind + project tokens, sliding highlight replaced by `:focus` / `:hover` style; text moved to `labels.ts` (Thai). Keyboard model, focus hand-off, Escape and live-region announcements kept and covered by `test/filter-toolbar.e2e.cjs`.

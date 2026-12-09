@@ -53,6 +53,12 @@ export const T = {
   progress: 'สถานะความคืบหน้า (Progress Status)',
   progressShort: 'สถานะความคืบหน้า',
   units: { item: 'รายการ', person: 'คน', day: 'วัน', group: 'กลุ่ม' },
+  filter: {
+    group: 'ตัวกรอง', active: 'ตัวกรองที่ใช้อยู่', add: 'เพิ่มตัวกรอง', none: 'ยังไม่ได้ใช้ตัวกรอง', clearAll: 'ล้างตัวกรอง', back: 'กลับไปเลือกหัวข้อ',
+    search: 'ค้นหา ตำแหน่ง/แผนก/สาขา',
+    remove: (t: string) => `ลบตัวกรอง ${t}`, added: (t: string) => `เพิ่มตัวกรอง ${t}`, changed: (l: string, v: string) => `${l} เปลี่ยนเป็น ${v}`, removed: (t: string) => `ลบตัวกรอง ${t}`, cleared: 'ล้างตัวกรองทั้งหมดแล้ว',
+    fields: { store: 'สาขา', plan: 'Fulfillment Plan', status: 'สถานะความคืบหน้า', recruiter: 'Recruiter', level: 'Position Level', region: 'Region' },
+  },
   titles: { newPosition: 'เพิ่มตำแหน่งใหม่', reportVacancy: 'แจ้งตำแหน่งว่าง', reopen: 'เปิดหาทดแทน', reportDone: 'แจ้งตำแหน่งว่างเรียบร้อยแล้ว', reopenDone: 'เปิดหาทดแทนเรียบร้อยแล้ว' },
   confirm: {
     report: (pos: string, store: string) => `ยืนยันแจ้งตำแหน่งว่าง ${pos} สาขา ${store}? ตำแหน่งจะถูกนับเป็นตำแหน่งว่างและส่งให้ทีมสรรหาทันที`,
