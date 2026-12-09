@@ -473,13 +473,13 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const closedOf = (r: Row) => r.row_type === 'closed' || r.is_open === false;
   const noEdit = (r: Row) => ({ title: closedOf(r) ? T.list.closedNoEdit : undefined, onClick: stop });
   const cols: GridColumn<Row>[] = [
-    { id: 'store', header: T.grid.store.th, tip: T.grid.store.tip, sortKey: 'store', width: '12%', cell: r => <><span className="trunc" title={r.store_name}>{r.store_name}</span><small>{r.store_code}</small></> },
+    { id: 'store', header: T.grid.store.th, tip: T.grid.store.tip, sortKey: 'store', width: '11%', cell: r => <><span className="trunc" title={r.store_name}>{r.store_name}</span><small>{r.store_code}</small></> },
     { id: 'department', header: T.grid.department.th, tip: T.grid.department.tip, sortKey: 'department', width: '9%', cell: r => r.department },
-    { id: 'position', header: T.grid.position.th, tip: T.grid.position.tip, sortKey: 'position', width: '22%', cell: r => <>{r.position_title}{r.row_type === 'open' && r.vacancy_reason && <div className="opened-info">{SHORT_REASON[r.vacancy_reason] ?? r.vacancy_reason}{r.requested_start_date ? ` · เริ่มสรรหา ${fmtDmy(r.requested_start_date)}` : ''}</div>}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</> },
-    { id: 'level', header: T.grid.level.th, tip: T.grid.level.tip, sortKey: 'level', width: '9%', cell: r => r.level },
-    { id: 'plan', header: T.grid.plan.th, tip: T.grid.plan.tip, sortKey: 'plan', width: '17%', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
+    { id: 'position', header: T.grid.position.th, tip: T.grid.position.tip, sortKey: 'position', width: '20%', cell: r => <>{r.position_title}{r.row_type === 'open' && r.vacancy_reason && <div className="opened-info">{SHORT_REASON[r.vacancy_reason] ?? r.vacancy_reason}{r.requested_start_date ? ` · เริ่มสรรหา ${fmtDmy(r.requested_start_date)}` : ''}</div>}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</> },
+    { id: 'level', header: T.grid.level.th, tip: T.grid.level.tip, sortKey: 'level', width: '11%', cell: r => r.level },
+    { id: 'plan', header: T.grid.plan.th, tip: T.grid.plan.tip, sortKey: 'plan', width: '19%', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
       cell: r => (r.row_type === 'filled' ? '-' : closedOf(r) ? (r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-') : quickSelect(r, 'fulfillment_plan')) },
-    { id: 'status', header: T.grid.status.th, tip: T.grid.status.tip, sortKey: 'status', width: '19%', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
+    { id: 'status', header: T.grid.status.th, tip: T.grid.status.tip, sortKey: 'status', width: '18%', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
       cell: r => (r.row_type === 'filled' ? <Badge variant="neutral">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</Badge> : closedOf(r) ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <ClosedBadge /></> : <ClosedBadge />) : quickSelect(r, 'recruitment_status')) },
     { id: 'recruiter', header: T.grid.recruiter.th, tip: T.grid.recruiter.tip, sortKey: 'recruiter', width: '12%', cellProps: r => noEdit(r),
       cell: r => (r.row_type === 'filled'
