@@ -56,11 +56,12 @@ for (const r of vac) {
     inserted++;
     // cycle 1: started = first active status, closed = Closed / Promote Done / Transfer Done or Cancel
     await pool.request().input('id', sql.Int, id).input('fp', sql.NVarChar(60), nz(r.fulfillment_plan)).input('rs', sql.NVarChar(60), nz(r.recruitment_status))
-      .query(`INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at, recruiting_started_at, closed_at)
-        VALUES (@id, 1, '2026-10-27',
-          CASE WHEN @fp IN (N'External Recruit', N'Parallel Search') AND @rs IS NOT NULL THEN (SELECT CAST(opened_on AS datetime2) FROM vm.vacancy WHERE vacancy_id = @id) -- already recruiting before go-live: start = opened_on
-               WHEN @rs IS NOT NULL AND @rs NOT IN (N'Closed', N'Promote Done', N'Transfer Done') THEN '2026-10-27' END,
-          CASE WHEN @fp = N'Cancel / No Replacement' OR @rs IN (N'Closed', N'Promote Done', N'Transfer Done') THEN '2026-10-27' END)`);
+      .query(`DECLARE @t datetime2 = (SELECT CAST(CAST(opened_on AS datetime2) AT TIME ZONE 'SE Asia Standard Time' AT TIME ZONE 'UTC' AS datetime2) FROM vm.vacancy WHERE vacancy_id = @id); -- opened_on = midnight Bangkok, stored as UTC
+        INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at, recruiting_started_at, closed_at)
+        VALUES (@id, 1, @t,
+          CASE WHEN @fp IN (N'External Recruit', N'Parallel Search') AND @rs IS NOT NULL THEN @t -- already recruiting before go-live: start = opened_on
+               WHEN @rs IS NOT NULL AND @rs NOT IN (N'Closed', N'Promote Done', N'Transfer Done') THEN @t END,
+          CASE WHEN @fp = N'Cancel / No Replacement' OR @rs IN (N'Closed', N'Promote Done', N'Transfer Done') THEN @t END)`);
     // legacy HR / TA remarks become the first notes (author recorded as imported)
     for (const [body, who] of [[nz(r.hr_remark), 'HR (นำเข้า)'], [nz(r.recruit_remark), 'TA (นำเข้า)']] as const)
       if (body) await pool.request().input('id', sql.Int, id).input('b', sql.NVarChar(2000), body).input('n', sql.NVarChar(200), who)

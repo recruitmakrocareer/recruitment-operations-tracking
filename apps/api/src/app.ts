@@ -36,7 +36,7 @@ async function syncCycle(tx: sql.Transaction, id: number, finalPlan: string | nu
   const closed = finalPlan === 'Cancel / No Replacement' || isDoneStatus(finalStatus);
   await new sql.Request(tx).input('id', sql.Int, id).input('closed', sql.Bit, closed).input('started', sql.Bit, statusActivated).query(`
     IF NOT EXISTS (SELECT 1 FROM vm.vacancy_cycle WHERE vacancy_id = @id)
-      INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at) SELECT vacancy_id, 1, CAST(opened_on AS datetime2) FROM vm.vacancy WHERE vacancy_id = @id;
+      INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at) SELECT vacancy_id, 1, CAST(CAST(opened_on AS datetime2) AT TIME ZONE 'SE Asia Standard Time' AT TIME ZONE 'UTC' AS datetime2) FROM vm.vacancy WHERE vacancy_id = @id;
     DECLARE @c int = (SELECT MAX(cycle_no) FROM vm.vacancy_cycle WHERE vacancy_id = @id);
     UPDATE vm.vacancy_cycle SET
       recruiting_started_at = CASE WHEN @started = 1 AND recruiting_started_at IS NULL THEN SYSUTCDATETIME() ELSE recruiting_started_at END,
