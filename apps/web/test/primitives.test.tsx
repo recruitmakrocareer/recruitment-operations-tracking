@@ -15,6 +15,6 @@ test('Button variants differ (primary vs secondary vs destructive)', () => {
   const c = (v: 'default' | 'secondary' | 'destructive') => html(<Button variant={v}>x</Button>).match(/class="([^"]+)"/)![1];
   assert.notEqual(c('default'), c('secondary')); assert.notEqual(c('default'), c('destructive'));
 });
-test('Badge always renders its text', () => assert.match(html(<Badge tone="success">ปิดแล้ว</Badge>), />ปิดแล้ว</));
+test('Badge always renders its text', () => assert.match(html(<Badge variant="success">ปิดแล้ว</Badge>), />ปิดแล้ว</));
 test('Checkbox is an accessible checkbox role', () => assert.match(html(<Checkbox aria-label="แสดงตำแหน่งที่ไม่ว่าง" />), /role="checkbox"/));
 test('Skeleton is hidden from assistive tech', () => assert.match(html(<Skeleton />), /aria-hidden="true"/));

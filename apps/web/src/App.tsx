@@ -40,7 +40,7 @@ const canEditStatus = (me: Me, plan?: string | null) => { const g = statusGroup(
 /** status pill: main text + small second language underneath (store HR: Thai main, English small; others: English main, Thai small) */
 const statusPill = (v?: string | null) => (v ? <StatusBadge code={v} /> : '-');
 /** Done (Promote / Transfer) that has not reached its effective date yet: the position still counts as vacant */
-const pendingBadge = (r: Row) => (isInternalDone(r.recruitment_status) && r.effective_date && r.is_open !== false ? <Badge tone="success" className="mt-1 border-accent bg-[#e8f5f3] !text-accent">{codeParts(r.recruitment_status).main} · มีผล {fmtDmy(r.effective_date)}</Badge> : null);
+const pendingBadge = (r: Row) => (isInternalDone(r.recruitment_status) && r.effective_date && r.is_open !== false ? <Badge variant="success-light" className="mt-1">{codeParts(r.recruitment_status).main} · มีผล {fmtDmy(r.effective_date)}</Badge> : null);
 /** External status of a vacancy HR cannot edit: read-only, "รอ TA" until TA sets one */
 const externalReadOnly = (r: Row) => (r.recruitment_status ? statusPill(r.recruitment_status) : <WaitBadge en={WAIT_TA.en} th={WAIT_TA.th} />);
 
@@ -88,7 +88,7 @@ function ComboSelect({ value, options, onChange }: { value: string; options: str
     {isOther && <input style={{ marginTop: 6 }} autoFocus={other && value === ''} value={value} maxLength={80} placeholder="พิมพ์ค่าเอง" onChange={e => onChange(e.target.value)} />}
   </>;
 }
-const Unlisted = () => <Badge tone="warning" className="ml-1.5 border-warning text-[11px]" title="ชื่อนี้ไม่อยู่ในรายชื่อ Recruiter ที่ใช้งานอยู่ — ให้ ADMIN เพิ่มชื่อ หรือเลือกชื่อใหม่">ไม่อยู่ในรายชื่อ</Badge>;
+const Unlisted = () => <Badge variant="warning-light" size="sm" className="ml-1.5" title="ชื่อนี้ไม่อยู่ในรายชื่อ Recruiter ที่ใช้งานอยู่ — ให้ ADMIN เพิ่มชื่อ หรือเลือกชื่อใหม่">ไม่อยู่ในรายชื่อ</Badge>;
 
 /** in-page confirmation (replaces window.confirm): resolves true when the user confirms, false on cancel / Esc / click outside */
 const ConfirmCtx = createContext<(o: ConfirmOpts) => Promise<boolean>>(async () => false);
@@ -131,7 +131,7 @@ export default function App() {
       <div className="brand"><h2>Vacancy Management · CP AXTRA</h2><p>Operations Recruitment · Demo</p></div>
       <div className="body">
         <div className="warn">โหมดทดสอบ (Demo) ไม่ใช่ระบบจริง เลือกบทบาทเพื่อเข้าใช้งาน</div>
-        {devUsers.map(u => <button key={u.email} className="user" onClick={() => { localStorage.setItem('devUser', u.email); location.reload(); }}><Badge tone="neutral">{u.role}</Badge>{u.email}</button>)}
+        {devUsers.map(u => <button key={u.email} className="user" onClick={() => { localStorage.setItem('devUser', u.email); location.reload(); }}><Badge variant="neutral">{u.role}</Badge>{u.email}</button>)}
       </div>
     </div></main>);
   if (err) return <main><EmptyState kind="error" message={err} onRetry={() => location.reload()} /></main>;
@@ -468,7 +468,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     { id: 'plan', header: 'Fulfillment Plan', label: 'แผนการเติมอัตรา', sortKey: 'plan', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
       cell: r => (r.row_type === 'filled' ? '-' : closedOf(r) ? (r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-') : quickSelect(r, 'fulfillment_plan')) },
     { id: 'status', header: T.progress, label: 'สถานะความคืบหน้า', sortKey: 'status', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
-      cell: r => (r.row_type === 'filled' ? <Badge tone="neutral" className="border-[#cdd2de]">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</Badge> : closedOf(r) ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <ClosedBadge /></> : <ClosedBadge />) : quickSelect(r, 'recruitment_status')) },
+      cell: r => (r.row_type === 'filled' ? <Badge variant="neutral">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</Badge> : closedOf(r) ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <ClosedBadge /></> : <ClosedBadge />) : quickSelect(r, 'recruitment_status')) },
     { id: 'recruiter', header: 'Recruiter', label: 'Recruiter / ดำเนินการ', sortKey: 'recruiter', cellProps: r => noEdit(r),
       cell: r => (r.row_type === 'filled'
         ? (me.can_report_vacancy && <Button variant="secondary" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title, ...(r.closed_vacancy_id ? { closed_vacancy_id: r.closed_vacancy_id } : {}) })}>แจ้งตำแหน่งว่าง</Button>)
@@ -713,8 +713,8 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
       {!isNew && budget && budget.length > 0 && <details className="budget"><summary>Budget vs Vacancy ของสาขา {cur.store_code} (แผนก × Level)</summary>
         <table><thead><tr><th>Department</th><th>Level</th><th>Budget (คน)</th><th>อัตราว่าง (คน)</th><th>อัตราว่าง (%)</th></tr></thead>
           <tbody>{budget.map(b => <tr key={`${b.department}|${b.level}`} className={b.department === cur.department && b.level === cur.level ? 'me' : ''}>
-            <td>{b.department}</td><td>{b.level}</td><td>{b.no_budget ? <Badge tone="danger">ไม่มี Budget</Badge> : b.budget_hc}</td><td>{b.vacancy_hc}</td>
-            <td>{b.vacancy_rate === null ? '-' : `${(b.vacancy_rate * 100).toFixed(0)}%`}{!b.no_budget && b.vacancy_hc > b.budget_hc && <Badge tone="danger" className="ml-1">เกิน</Badge>}</td></tr>)}</tbody></table></details>}
+            <td>{b.department}</td><td>{b.level}</td><td>{b.no_budget ? <Badge variant="destructive">ไม่มี Budget</Badge> : b.budget_hc}</td><td>{b.vacancy_hc}</td>
+            <td>{b.vacancy_rate === null ? '-' : `${(b.vacancy_rate * 100).toFixed(0)}%`}{!b.no_budget && b.vacancy_hc > b.budget_hc && <Badge variant="destructive" className="ml-1">เกิน</Badge>}</td></tr>)}</tbody></table></details>}
       {!isNew && cycles.some(c => c.vacancy_reason) && <><h3>ข้อมูลการเปิดตำแหน่ง</h3><table className="cycles"><tbody>
         {cycles.filter(c => c.vacancy_reason).map(c => <tr key={c.cycle_no}><td>รอบที่ {c.cycle_no}{c.cycle_no === cur.cycle_no && !cur.cycle_closed_at ? ' (ปัจจุบัน)' : ''}</td><td>{infoLine(lk, c)}</td></tr>)}</tbody></table></>}
       {cycles.length > 0 && <><h3>รอบการสรรหา</h3><table className="cycles"><thead><tr><th>รอบ</th><th>เปิดรอบ</th><th>เริ่มสรรหา</th><th>ปิด</th><th>วัน</th></tr></thead>
@@ -725,7 +725,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
         <textarea rows={3} value={note} maxLength={2000} placeholder="เพิ่ม Note (ระบบบันทึกชื่อผู้เขียนและเวลา)" onChange={e => setNote(e.target.value)} />
         <p><Button disabled={busy || !note.trim() || !!noteProblem} onClick={addNote}>เพิ่ม Note</Button></p>
         {noteProblem && <div className="err">{noteProblem}</div>}
-        {notes.map(n => <div className="note" key={n.comment_id}><div className="meta"><b>{n.author_name}</b> <Badge tone="neutral">{n.author_role}</Badge> · {fmtDt(n.created_at)}</div><div>{n.body}</div></div>)}
+        {notes.map(n => <div className="note" key={n.comment_id}><div className="meta"><b>{n.author_name}</b> <Badge variant="neutral">{n.author_role}</Badge> · {fmtDt(n.created_at)}</div><div>{n.body}</div></div>)}
       </>}
       {audit.length > 0 && <><h3>ประวัติการแก้ไข</h3><table><tbody>{audit.map((a, i) => <tr key={i}><td>{fmtDt(a.at_utc)}</td><td>{a.acting_name}</td><td>{ACTION_TH[a.action] ?? a.action}{a.field ? ` · ${FIELD_TH[a.field] ?? a.field}` : ''}</td><td>{a.action === 'UPDATE' ? `${a.old_value ?? '-'} → ${a.new_value ?? '-'}` : a.action === 'REOPEN' ? `${a.new_value ?? ''}` : (a.new_value ?? '')}{a.note && <div><small>{a.note}</small></div>}</td></tr>)}</tbody></table></>}
     </div>

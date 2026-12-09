@@ -30,7 +30,7 @@ export function FilterBar({ children, count, chips, onClear, hasFilter, alert }:
       <span className="col-span-2 text-sm text-muted-foreground sm:ml-auto sm:whitespace-nowrap" aria-live="polite">{count}</span>
     </div>
     {chips && chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-2" aria-label="ตัวกรองที่ใช้อยู่">
-      {chips.map(c => <Badge key={c.key} tone="info" className="border-primary py-1 pl-3 pr-1 text-xs">{c.text}
+      {chips.map(c => <Badge key={c.key} variant="primary-light" size="lg" className="border-primary py-1 pl-3 pr-1">{c.text}
         <button type="button" aria-label={`ลบตัวกรอง ${c.text}`} onClick={c.onRemove} className="inline-flex size-5 items-center justify-center rounded-full border-0 bg-transparent text-secondary-foreground hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"><X className="size-3" aria-hidden="true" /></button>
       </Badge>)}
     </div>}
