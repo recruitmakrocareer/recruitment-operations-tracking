@@ -13,11 +13,14 @@ export interface GridColumn<T> {
   header: string;          // column title (also the label shown on a mobile card)
   label?: string;          // label on the mobile card when it differs from the header
   sortKey?: string;        // present = clickable header
+  width?: string;          // desktop column width (% of table); table-layout is fixed so long text can ellipsize
+  align?: 'right';         // numeric columns: right aligned (tabular-nums is on for the whole grid)
+  tip?: string;            // tooltip on the header (full / English name)
   cell: (row: T) => ReactNode;
   cellProps?: (row: T) => { onClick?: (e: React.MouseEvent) => void; title?: string };
 }
 export const VIRTUALIZE_FROM = 120; // below this many rows everything is rendered (plain table)
-const EST = 64;
+const EST_ROW = 52, EST_CARD = 360; // first guess only; every row is measured, so spacers stay exact
 
 export function DataGrid<T>({ rows, columns, getKey, rowClass, onRowClick, sort, onSort, label, empty }: {
   rows: T[]; columns: GridColumn<T>[]; getKey: (r: T) => string; rowClass?: (r: T) => string; onRowClick?: (r: T) => void;
@@ -32,7 +35,7 @@ export function DataGrid<T>({ rows, columns, getKey, rowClass, onRowClick, sort,
   const [margin, setMargin] = useState(0);
   useLayoutEffect(() => { if (virtual && wrap.current) setMargin(wrap.current.getBoundingClientRect().top + window.scrollY); }, [virtual, rows.length]);
   const v = useWindowVirtualizer({
-    count: virtual ? model.length : 0, estimateSize: () => EST, overscan: 10, scrollMargin: margin,
+    count: virtual ? model.length : 0, estimateSize: () => (window.matchMedia('(max-width:900px)').matches ? EST_CARD : EST_ROW), overscan: 10, scrollMargin: margin,
     // a mobile card has a CSS margin: include it, otherwise the spacer rows drift
     measureElement: el => { const cs = getComputedStyle(el); return el.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); },
   });
@@ -43,10 +46,11 @@ export function DataGrid<T>({ rows, columns, getKey, rowClass, onRowClick, sort,
 
   return <div className="tablewrap" ref={wrap}>
     <table className="dt" aria-label={label} aria-rowcount={model.length}>
+      <colgroup>{columns.map(c => <col key={c.id} style={c.width ? { width: c.width } : undefined} />)}</colgroup>
       <thead><tr>{hdr.map((h, i) => {
         const c = columns[i]; const on = c.sortKey && sort.key === c.sortKey;
-        return <th key={h.id} scope="col" className={c.sortKey ? 'sortable' : undefined} aria-sort={c.sortKey ? ariaSort(!!on, sort.dir) : undefined}>
-          <DataGridColumnHeader title={c.header} sortable={!!c.sortKey} active={!!on} dir={sort.dir} onSort={() => onSort(c.sortKey!)} />
+        return <th key={h.id} scope="col" className={cn(c.sortKey && 'sortable', c.align === 'right' && 'num')} aria-sort={c.sortKey ? ariaSort(!!on, sort.dir) : undefined}>
+          <DataGridColumnHeader title={c.header} tip={c.tip} sortable={!!c.sortKey} active={!!on} dir={sort.dir} onSort={() => onSort(c.sortKey!)} />
         </th>; })}</tr></thead>
       <tbody>
         {model.length === 0 && empty && <tr className="emptyrow"><td colSpan={columns.length}>{empty}</td></tr>}
@@ -55,7 +59,7 @@ export function DataGrid<T>({ rows, columns, getKey, rowClass, onRowClick, sort,
           const row = model[it.index]; const r = row.original;
           return <tr key={row.id} data-index={it.index} ref={virtual ? v.measureElement : undefined} className={cn('row', rowClass?.(r))} onClick={onRowClick ? () => onRowClick(r) : undefined}>
             {row.getVisibleCells().map((cell, i) => { const c = columns[i]; const p = c.cellProps?.(r);
-              return <td key={cell.id} data-label={c.label ?? c.header} title={p?.title} onClick={p?.onClick}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>; })}
+              return <td key={cell.id} className={c.align === 'right' ? 'num' : undefined} data-label={c.label ?? c.header} title={p?.title} onClick={p?.onClick}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>; })}
           </tr>; })}
         {padBottom > 0 && <tr className="vspace" aria-hidden="true"><td colSpan={columns.length} style={{ height: padBottom }} /></tr>}
       </tbody>

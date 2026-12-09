@@ -39,8 +39,12 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--blue);box-s
 /* table */
 .tablewrap{background:#fff;border-radius:var(--r);box-shadow:var(--sh);overflow-x:clip;overflow-y:visible}
 table{width:100%;border-collapse:collapse;font-size:13px}
+table.dt{table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{background:var(--blue-l);color:var(--blue-d);font-weight:600;position:sticky;top:59px;z-index:4;white-space:nowrap;padding:8px 12px}
+table.dt td{padding:6px 10px;vertical-align:middle;line-height:1.4;overflow-wrap:anywhere}
+th{background:var(--blue-l);color:#374151;font-weight:600;position:sticky;top:59px;z-index:4;white-space:nowrap;padding:8px 10px;font-size:13px}
+th.num,td.num{text-align:right}
+.trunc{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 th.sortable{user-select:none}
 tbody tr:nth-child(even){background:#fafbfe}
 tr.row{cursor:pointer;transition:background .12s}tr.row:hover{background:var(--blue-l)}tr.row:focus-within{box-shadow:inset 3px 0 0 var(--blue)}
@@ -134,7 +138,8 @@ nav button[aria-current=page]{background:#fff;color:var(--blue-d);opacity:1;font
   table.dt thead{position:absolute;left:-9999px}
   table.dt,table.dt tbody,table.dt tr,table.dt td{display:block;width:100%}
   table.dt tr{border:1px solid var(--line);border-radius:var(--r);margin:10px 0;padding:6px 4px;background:#fff}
-  table.dt td{border:0;padding:5px 12px;display:flex;gap:10px}
+  table.dt td{border:0;padding:5px 12px;display:flex;gap:10px;min-height:32px;align-items:center}
+  .trunc{white-space:normal;overflow:visible}
   table.dt td::before{content:attr(data-label);flex:0 0 38%;max-width:38%;color:var(--mut);font-size:var(--fs-s)}
   select.qe{max-width:none}
   header .who{margin-left:0;flex-wrap:wrap}
