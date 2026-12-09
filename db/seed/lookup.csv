@@ -17,10 +17,6 @@ internal_status,No Candidate,No Candidate – ยังไม่มีผู้�
 internal_status,Not Applicable,Not Applicable – ไม่มีแผนใช้ Internal Candidate
 internal_status,Pending Approval,Pending Approval – รออนุมัติ Promote / Transfer
 internal_status,Under Assessment,Under Assessment – อยู่ระหว่างประเมิน
-hiring_priority,Critical,Critical – เร่งด่วนมาก
-hiring_priority,High,High – เร่งด่วน
-hiring_priority,Hold,Hold – ชะลอ
-hiring_priority,Normal,Normal – ปกติ
 external_required,No,No – ไม่ต้องการเปิดรับภายนอก
 external_required,Parallel Search,Parallel Search – เปิดรับภายนอกควบคู่กับการพิจารณาภายใน
 external_required,Yes,Yes – ต้องการเปิดรับภายนอก

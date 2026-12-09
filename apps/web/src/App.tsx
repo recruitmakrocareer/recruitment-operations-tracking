@@ -4,12 +4,12 @@ import { api, ApiError, type Me, type Row } from './api';
 const QUEUES = ['TA', 'INT', 'HOLD', 'PENDING', 'CLOSED', 'UNCLASS'];
 const FIELD_LABEL: Record<string, string> = {
   vacancy_confirmed: 'ยืนยัน Vacancy', fulfillment_plan: 'แผนการเติมตำแหน่ง', current_coverage: 'Coverage ปัจจุบัน', internal_status: 'สถานะ Internal',
-  internal_decision_date: 'วันที่ตัดสินใจ (Internal)', hiring_priority: 'ความเร่งด่วน', external_required: 'ต้องสรรหาภายนอก', hr_remark: 'หมายเหตุ HR',
+  internal_decision_date: 'วันที่ตัดสินใจ (Internal)', external_required: 'ต้องสรรหาภายนอก', hr_remark: 'หมายเหตุ HR',
   headcount: 'จำนวน (HC)', recruitment_status: 'สถานะสรรหา', recruiter: 'Recruiter', offer_date: 'วันที่เสนอ Offer', start_date: 'วันเริ่มงาน', recruit_remark: 'หมายเหตุ TA',
 };
 const DOMAIN: Record<string, string> = {
   vacancy_confirmed: 'vacancy_confirmed', fulfillment_plan: 'fulfillment_plan', current_coverage: 'current_coverage', internal_status: 'internal_status',
-  hiring_priority: 'hiring_priority', external_required: 'external_required', recruitment_status: 'recruitment_status',
+  external_required: 'external_required', recruitment_status: 'recruitment_status',
 };
 const DATES = new Set(['internal_decision_date', 'offer_date', 'start_date']);
 const LONG = new Set(['hr_remark', 'recruit_remark']);
@@ -71,13 +71,12 @@ function Dash({ tick }: { tick: number }) {
       <div className="tiles">
         <div className="tile"><b>{k.total}</b><span>Vacancy ทั้งหมด</span></div>
         <div className="tile green"><b>{k.open}</b><span>ยังเปิดอยู่ (ไม่รวม CLOSED)</span></div>
-        <div className="tile red"><b>{k.critical_exposure}</b><span>Critical + No Coverage</span></div>
         <div className="tile yellow"><b>{(k.dq_rate * 100).toFixed(1)}%</b><span>แถวข้อมูลไม่ครบ ({k.dq_rows})</span></div>
         <div className="tile"><b>{(k.confirmed_7d * 100).toFixed(0)}%</b><span>ยืนยันภายใน 7 วัน</span></div>
       </div>
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
-        {bars('Queue Group', k.by_queue)}{bars('Hiring Priority', k.by_priority, 'var(--green)')}
-        {bars('Aging (วัน)', k.aging, 'var(--yellow)')}{bars('Critical ตาม Region', k.critical_by_region, 'var(--red)')}
+        {bars('Queue Group', k.by_queue)}
+        {bars('Aging (วัน)', k.aging, 'var(--yellow)')}
         {bars('Pipeline (TA)', k.pipeline)}{bars('Vacancy ตาม Region', k.by_region, 'var(--green)')}
       </div>
     </>
@@ -87,7 +86,7 @@ function Dash({ tick }: { tick: number }) {
 function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null);
-  const [f, setF] = useState({ q: '', store: '', queue: '', priority: '' });
+  const [f, setF] = useState({ q: '', store: '', queue: '' });
   const [sel, setSel] = useState<Row | null>(null);
   const [adding, setAdding] = useState(false);
   useEffect(() => { api.lookups().then(setLk); }, []);
@@ -97,14 +96,12 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   }, [f]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
   const lbl = (dom: string, code: string) => lk?.domains[dom]?.find(o => o.code === code)?.label ?? code;
-  const prio = useMemo(() => lk?.domains.hiring_priority ?? [], [lk]);
   return (
     <>
       <div className="filters">
         <input placeholder="ค้นหา ตำแหน่ง/แผนก/สาขา" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} />
         {(me.stores === null || me.stores.length > 1) && <select value={f.store} onChange={e => setF({ ...f, store: e.target.value })}><option value="">ทุกสาขา</option>{lk?.stores.map(s => <option key={s.code} value={s.code}>{s.code} {s.name}</option>)}</select>}
         <select value={f.queue} onChange={e => setF({ ...f, queue: e.target.value })}><option value="">ทุก Queue</option>{QUEUES.map(q => <option key={q}>{q}</option>)}</select>
-        <select value={f.priority} onChange={e => setF({ ...f, priority: e.target.value })}><option value="">ทุก Priority</option>{prio.map(p => <option key={p.code} value={p.code}>{p.label}</option>)}</select>
         {me.can_create && <button className="pri" onClick={() => setAdding(true)}>+ เพิ่มตำแหน่ง</button>}
         <span style={{ marginLeft: 'auto', color: 'var(--mut)' }}>{rows.length} แถว</span>
       </div>

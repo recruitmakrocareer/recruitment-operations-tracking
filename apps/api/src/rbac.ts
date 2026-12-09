@@ -10,7 +10,7 @@ export interface Principal {
 
 export const HR_FIELDS = [
   'vacancy_confirmed', 'fulfillment_plan', 'current_coverage', 'internal_status',
-  'internal_decision_date', 'hiring_priority', 'external_required', 'hr_remark',
+  'internal_decision_date', 'external_required', 'hr_remark',
 ] as const;
 export const TA_FIELDS = ['recruitment_status', 'recruiter', 'offer_date', 'start_date', 'recruit_remark'] as const;
 /** identity of a vacancy: set when created, afterwards only ADMIN may change */
@@ -20,7 +20,7 @@ export const DATE_FIELDS = new Set(['internal_decision_date', 'offer_date', 'sta
 /** lookup domain used to validate each field (free-text fields are absent) */
 export const LOOKUP_DOMAIN: Record<string, string> = {
   vacancy_confirmed: 'vacancy_confirmed', fulfillment_plan: 'fulfillment_plan', current_coverage: 'current_coverage',
-  internal_status: 'internal_status', hiring_priority: 'hiring_priority', external_required: 'external_required',
+  internal_status: 'internal_status', external_required: 'external_required',
   recruitment_status: 'recruitment_status',
 };
 

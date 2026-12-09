@@ -10,7 +10,6 @@ export interface VacancyRules {
   current_coverage: string | null;
   internal_status: string | null;
   internal_decision_date: string | null;
-  hiring_priority: string | null;
   external_required: string | null;
 }
 
@@ -40,7 +39,6 @@ export function dqIssues(v: VacancyRules): DqIssue[] {
   if (v.vacancy_confirmed === 'Yes' && (blank(v.fulfillment_plan) || v.fulfillment_plan === 'Cancel / No Replacement'))
     add('PLAN', 'ตำแหน่งยังว่างแต่ Fulfillment Plan ว่างหรือเป็น Cancel');
   if (q === 'TA') {
-    if (blank(v.hiring_priority)) add('TA_PRIORITY', 'สรรหาภายนอก ต้องระบุ Hiring Priority');
     if (blank(v.current_coverage)) add('TA_COVERAGE', 'สรรหาภายนอก ต้องระบุ Current Coverage');
     if (blank(v.external_required)) add('TA_EXTERNAL', 'สรรหาภายนอก ต้องระบุ External Recruitment Required');
     else if (v.external_required === 'No') add('TA_EXTERNAL_NO', 'Plan เป็น External Recruit แต่ External Required = No');
@@ -52,9 +50,5 @@ export function dqIssues(v: VacancyRules): DqIssue[] {
     if (v.external_required === 'Yes') add('INT_EXT_YES', 'Internal plan แต่ External Required = Yes');
     if (blank(v.internal_decision_date)) add('INT_NO_DATE', 'Internal plan ต้องระบุ Internal Decision Date');
   }
-  if (q === 'HOLD' && v.hiring_priority !== 'Hold') add('HOLD_PRIORITY', 'Plan เป็น Hold แต่ Hiring Priority ไม่ใช่ Hold');
   return out;
 }
-
-export const isCriticalExposure = (v: VacancyRules) =>
-  queueGroup(v) === 'TA' && v.hiring_priority === 'Critical' && v.current_coverage === 'No Coverage';

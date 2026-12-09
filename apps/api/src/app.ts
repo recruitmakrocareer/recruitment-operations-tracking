@@ -10,13 +10,13 @@ import {
   CORE_FIELDS, DATE_FIELDS, HR_FIELDS, LOOKUP_DOMAIN, TA_FIELDS, canCreate, canSeeRemark, canSeeStore, editableFields,
   type Principal,
 } from './rbac.js';
-import { dqIssues, isCriticalExposure, queueGroup, type VacancyRules } from './rules.js';
+import { dqIssues, queueGroup, type VacancyRules } from './rules.js';
 
 declare module 'fastify' { interface FastifyRequest { principal: Principal } }
 
 const COLS = `v.vacancy_id, v.vacancy_no, v.store_code, s.name_th AS store_name, s.subregion, s.regional_group, s.area_hr,
   v.department, v.level, v.position_title, v.headcount, v.vacancy_confirmed, v.fulfillment_plan, v.current_coverage,
-  v.internal_status, CONVERT(varchar(10), v.internal_decision_date, 23) AS internal_decision_date, v.hiring_priority,
+  v.internal_status, CONVERT(varchar(10), v.internal_decision_date, 23) AS internal_decision_date,
   v.external_required, v.hr_remark, CONVERT(varchar(10), v.last_confirmed_on, 23) AS last_confirmed_on,
   v.recruitment_status, v.recruiter, CONVERT(varchar(10), v.offer_date, 23) AS offer_date,
   CONVERT(varchar(10), v.start_date, 23) AS start_date, v.recruit_remark, v.queue_group,
@@ -29,7 +29,7 @@ type Row = Record<string, any>;
 
 function shape(p: Principal, r: Row) {
   const rules = r as unknown as VacancyRules;
-  const out: Row = { ...r, dq: dqIssues(rules), critical_exposure: isCriticalExposure(rules) };
+  const out: Row = { ...r, dq: dqIssues(rules) };
   if (!canSeeRemark(p.role)) delete out.hr_remark;
   return out;
 }
@@ -116,7 +116,6 @@ export async function createApp(): Promise<FastifyInstance> {
     const where = [scopeSql(p, rq)];
     if (q.store) { rq.input('store', sql.Char(3), q.store); where.push('v.store_code = @store'); }
     if (q.queue) { rq.input('queue', sql.VarChar(10), q.queue); where.push('v.queue_group = @queue'); }
-    if (q.priority) { rq.input('prio', sql.NVarChar(60), q.priority); where.push('v.hiring_priority = @prio'); }
     if (q.q) { rq.input('q', sql.NVarChar(100), `%${q.q.slice(0, 100)}%`); where.push('(v.position_title LIKE @q OR v.department LIKE @q OR s.name_th LIKE @q)'); }
     const rs = await rq.query(`SELECT TOP (2000) ${COLS} ${FROM} WHERE ${where.join(' AND ')} ORDER BY v.store_code, v.vacancy_id`);
     return { rows: rs.recordset.map(r => shape(p, r)) };
@@ -209,7 +208,7 @@ export async function createApp(): Promise<FastifyInstance> {
   app.get('/api/kpi', async req => {
     const p = req.principal; const rq = (await getPool()).request();
     const rs = await rq.query(`SELECT v.store_code, s.subregion, s.regional_group, v.headcount, v.vacancy_confirmed, v.fulfillment_plan, v.current_coverage,
-        v.internal_status, v.internal_decision_date, v.hiring_priority, v.external_required, v.recruitment_status, v.queue_group,
+        v.internal_status, v.internal_decision_date, v.external_required, v.recruitment_status, v.queue_group,
         DATEDIFF(day, v.opened_on, CONVERT(date, SYSUTCDATETIME())) AS age_days,
         DATEDIFF(day, v.last_confirmed_on, CONVERT(date, SYSUTCDATETIME())) AS since_confirm
       ${FROM} WHERE ${scopeSql(p, rq)}`);
@@ -217,11 +216,9 @@ export async function createApp(): Promise<FastifyInstance> {
     const open = rows.filter(r => r.queue_group !== 'CLOSED');
     const bucket = (d: number) => (d <= 30 ? '0-30' : d <= 60 ? '31-60' : d <= 90 ? '61-90' : '>90');
     const dqRows = rows.filter(r => dqIssues(r as unknown as VacancyRules).length > 0).length;
-    const crit = rows.filter(r => isCriticalExposure(r as unknown as VacancyRules));
     const region = (r: Row) => r.regional_group ?? '-';
     return {
-      total: rows.length, open: open.length, by_queue: by(r => r.queue_group), by_priority: by(r => r.hiring_priority ?? '(ว่าง)'),
-      critical_exposure: crit.length, critical_by_region: crit.reduce((m: Record<string, number>, r) => { const k = region(r); m[k] = (m[k] ?? 0) + 1; return m; }, {}),
+      total: rows.length, open: open.length, by_queue: by(r => r.queue_group),
       dq_rows: dqRows, dq_rate: rows.length ? dqRows / rows.length : 0,
       confirmed_7d: open.length ? open.filter(r => r.since_confirm !== null && r.since_confirm <= 7).length / open.length : 0,
       aging: by(r => bucket(r.age_days)), by_region: by(region),

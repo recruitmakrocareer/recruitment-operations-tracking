@@ -53,7 +53,7 @@ small{color:var(--mut)}
 .pill{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;color:#fff;background:var(--mut)}
 .pill.TA{background:var(--blue)}.pill.INT{background:var(--green)}.pill.HOLD{background:var(--yellow);color:#4a3600}
 .pill.CLOSED{background:#9aa3b5}.pill.PENDING,.pill.UNCLASS{background:var(--red)}
-.crit{color:var(--red);font-weight:700}.dq{color:var(--red);font-size:11px;margin-top:2px}
+.dq{color:var(--red);font-size:11px;margin-top:2px}
 /* drawer */
 .drawer{position:fixed;top:0;right:0;width:min(540px,100%);height:100%;background:#fff;box-shadow:-8px 0 28px rgba(20,35,70,.22);padding:20px;overflow:auto;z-index:10;border-top:4px solid var(--yellow);animation:sl .2s}
 @keyframes sl{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
