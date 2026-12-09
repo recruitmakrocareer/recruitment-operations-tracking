@@ -21,7 +21,7 @@ const COLS = `v.vacancy_id, v.vacancy_no, v.store_code, s.name_th AS store_name,
   CONVERT(varchar(10), v.start_date, 23) AS start_date, v.recruit_remark, v.queue_group,
   CONVERT(varchar(10), v.opened_on, 23) AS opened_on, CONVERT(varchar(10), v.closed_on, 23) AS closed_on,
   CONVERT(varchar(33), v.updated_at, 127) AS updated_at, v.acting_name AS updated_by_name,
-  CONVERT(varchar(20), v.row_version, 2) AS row_version`;
+  CAST(CAST(v.row_version AS bigint) AS varchar(20)) AS row_version`;
 const FROM = `FROM vm.vacancy v JOIN core.store s ON s.store_code = v.store_code`;
 
 type Row = Record<string, any>;
@@ -153,7 +153,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const denied = Object.keys(changes).filter(k => !allowed.includes(k));
     if (denied.length) return reply.code(403).send({ error: 'forbidden_fields', fields: denied, message: `role ${p.role} แก้ฟิลด์เหล่านี้ไม่ได้` });
     if (!actingNameOk(b.acting_name)) return reply.code(400).send({ error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' });
-    if (typeof b.row_version !== 'string' || !/^[0-9A-Fa-f]{16}$/.test(b.row_version)) return reply.code(400).send({ error: 'row_version_required', got: typeof b.row_version === 'string' ? b.row_version.length : typeof b.row_version });
+    if (typeof b.row_version !== 'string' || !/^\d{1,19}$/.test(b.row_version)) return reply.code(400).send({ error: 'row_version_required', got: typeof b.row_version === 'string' ? b.row_version.length : typeof b.row_version });
     const [clean, errors] = await cleanFields(changes, allowed);
     if (errors.length) return reply.code(422).send({ error: 'validation', errors });
     const diff = Object.keys(clean).filter(k => String(clean[k] ?? '') !== String(cur[k] ?? ''));
@@ -162,12 +162,12 @@ export async function createApp(): Promise<FastifyInstance> {
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
       const rq = new sql.Request(tx);
-      rq.input('id', sql.Int, id).input('rv', sql.VarBinary(8), Buffer.from(b.row_version, 'hex'))
+      rq.input('id', sql.Int, id).input('rv', sql.BigInt, b.row_version)
         .input('by', sql.NVarChar(256), p.email).input('name', sql.NVarChar(200), b.acting_name.trim());
       diff.forEach((k, i) => rq.input(`p${i}`, k === 'headcount' ? sql.Int : DATE_FIELDS.has(k) ? sql.Date : sql.NVarChar(1000), clean[k]));
       const up = await rq.query(`UPDATE vm.vacancy SET ${diff.map((k, i) => `${k} = @p${i}`).join(', ')},
         updated_at = SYSUTCDATETIME(), updated_by = @by, acting_name = @name
-        WHERE vacancy_id = @id AND row_version = @rv`);
+        WHERE vacancy_id = @id AND CAST(row_version AS bigint) = @rv`);
       if (up.rowsAffected[0] === 0) { await tx.rollback(); return reply.code(409).send({ error: 'conflict', message: 'มีคนแก้ไขแถวนี้ไปแล้ว', current: shape(p, (await getOne(id))!) }); }
       for (const k of diff) {
         await new sql.Request(tx).input('id', sql.Int, id).input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim())
