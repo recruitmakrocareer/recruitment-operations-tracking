@@ -33,3 +33,8 @@ button, input, select (Radix), checkbox (Radix), badge, card, tooltip, dialog, a
 - `gridSort.ts`: pure sort (open > closed > not vacant, then LEVEL_ORDER / chosen column) with unit tests.
 - `components/InlineSelect.tsx`: shadcn Select + Saving / Saved / Error state in the cell.
 - Removed: `components/DataTable.tsx` (replaced).
+
+## Phase 4 KPI cards + Dashboard
+- `components/KpiCard.tsx`: shadcn-Card look in Tailwind (left accent bar by tone, big value + unit, basis line, "ดูรายการ →" with chevron, hover/focus ring, Skeleton while loading, "ข้อมูลไม่เพียงพอ" when null).
+- `components/BarCard.tsx`: Card of clickable bars (button + chevron) for every Dashboard breakdown and the Recruiter workload. Same drill-down query strings as before.
+- Removed legacy `.tile` / `.bar` CSS.

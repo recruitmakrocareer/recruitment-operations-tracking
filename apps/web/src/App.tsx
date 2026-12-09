@@ -6,6 +6,7 @@ import { textProblem } from './validate';
 import { ConfirmDialog, type ConfirmOpts } from './components/ConfirmDialog';
 import { StatusBadge, WaitBadge, ClosedBadge } from './components/StatusBadge';
 import { KpiCard } from './components/KpiCard';
+import { BarCard } from './components/BarCard';
 import { SkeletonCards, SkeletonTable } from './components/Skeleton';
 import { EmptyState } from './components/EmptyState';
 import { Toast } from './components/Toast';
@@ -263,16 +264,13 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   if (!k) return <><div className="pagehead"><h2>{T.nav.dash}</h2></div><SkeletonCards n={5} /><SkeletonCards n={4} /></>;
   const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
   /** every bar / card opens the list with the filter that yields exactly the same rows */
-  const bars = (title: string, m: Record<string, number>, color: string, keepOrder: boolean, drill: (key: string) => string, label: (key: string) => string = x => x) => {
-    const mx = Math.max(1, ...Object.values(m));
-    return <div className="card"><h3>{title}</h3>{(keepOrder ? Object.entries(m) : Object.entries(m).sort((a, b) => b[1] - a[1])).map(([n, v]) =>
-      <div className="bar click" key={n} role="button" tabIndex={0} title="คลิกเพื่อดูรายการ" onClick={() => onDrill(drill(n))} onKeyDown={e => { if (e.key === 'Enter') onDrill(drill(n)); }}><em>{label(n)}</em><i style={{ width: `${(v / mx) * 70}%`, background: color }} />{v} <small className="unit">{T.units.item}</small></div>)}</div>;
-  };
+  const bars = (title: string, m: Record<string, number>, color: string, keepOrder: boolean, drill: (key: string) => string, label: (key: string) => string = x => x) =>
+    <BarCard title={title} color={color} items={(keepOrder ? Object.entries(m) : Object.entries(m).sort((a, b) => b[1] - a[1])).map(([n, v]) => ({ key: n, label: label(n), value: v, unit: T.units.item, drill: () => onDrill(drill(n)) }))} />;
   const NONE_ST = 'ยังไม่ระบุสถานะ';
   const stFilter = (key: string) => (key === NONE_ST ? NONE : key);
   const planLabel = (c: string) => (c === NONE ? 'ยังไม่ระบุ Plan (ที่ยังเปิดอยู่)' : c === '__closed__' ? 'ไม่ว่าง (ปิดแล้ว)' : optLabel(c));
   const planDrill = (key: string) => (key === '__closed__' ? q({ open: '0' }) : q({ plan: key, open: '1' }));
-  const wl: Row[] = k.workload ?? []; const wmax = Math.max(1, ...wl.map(w => w.open));
+  const wl: Row[] = k.workload ?? [];
   return (
     <>
       <div className="pagehead"><h2>{T.nav.dash}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}
@@ -289,7 +287,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
         <div className="tiles">
           <KpiCard label={T.dash.budgetHc} value={bud.budget_hc.toLocaleString('th-TH')} unit={T.units.person} />
           <KpiCard tone="green" label={T.dash.openHc} value={bud.open_vacancy_hc.toLocaleString('th-TH')} unit={T.units.person} onClick={() => onDrill(q({ open: '1' }))}
-            hints={<>{bud.no_budget_hc > 0 && <small className="hint red">{T.dash.noBudgetHc(bud.no_budget_hc)}</small>}<small className="hint" title={T.dash.openHcHint}>{T.dash.openHcHint}</small></>} />
+            hints={<>{bud.no_budget_hc > 0 && <small className="block text-xs font-semibold text-destructive">{T.dash.noBudgetHc(bud.no_budget_hc)}</small>}<small className="block text-[11px] leading-snug text-muted-foreground" title={T.dash.openHcHint}>{T.dash.openHcHint}</small></>} />
           <KpiCard tone="yellow" label={T.dash.rate} value={bud.vacancy_rate === null ? null : `${(bud.vacancy_rate * 100).toFixed(1)}%`} basis={T.dash.rateBasis} />
           <KpiCard tone={bud.over_budget_groups > 0 ? 'red' : undefined} label={T.dash.overBudget} value={bud.over_budget_groups} unit={T.units.group} />
         </div>
@@ -310,13 +308,8 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
         {bars(T.dash.internal, k.pipeline_internal, 'var(--green)', true, key => (key === 'In Progress' ? q({ group: 'internal', status: 'In Progress' }) : key === 'Done' ? q({ group: 'internal', status: '__done__', open: '0' }) : q({ group: 'internal', status: '__done__', cycle: 'open' })))}
         {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key, filled: '1' }), key => (key === '-' ? T.dash.noRegion : key))}
         {bars(T.dash.byPlan, k.by_plan, 'var(--blue)', true, planDrill, planLabel)}
-        <div className="card"><h3>{T.dash.workload}</h3>
-          {wl.length === 0 && <small>ไม่มีตำแหน่งที่ยังเปิด</small>}
-          {wl.map(w => <div className="bar click" key={w.recruiter ?? NONE} role="button" tabIndex={0} title="คลิกเพื่อดูรายการ" onClick={() => onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE }))}
-              onKeyDown={e => { if (e.key === 'Enter') onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE })); }}>
-            <em style={{ minWidth: 110 }}>{w.recruiter ?? 'ยังไม่มี Recruiter'}{w.unlisted && <> <Unlisted /></>}</em><i style={{ width: `${(w.open / wmax) * 45}%`, background: 'var(--blue)' }} />{w.open} {T.units.item}
-            <small style={{ marginLeft: 8, color: 'var(--mut)' }}>{T.dash.avgDays(w.avg_aging === null ? '-' : w.avg_aging)}</small></div>)}
-        </div>
+        <BarCard title={T.dash.workload} color="var(--blue)" empty="ไม่มีตำแหน่งที่ยังเปิด"
+          items={wl.map(w => ({ key: w.recruiter ?? NONE, label: <>{w.recruiter ?? 'ยังไม่มี Recruiter'}{w.unlisted && <> <Unlisted /></>}</>, value: w.open, unit: T.units.item, drill: () => onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE })), note: T.dash.avgDays(w.avg_aging === null ? '-' : w.avg_aging) }))} />
       </div>
     </>
   );

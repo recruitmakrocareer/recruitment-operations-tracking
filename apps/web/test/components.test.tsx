@@ -28,7 +28,7 @@ test('StatusBadge always carries text (never colour only), in both viewer langua
 
 test('KpiCard: loading shows a skeleton and never a 0; missing value says "ข้อมูลไม่เพียงพอ"', () => {
   const loading = html(<KpiCard label="ตำแหน่ง" value={0} loading />);
-  assert.ok(loading.includes('skeleton') && !/>0</.test(loading) && !loading.includes('ข้อมูลไม่เพียงพอ'), loading);
+  assert.ok(loading.includes('aria-busy="true"') && loading.includes('aria-hidden="true"') && !/>0</.test(loading) && !loading.includes('ข้อมูลไม่เพียงพอ'), loading);
   assert.ok(html(<KpiCard label="Time to Fill" value={null} unit="วัน" />).includes('ข้อมูลไม่เพียงพอ'));
   const ok = html(<KpiCard label="ตำแหน่ง" value={12} unit="รายการ" basis="สูตร" onClick={() => undefined} />);
   assert.ok(ok.includes('12') && ok.includes('รายการ') && ok.includes('สูตร') && ok.includes('ดูรายการ →') && ok.includes('role="button"'));

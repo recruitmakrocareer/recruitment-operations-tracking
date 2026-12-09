@@ -12,19 +12,20 @@ nav button:hover{background:rgba(255,255,255,.12);opacity:1}
 nav button.on{background:#fff;color:var(--blue-d);opacity:1;font-weight:600}
 main{padding:20px 24px;max-width:1440px;margin:auto}
 /* KPI tiles */
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
-.tile{background:#fff;border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);border-top:4px solid var(--blue)}
-.tile b{font-size:30px;display:block;line-height:1.1;color:var(--blue-d)}
-.tile span{font-size:12px;color:var(--mut)}
-.tile.red{border-top-color:var(--red)}.tile.red b{color:var(--red)}
-.tile.green{border-top-color:var(--green)}.tile.green b{color:var(--green)}
-.tile.yellow{border-top-color:var(--yellow)}.tile.yellow b{color:#b58208}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+
+
+
+
+
+
+
 /* cards & bars */
 .card{background:#fff;border-radius:var(--r);padding:16px;margin-bottom:16px;box-shadow:var(--sh)}
 .card h3{margin:0 0 10px;font-size:14px;color:var(--blue-d)}
-.bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0}
-.bar i{display:block;height:12px;background:var(--blue);border-radius:6px;min-width:3px;transition:width .4s}
-.bar em{font-style:normal;min-width:84px;color:var(--mut)}
+
+
+
 /* filters & inputs */
 .filters{display:flex;gap:8px;flex-wrap:nowrap;align-items:center;margin-bottom:14px;background:#fff;padding:10px 12px;border-radius:var(--r);box-shadow:var(--sh)}
 input,select,textarea{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;transition:.15s}
@@ -39,8 +40,8 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--blue);box-s
 .chip button{background:none;border:0;color:var(--blue-d);cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
 button.sec{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--blue);border:1px solid var(--blue);padding:7px 14px;border-radius:8px;cursor:pointer;font:inherit;font-weight:600;transition:.15s}
 button.sec:hover{background:var(--blue-l);color:var(--blue-d)}button.sec:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(48,111,199,.25)}button.sec:disabled{opacity:.5;cursor:not-allowed}
-.bar.click,.tile.click{cursor:pointer}.bar.click:hover{background:var(--blue-l);border-radius:6px}.tile.click:hover{box-shadow:0 0 0 2px var(--blue)}
-.bar.click:focus-visible{outline:2px solid var(--blue);border-radius:6px}
+
+
 .pill.unlisted{background:var(--yellow-l);color:#8a6200;border:1px solid var(--yellow);margin-left:6px;font-size:11px}
 button.pri{background:var(--blue);color:#fff;border:0;padding:8px 16px;border-radius:8px;cursor:pointer;font:inherit;font-weight:600;transition:.15s}
 button.pri:hover{background:var(--blue-d)}button.pri:disabled{opacity:.45;cursor:not-allowed}
@@ -125,8 +126,8 @@ button.danger{background:#DA3832;border-color:#DA3832;color:#fff}
 .infobox{background:#f3f7fd;border:1px solid #cfe0f6;border-radius:8px;padding:8px 10px;margin:6px 0}.infobox label{display:block;margin-top:6px}.infobox input,.infobox select{width:100%}
 .row .opened-info{font-size:11px;color:#306fc7;margin-top:2px}tr.filled.hasclosed{cursor:pointer}
 .stk{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px}.stk .sub{font-size:10.5px;color:#6b7690;line-height:1.1}
-.tile .hint{display:block;margin-top:4px;font-size:10.5px;color:#6b7690;font-weight:400}.bar .unit{color:#6b7690;font-size:11px}
-.tile .hint.red{color:#DA3832;font-weight:600}
+
+
 .empty{padding:14px 12px;color:#4b5568;background:#f3f7fd;border-radius:8px;text-align:center}
 
 /* ===== B1 design system additions ===== */
@@ -137,11 +138,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .skeleton.skel-num{display:block;width:60%;height:30px}
 @keyframes shimmer{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.skeleton{animation:none}}
-.tile .lbl{font-size:var(--fs-s);color:var(--mut)}.tile b .unit{font-size:var(--fs);font-weight:500;color:var(--mut)}
-.tile b.insufficient{font-size:var(--fs-l);color:var(--mut);font-weight:600}
-.tile .cta{display:block;margin-top:4px;color:var(--blue);font-weight:600}.tile.click:hover .cta{text-decoration:underline}
-.tile .hint.basis{display:block;margin-top:4px}
-.tile.click:focus-visible{box-shadow:var(--focus)}
+
+
+
+
+
 /* pills: AA contrast */
 .pill.st-Hiring,.pill.st-PromoteDone,.pill.st-TransferDone{background:var(--green-d)}
 .pill.wait{color:var(--st-wait-ink)}.pill.grey{color:var(--st-closed-ink)}
@@ -175,7 +176,7 @@ button.pri .spin{display:inline-block;width:12px;height:12px;border:2px solid rg
   select.qe{max-width:none}
   header .who{margin-left:0;flex-wrap:wrap}
 }
-.cta-inline{font-weight:400;color:var(--blue);margin-left:6px}.bar.click::after{content:'›';margin-left:auto;color:var(--blue);font-weight:700}.spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.6);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:-1px}
+.cta-inline{font-weight:400;color:var(--blue);margin-left:6px}.spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.6);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:-1px}
 /* Phase 3: data grid + inline edit */
 .thbtn{display:inline-flex;align-items:center;gap:4px}.thbtn svg{width:12px;height:12px}.thbtn .idle{opacity:.4}
 .inlsel{display:flex;flex-direction:column;gap:2px;min-width:150px;max-width:300px}
