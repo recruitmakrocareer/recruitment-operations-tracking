@@ -1,0 +1,47 @@
+import React from 'react'; void React;
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { renderToStaticMarkup as html } from 'react-dom/server';
+import { StatusBadge, WaitBadge, ClosedBadge } from '../src/components/StatusBadge';
+import { KpiCard } from '../src/components/KpiCard';
+import { EmptyState } from '../src/components/EmptyState';
+import { Skeleton, SkeletonTable } from '../src/components/Skeleton';
+import { TH } from '../src/labels';
+
+const text = (h: string) => h.replace(/<[^>]+>/g, '');
+
+test('StatusBadge always carries text (never colour only), in both viewer languages', () => {
+  for (const code of Object.keys(TH)) {
+    for (const role of ['ADMIN', 'TA', 'EXEC', 'HR_STORE', 'AREA_HR']) {
+      const t = text(html(<StatusBadge code={code} role={role} />));
+      assert.ok(t.trim().length > 0, `${code}/${role}`);
+      assert.ok(t.includes(code) && t.includes(TH[code]), `${code}/${role} shows English + Thai: ${t}`);
+    }
+  }
+  // store HR: Thai is the main (first) line, English small; others the opposite
+  const hr = text(html(<StatusBadge code="Interview" role="HR_STORE" />)); assert.ok(hr.indexOf('สัมภาษณ์') < hr.indexOf('Interview'), hr);
+  const ta = text(html(<StatusBadge code="Interview" role="TA" />)); assert.ok(ta.indexOf('Interview') < ta.indexOf('สัมภาษณ์'), ta);
+  assert.ok(text(html(<StatusBadge code={null} />)).trim() === '-' && html(<StatusBadge code={null} />).includes('aria-label'));
+  assert.ok(text(html(<WaitBadge en="รอ TA" th="รอทีมสรรหาอัปเดต" />)).includes('รอ TA'));
+  assert.ok(text(html(<ClosedBadge />)).includes('ไม่ว่าง'));
+});
+
+test('KpiCard: loading shows a skeleton and never a 0; missing value says "ข้อมูลไม่เพียงพอ"', () => {
+  const loading = html(<KpiCard label="ตำแหน่ง" value={0} loading />);
+  assert.ok(loading.includes('skeleton') && !/>0</.test(loading) && !loading.includes('ข้อมูลไม่เพียงพอ'), loading);
+  assert.ok(html(<KpiCard label="Time to Fill" value={null} unit="วัน" />).includes('ข้อมูลไม่เพียงพอ'));
+  const ok = html(<KpiCard label="ตำแหน่ง" value={12} unit="รายการ" basis="สูตร" onClick={() => undefined} />);
+  assert.ok(ok.includes('12') && ok.includes('รายการ') && ok.includes('สูตร') && ok.includes('ดูรายการ →') && ok.includes('role="button"'));
+});
+
+test('EmptyState: filtered -> ล้างตัวกรอง button, error -> ลองใหม่ button, plain empty -> no button', () => {
+  assert.ok(html(<EmptyState kind="filtered" onClear={() => undefined} />).includes('ล้างตัวกรอง'));
+  assert.ok(html(<EmptyState kind="error" onRetry={() => undefined} />).includes('ลองใหม่'));
+  assert.ok(!html(<EmptyState kind="empty" />).includes('<button'));
+  assert.ok(html(<EmptyState kind="unconfigured" />).includes('ยังไม่ได้กำหนดค่า'));
+});
+
+test('Skeletons are hidden from screen readers but announce loading', () => {
+  assert.ok(html(<Skeleton />).includes('aria-hidden="true"'));
+  assert.ok(html(<SkeletonTable />).includes('กำลังโหลดข้อมูล'));
+});

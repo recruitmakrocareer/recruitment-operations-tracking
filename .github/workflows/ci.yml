@@ -26,6 +26,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Unit tests (rules)
         run: npm test -w @taw/api
+      - name: Unit tests (web components)
+        run: npm test -w @taw/web
       - name: Build web + api
         run: npm run build
       - name: Create database
