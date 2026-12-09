@@ -24,7 +24,7 @@ import { ROLE_TH, scopeText, codeParts, optLabel, cellLabel, APP, setViewerRole,
 import { allowedStatuses, defaultStatus, isInternalDone, OTHER_REASON, SHORT_REASON, statusGroup } from './plans';
 
 const FIELD_LABEL: Record<string, string> = {
-  recruitment_status: T.progress, fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer',
+  recruitment_status: T.progress, fulfillment_plan: T.plan, internal_status: 'สถานะ Promote/Transfer',
   recruiter: 'Recruiter', start_date: 'วันเริ่มงาน',
 };
 const DOMAIN: Record<string, string> = { fulfillment_plan: 'fulfillment_plan', internal_status: 'internal_status' };
@@ -273,7 +273,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
     <BarCard title={title} color={color} items={(keepOrder ? Object.entries(m) : Object.entries(m).sort((a, b) => b[1] - a[1])).map(([n, v]) => ({ key: n, label: label(n), value: v, unit: T.units.item, drill: () => onDrill(drill(n)) }))} />;
   const NONE_ST = 'ยังไม่ระบุสถานะ';
   const stFilter = (key: string) => (key === NONE_ST ? NONE : key);
-  const planLabel = (c: string) => (c === NONE ? 'ยังไม่ระบุ Plan (ที่ยังเปิดอยู่)' : c === '__closed__' ? 'ไม่ว่าง (ปิดแล้ว)' : optLabel(c));
+  const planLabel = (c: string) => (c === NONE ? 'ยังไม่ระบุแผนการเติมอัตรา (ที่ยังเปิดอยู่)' : c === '__closed__' ? 'ไม่ว่าง (ปิดแล้ว)' : optLabel(c));
   const planDrill = (key: string) => (key === '__closed__' ? q({ open: '0' }) : q({ plan: key, open: '1' }));
   const wl: Row[] = k.workload ?? [];
   return (
@@ -320,7 +320,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
 }
 
 const NONE = '__none__';
-const FILTER_NAME: Record<string, string> = { q: 'คำค้น', plan: 'Plan', status: 'สถานะ', recruiter: 'Recruiter', level: 'Level', region: 'Region', department: 'แผนก', aging: 'Aging', group: 'กลุ่ม', cycle: 'รอบ', open: 'สถานะตำแหน่ง' };
+const FILTER_NAME: Record<string, string> = { q: 'คำค้น', plan: T.plan, status: 'สถานะ', recruiter: 'Recruiter', level: 'ระดับตำแหน่ง', region: 'Region', department: 'แผนก', aging: 'Aging', group: 'กลุ่ม', cycle: 'รอบ', open: 'สถานะตำแหน่ง' };
 const EMPTY_FILTERS = { q: '', store: '', plan: '', status: '', recruiter: '', level: '', region: '', department: '', aging: '', group: '', cycle: '', open: '' };
 /** filters that come from Dashboard drill-down: shown as removable chips instead of dropdowns */
 const CHIPS: Record<string, (v: string) => string> = {
@@ -400,7 +400,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     // Hold plan and Promote / Transfer Done need a Note (Done also an effective date)
     let extra: Row = {};
     if (field === 'fulfillment_plan' && value === 'Hold') {
-      const a = await askNote({ title: 'เปลี่ยน Plan เป็น Hold', message: 'กรุณาระบุเหตุผลที่ชะลอการเติมอัตรา (Note/Comment จำเป็น)', submitLabel: 'บันทึก Hold' }); if (!a) return; extra = { note: a.note };
+      const a = await askNote({ title: 'เปลี่ยนแผนการเติมอัตราเป็น Hold', message: 'กรุณาระบุเหตุผลที่ชะลอการเติมอัตรา (Note/Comment จำเป็น)', submitLabel: 'บันทึก Hold' }); if (!a) return; extra = { note: a.note };
     } else if (field === 'recruitment_status' && isInternalDone(value)) {
       const a = await askNote({ title: `เปลี่ยนสถานะเป็น ${value}`, message: 'ระบุวันที่มีผลและ Note/Comment', withDate: true, submitLabel: `บันทึก ${value}` }); if (!a) return; extra = { note: a.note, effective_date: a.date };
     }
@@ -409,7 +409,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     try {
       const nr = await api.patch(r.vacancy_id, r.row_version, name, { [field]: value }, extra); setRows(rs => rs.map(x => (x.vacancy_id === nr.vacancy_id ? nr : x)));
       markCell(key, 'saved');
-      if (nr.cleared?.includes('recruitment_status')) setOk('เปลี่ยน Plan แล้ว ระบบตั้งสถานะเริ่มต้นให้ตาม Plan ใหม่');
+      if (nr.cleared?.includes('recruitment_status')) setOk('เปลี่ยนแผนการเติมอัตราแล้ว ระบบตั้งสถานะเริ่มต้นให้ตามแผนใหม่');
     }
     catch (e) {
       markCell(key, 'error');
@@ -422,7 +422,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     if (!lk) return '-';
     if (field === 'fulfillment_plan') {
       if (!me.editable.includes(field)) return planText(r[field]);
-      return <InlineSelect ariaLabel="Fulfillment Plan" value={r[field] ?? ''} emptyLabel="- เลือก -" state={cs(r, field)} onChange={v => quickSave(r, field, v)}
+      return <InlineSelect ariaLabel={T.plan} value={r[field] ?? ''} emptyLabel="- เลือก -" state={cs(r, field)} onChange={v => quickSave(r, field, v)}
         options={(lk.domains.fulfillment_plan ?? []).map(o => ({ value: o.code, label: optLabel(o.code), short: cellLabel(o.code) }))} />;
     }
     // status depends on the plan: External -> TA/ADMIN only ("รอ TA" for HR), Internal -> HR (In Progress / Done), Hold -> automatic, no plan -> "-"
@@ -588,7 +588,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
     const changes: Row = { ...draft }; let extra: Row = {};
     if (planPicked) delete changes.recruitment_status; // the server sets the default status of the new plan
     if (plan === 'Hold' && (planPicked || isNew)) {
-      const a = await askNote({ title: 'Plan Hold', message: 'กรุณาระบุเหตุผลที่ชะลอการเติมอัตรา (Note/Comment จำเป็น)', submitLabel: 'บันทึก Hold' }); if (!a) return; extra = { note: a.note };
+      const a = await askNote({ title: 'แผนการเติมอัตรา Hold', message: 'กรุณาระบุเหตุผลที่ชะลอการเติมอัตรา (Note/Comment จำเป็น)', submitLabel: 'บันทึก Hold' }); if (!a) return; extra = { note: a.note };
     } else if (!planPicked && isInternalDone(changes.recruitment_status) && changes.recruitment_status !== cur.recruitment_status) {
       const a = await askNote({ title: `เปลี่ยนสถานะเป็น ${changes.recruitment_status}`, message: 'ระบุวันที่มีผลและ Note/Comment', withDate: true, submitLabel: `บันทึก ${changes.recruitment_status}` }); if (!a) return; extra = { note: a.note, effective_date: a.date };
     }
@@ -637,9 +637,9 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
   const input = (k: string) => {
     if (k === 'recruitment_status') {
       const g = statusGroup(plan);
-      if (g === 'none') return <input value="-" disabled title="Plan นี้ไม่มีสถานะ" />;
-      if (g === 'hold') return <input value="Hold" disabled title="ตั้งอัตโนมัติเมื่อเลือก Plan Hold" />;
-      if (planPicked) return <input value={effStatus ? optLabel(effStatus) : (g === 'external' ? WAIT_TA_OPT : '-')} disabled title="ระบบตั้งสถานะเริ่มต้นตาม Plan เมื่อบันทึก" />;
+      if (g === 'none') return <input value="-" disabled title="แผนการเติมอัตรานี้ไม่มีสถานะ" />;
+      if (g === 'hold') return <input value="Hold" disabled title="ตั้งอัตโนมัติเมื่อเลือกแผนการเติมอัตรา Hold" />;
+      if (planPicked) return <input value={effStatus ? optLabel(effStatus) : (g === 'external' ? WAIT_TA_OPT : '-')} disabled title="ระบบตั้งสถานะเริ่มต้นตาม แผนการเติมอัตรา เมื่อบันทึก" />;
       if (!canEditStatus(me, plan)) return <input value={effStatus ? optLabel(effStatus) : (g === 'external' ? WAIT_TA_OPT : '-')} disabled title={g === 'external' ? 'สถานะ External จัดการโดย TA / ADMIN' : undefined} />;
       const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
       return <select value={effStatus} onChange={e => setDraft({ ...draft, recruitment_status: e.target.value || null })}><option value="" />{dom.filter(o => planStatuses.includes(o.code)).map(o => <option key={o.code} value={o.code}>{optLabel(o.code)}</option>)}</select>;
@@ -654,7 +654,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
   // Budget of the store: drawer table for an existing vacancy, department / level suggestions for a new one
   const budgetStoreCode = String(isNew ? (draft.store_code ?? '') : (row?.store_code ?? '')).trim();
   useEffect(() => { setBudget(null); if (budgetStoreCode) api.budgetStore(budgetStoreCode).then(r => setBudget(r.rows)).catch(() => setBudget(null)); }, [budgetStoreCode]);
-  /** opened from a "not vacant" row: store / department / level are fixed, only the title and the Plan can change */
+  /** opened from a "not vacant" row: store / department / level / title are fixed, only the plan and the opening info can change */
   const locked = isNew && !!prefill?.store_code && !!prefill?.department && !!prefill?.level;
   const uniq = (xs: string[]) => [...new Set(xs)].sort((a, b) => a.localeCompare(b, 'th'));
   const budgetDepts = budget && budget.length ? uniq(budget.map(b => b.department)) : lk.departments;
@@ -686,11 +686,10 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
         <small>{cur.recruitment_status_changed_at ? `เปลี่ยนล่าสุด ${fmtDt(cur.recruitment_status_changed_at)} โดย ${cur.recruitment_status_changed_by ?? '-'}` : 'ยังไม่เคยบันทึกการเปลี่ยนสถานะ'}</small>
       </div>}
       {isNew && <>
-        {locked && <div className="warn">แจ้งตำแหน่งว่างจากตำแหน่งตาม Budget — สาขา / แผนก / Level ถูกล็อก แก้ได้เฉพาะชื่อตำแหน่งและ Fulfillment Plan</div>}
         <label>สาขา</label><select disabled={locked} value={draft.store_code ?? ''} onChange={e => setDraft({ ...draft, store_code: e.target.value, department: '', level: '' })}><option value="" />{lk.stores.map(s => <option key={s.code} value={s.code}>{s.code} {s.name}</option>)}</select>
         <label>แผนก{!locked && budget && budget.length > 0 && <small> · เลือกจาก Budget ของสาขา หรือพิมพ์ค่าอื่น</small>}</label>{locked ? <input disabled value={draft.department ?? ''} /> : <ComboSelect key={`dep-${draft.store_code}`} value={draft.department ?? ''} options={budgetDepts} onChange={v => setDraft({ ...draft, department: v })} />}
-        <label>Level</label>{locked ? <input disabled value={draft.level ?? ''} /> : <ComboSelect key={`lvl-${draft.store_code}`} value={draft.level ?? ''} options={budgetLevels} onChange={v => setDraft({ ...draft, level: v })} />}
-        <label>ชื่อตำแหน่ง</label><input value={draft.position_title ?? ''} onChange={e => setDraft({ ...draft, position_title: e.target.value })} />
+        <label>ระดับตำแหน่ง</label>{locked ? <input disabled value={draft.level ?? ''} /> : <ComboSelect key={`lvl-${draft.store_code}`} value={draft.level ?? ''} options={budgetLevels} onChange={v => setDraft({ ...draft, level: v })} />}
+        <label>ชื่อตำแหน่ง</label><input disabled={locked} value={draft.position_title ?? ''} onChange={e => setDraft({ ...draft, position_title: e.target.value })} />
         {me.can_add_position && !locked && <div className="adminbox">
           <label className="chk"><input type="checkbox" checked={makeVacancy} onChange={e => setMakeVacancy(e.target.checked)} /> สร้าง Vacancy (แจ้งตำแหน่งว่าง)</label>
           <label className="chk"><input type="checkbox" checked={addBudget} onChange={e => setAddBudget(e.target.checked)} /> เพิ่มเข้า Budget ด้วย</label>
@@ -709,7 +708,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
       {!isNew && !readonly && me.can_reopen && cur.cycle_closed_at && (reopening
         ? <div className="reopenbox"><b>เปิดหาทดแทน (รอบที่ {(cur.cycle_no ?? 1) + 1})</b>
             <OpenInfoForm lk={lk} value={reopening} onChange={setReopening} />
-            <small>ระบบจะล้าง Plan / สถานะ / Recruiter (Recruiter เติมจาก Default Owner ของแผนก) และเริ่มรอบใหม่ ประวัติรอบเดิมยังอยู่</small>
+            <small>ระบบจะล้างแผนการเติมอัตรา / สถานะ / Recruiter (Recruiter เติมจาก Default Owner ของแผนก) และเริ่มรอบใหม่ ประวัติรอบเดิมยังอยู่</small>
             <p><Button disabled={busy || openInfoProblems(reopening).length > 0} onClick={doReopen}>ยืนยันเปิดหาทดแทน</Button> <Button variant="secondary" onClick={() => setReopening(null)}>ยกเลิก</Button></p></div>
         : <p><Button onClick={() => setReopening({})}>เปิดหาทดแทน</Button></p>)}
       {!isNew && budget && budget.length > 0 && <details className="budget"><summary>Budget vs Vacancy ของสาขา {cur.store_code} (แผนก × Level)</summary>

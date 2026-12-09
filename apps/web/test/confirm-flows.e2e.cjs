@@ -20,6 +20,9 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
   check('no store-confirmation button or last-confirmed date', await pg.getByRole('button', { name: 'ยืนยันข้อมูลสาขาถูกต้อง' }).count() === 0 && !(await pg.locator('main').innerText()).includes('ยืนยันข้อมูลล่าสุด') && confirms === 0);
   // report vacancy: form -> confirm dialog -> double click guard
   await pg.locator('tbody').getByRole('button', { name: 'แจ้งตำแหน่งว่าง' }).click(); await pg.waitForSelector('.drawer');
+  { const d = pg.locator('.drawer'); const dt = await d.innerText();
+    check('report form: store / department / level / title all locked', (await d.locator('input[disabled]').count()) >= 3 && await d.locator('label', { hasText: 'ชื่อตำแหน่ง' }).locator('xpath=following-sibling::input[1]').isDisabled());
+    check('report form: no yellow explanation bar, Thai labels (ระดับตำแหน่ง / แผนการเติมอัตรา)', !dt.includes('ถูกล็อก') && dt.includes('ระดับตำแหน่ง') && dt.includes('แผนการเติมอัตรา') && !/\bLevel\b|Fulfillment Plan/.test(dt)); }
   await pg.locator('.infobox select').selectOption('Resignation');
   const dates = pg.locator('.infobox input[type=date]'); await dates.nth(0).fill('2026-12-01'); await dates.nth(1).fill('2026-12-15');
   await pg.locator('.drawer').getByRole('button', { name: /แจ้งตำแหน่งว่าง|บันทึก/ }).last().click();

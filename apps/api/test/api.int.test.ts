@@ -368,7 +368,7 @@ describe('list filters, export.xlsx', () => {
     assert.match(String(res.headers['content-type']), /spreadsheetml\.sheet/);
     assert.match(String(res.headers['content-disposition']), /filename="TA-Connect_Vacancy_\d{8}\.xlsx"/);
     const head = (ws.getRow(1).values as any[]).slice(1);
-    assert.deepEqual(head, ['Vacancy No', 'Store Code', 'Store Name', 'Region', 'Department', 'Position', 'Position Level', 'Fulfillment Plan', 'สถานะความคืบหน้า (Progress Status)', 'Recruiter', 'เปิดรอบ', 'เริ่มสรรหา', 'Aging (วัน)', 'Last Update', 'Updated By', 'สาเหตุที่ว่าง', 'วันที่มีผลของพนักงาน', 'วันที่ต้องการเริ่มสรรหา']);
+    assert.deepEqual(head, ['Vacancy No', 'Store Code', 'Store Name', 'Region', 'Department', 'Position', 'Position Level', 'แผนการเติมอัตรา (Fulfillment Plan)', 'สถานะความคืบหน้า (Progress Status)', 'Recruiter', 'เปิดรอบ', 'เริ่มสรรหา', 'Aging (วัน)', 'Last Update', 'Updated By', 'สาเหตุที่ว่าง', 'วันที่มีผลของพนักงาน', 'วันที่ต้องการเริ่มสรรหา']);
     assert.equal((ws.getRow(1).getCell(1).fill as any).fgColor.argb, 'FF306FC7');
     assert.equal(ws.views[0].state, 'frozen'); assert.equal((ws.views[0] as any).ySplit, 1);
     const rows: any[][] = []; ws.eachRow((r, n) => { if (n > 1) rows.push((r.values as any[]).slice(1)); });

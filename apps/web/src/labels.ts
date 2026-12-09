@@ -55,13 +55,14 @@ export const T = {
   nav: { list: 'รายการตำแหน่ง', dash: 'Dashboard ภาพรวม', owners: 'ตั้งค่า Owner / Recruiter' },
   readOnly: 'อ่านอย่างเดียว',
   readOnlyHint: 'หน้านี้สำหรับดูภาพรวม แก้ไขข้อมูลไม่ได้',
+  plan: 'แผนการเติมอัตรา',
   progress: 'สถานะความคืบหน้า (Progress Status)',
   emptyState: { empty: 'ไม่มีข้อมูล', filtered: 'ไม่พบตำแหน่งตามตัวกรองที่เลือก', filteredHint: 'ลองเปลี่ยนเงื่อนไข หรือล้างตัวกรองเพื่อดูตำแหน่งทั้งหมด', error: 'โหลดข้อมูลไม่สำเร็จ', unconfigured: 'ยังไม่ได้กำหนดค่า' },
   progressShort: 'สถานะความคืบหน้า',
   /** data grid column headers (table only): short Thai title + tooltip with the full / English name. Drawer, filters and Excel keep the full names. */
   grid: {
     store: { th: 'สาขา', tip: 'Store' }, department: { th: 'แผนก', tip: 'Department' }, position: { th: 'ตำแหน่ง', tip: 'Position' },
-    level: { th: 'ระดับตำแหน่ง', tip: 'Position Level' }, plan: { th: 'แผนการเติมอัตรา', tip: 'Fulfillment Plan' },
+    level: { th: 'ระดับตำแหน่ง', tip: 'Position Level' }, plan: { th: 'แผนการเติมอัตรา', tip: 'แผนการเติมอัตรา' },
     status: { th: 'สถานะ', tip: 'สถานะความคืบหน้า (Progress Status)' }, recruiter: { th: 'ผู้รับผิดชอบ', tip: 'Recruiter' },
   },
   units: { item: 'รายการ', person: 'คน', day: 'วัน', group: 'กลุ่ม' },
@@ -70,7 +71,7 @@ export const T = {
     search: 'ค้นหา ตำแหน่ง/แผนก/สาขา',
     remove: (t: string) => `ลบตัวกรอง ${t}`, added: (t: string) => `เพิ่มตัวกรอง ${t}`, changed: (l: string, v: string) => `${l} เปลี่ยนเป็น ${v}`, removed: (t: string) => `ลบตัวกรอง ${t}`, cleared: 'ล้างตัวกรองทั้งหมดแล้ว',
     openYes: 'ว่าง', openNo: 'ไม่ว่าง',
-    fields: { open: 'สถานะตำแหน่ง', store: 'สาขา', plan: 'Fulfillment Plan', status: 'สถานะความคืบหน้า', recruiter: 'Recruiter', level: 'Position Level', region: 'Region' },
+    fields: { open: 'สถานะตำแหน่ง', store: 'สาขา', plan: 'แผนการเติมอัตรา', status: 'สถานะความคืบหน้า', recruiter: 'Recruiter', level: 'Position Level', region: 'Region' },
   },
   titles: { newPosition: 'เพิ่มตำแหน่งใหม่', reportVacancy: 'แจ้งตำแหน่งว่าง', reopen: 'เปิดหาทดแทน', reportDone: 'แจ้งตำแหน่งว่างเรียบร้อยแล้ว', reopenDone: 'เปิดหาทดแทนเรียบร้อยแล้ว' },
   confirm: {
@@ -101,7 +102,7 @@ export const T = {
     pipeline: 'Pipeline (TA) · External Recruit ที่ยังไม่ปิด (รายการ)',
     internal: 'Internal (Promote / Transfer) (รายการ)',
     byRegion: 'ตำแหน่งตาม Region (รายการ)',
-    byPlan: 'สรุปตาม Fulfillment Plan (รายการ · ที่ยังเปิดอยู่ + ไม่ว่าง)',
+    byPlan: 'สรุปตามแผนการเติมอัตรา (รายการ · ที่ยังเปิดอยู่ + ไม่ว่าง)',
     workload: 'จำนวนตำแหน่งเปิดและระยะเวลาเฉลี่ย (วัน) แยกตาม Recruiter',
     asOf: (t: string) => `ข้อมูล ณ ${t}`,
     loadError: 'โหลด Dashboard ไม่สำเร็จ กรุณาลองใหม่',

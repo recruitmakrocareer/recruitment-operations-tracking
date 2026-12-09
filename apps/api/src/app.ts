@@ -329,7 +329,7 @@ export async function createApp(): Promise<FastifyInstance> {
     ws.columns = [
       { header: 'Vacancy No', key: 'vacancy_no', width: 14 }, { header: 'Store Code', key: 'store_code', width: 11 }, { header: 'Store Name', key: 'store_name', width: 24 },
       { header: 'Region', key: 'region', width: 18 }, { header: 'Department', key: 'department', width: 20 }, { header: 'Position', key: 'position_title', width: 30 },
-      { header: 'Position Level', key: 'level', width: 18 }, { header: 'Fulfillment Plan', key: 'fulfillment_plan', width: 24 }, { header: 'สถานะความคืบหน้า (Progress Status)', key: 'status', width: 34 },
+      { header: 'Position Level', key: 'level', width: 18 }, { header: 'แผนการเติมอัตรา (Fulfillment Plan)', key: 'fulfillment_plan', width: 24 }, { header: 'สถานะความคืบหน้า (Progress Status)', key: 'status', width: 34 },
       { header: 'Recruiter', key: 'recruiter', width: 20 }, { header: 'เปิดรอบ', key: 'opened', width: 18, style: { numFmt: 'dd/mm/yyyy hh:mm' } },
       { header: 'เริ่มสรรหา', key: 'started', width: 18, style: { numFmt: 'dd/mm/yyyy hh:mm' } }, { header: 'Aging (วัน)', key: 'aging', width: 12 },
       { header: 'Last Update', key: 'updated', width: 18, style: { numFmt: 'dd/mm/yyyy hh:mm' } }, { header: 'Updated By', key: 'updated_by', width: 22 },

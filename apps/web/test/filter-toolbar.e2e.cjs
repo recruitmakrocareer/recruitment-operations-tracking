@@ -24,7 +24,7 @@ async function open(b, role, w = 1440) {
       const trig = pg.locator('[data-filter-trigger]'); await trig.click();
       const fields = (await pg.getByRole('menuitem').allInnerTexts()).join('|');
       if (w === 1440) {
-        check(`${role}: fields = ${fields.replace(/\n/g, ' ')}`, fields.includes('Fulfillment Plan') && fields.includes('Region') && fields.includes('สาขา') === (role !== 'HR_STORE'));
+        check(`${role}: fields = ${fields.replace(/\n/g, ' ')}`, fields.includes('แผนการเติมอัตรา') && fields.includes('Region') && fields.includes('สาขา') === (role !== 'HR_STORE'));
       }
       await pg.keyboard.press('Escape');
       if (w === 1440 && role === 'ADMIN') {
@@ -32,14 +32,14 @@ async function open(b, role, w = 1440) {
         // keyboard only: ArrowDown opens on first item, Right drills, Enter picks
         await trig.press('ArrowDown'); await pg.waitForTimeout(100);
         check('ArrowDown opens the menu with focus on the first field', await pg.getByRole('menuitem').first().evaluate(e => e === document.activeElement));
-        await pg.keyboard.type('Fulf'); await pg.waitForTimeout(50);
-        check('type-ahead jumps to "Fulfillment Plan"', (await pg.evaluate(() => document.activeElement.dataset.text)) === 'Fulfillment Plan');
+        await pg.keyboard.type('Reg'); await pg.waitForTimeout(50);
+        check('type-ahead jumps to "Region"', (await pg.evaluate(() => document.activeElement.dataset.text)) === 'Region'); await pg.keyboard.press('Home'); await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('ArrowDown'); check('Home + 2x ArrowDown reaches แผนการเติมอัตรา', (await pg.evaluate(() => document.activeElement.dataset.text)) === 'แผนการเติมอัตรา');
         await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(100);
         check('ArrowRight drills into values', await pg.getByRole('menuitemradio').count() === 2);
         await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(100);
         check('ArrowLeft goes back to the field list', await pg.getByRole('menuitem').count() >= 5);
         await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
-        const chip = pg.getByRole('listitem').filter({ hasText: 'Fulfillment Plan' });
+        const chip = pg.getByRole('listitem').filter({ hasText: 'แผนการเติมอัตรา' });
         check('value picked -> chip shown and panel closed', await chip.count() === 1 && await pg.getByRole('dialog').count() === 0);
         check('API called with plan=Hold', pg.urls.some(u => u.includes('plan=Hold')));
         check('screen-reader announcement', (await pg.getByRole('status').filter({ hasText: 'เพิ่มตัวกรอง' }).count()) === 1);

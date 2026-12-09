@@ -55,7 +55,7 @@ export function dqIssues(v: VacancyRules): DqIssue[] {
   if (v.is_open === false) return out; // closed ("ไม่ว่าง") rows never carry warnings
   const add = (code: string, message_th: string) => out.push({ code, message_th });
   if (!(v.headcount > 0)) add('HEADCOUNT', 'Headcount ต้องมากกว่า 0');
-  if (blank(v.fulfillment_plan)) add('NO_PLAN', 'ยังไม่ระบุ Fulfillment Plan');
+  if (blank(v.fulfillment_plan)) add('NO_PLAN', 'ยังไม่ระบุแผนการเติมอัตรา');
   // Internal plan must carry a status (In Progress / Promote Done / Transfer Done); the old internal_status field is no longer used
   if (isInternalPlan(v.fulfillment_plan) && blank(v.recruitment_status)) add('INT_STATUS', 'Internal plan ต้องระบุสถานะ Promote/Transfer');
   if (!blank(v.recruitment_status) && !allowedStatuses(v.fulfillment_plan).includes(v.recruitment_status as string))
