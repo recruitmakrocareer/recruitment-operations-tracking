@@ -14,4 +14,17 @@
   --r:10px;--r-s:8px;--sh:0 1px 2px rgba(20,35,70,.06),0 4px 14px rgba(20,35,70,.06);
   --fs-s:12px;--fs:14px;--fs-l:16px;--fs-xl:30px;
   --focus:0 0 0 3px rgba(48,111,199,.35);
+  /* shadcn/ui names -> CP AXTRA palette (Primary Blue #306FC7, Accent Teal #43938F, Warning #F6C24A, Danger #DA3832) */
+  --radius:10px;
+  --background:var(--bg);--foreground:var(--ink);
+  --card:var(--surface);--card-foreground:var(--ink);--popover:var(--surface);--popover-foreground:var(--ink);
+  --primary:var(--blue);--primary-foreground:#fff;
+  --secondary:var(--blue-l);--secondary-foreground:var(--blue-d);
+  --muted:var(--grey-l);--muted-foreground:var(--mut);
+  --accent:var(--green-d);--accent-foreground:#fff;
+  --destructive:var(--red-d);--destructive-foreground:#fff;
+  --warning:var(--yellow);--warning-foreground:var(--yellow-ink);
+  --border:var(--line);--input:#c9cfdb;--ring:var(--blue);
+  --navy:#1b3f78; /* dark shade of the primary blue for headings / header */
+  --font-sans-stack:"Noto Sans Thai","Sarabun","Segoe UI",Arial,sans-serif;
 }
