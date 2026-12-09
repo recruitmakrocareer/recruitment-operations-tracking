@@ -96,6 +96,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     api.list(p.toString()).then(r => setRows(r.rows));
   }, [f]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
+  const lbl = (dom: string, code: string) => lk?.domains[dom]?.find(o => o.code === code)?.label ?? code;
   const prio = useMemo(() => lk?.domains.hiring_priority ?? [], [lk]);
   return (
     <>
@@ -107,14 +108,14 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         {me.can_create && <button className="pri" onClick={() => setAdding(true)}>+ เพิ่มตำแหน่ง</button>}
         <span style={{ marginLeft: 'auto', color: 'var(--mut)' }}>{rows.length} แถว</span>
       </div>
-      <div className="tablewrap"><table><thead><tr><th>No.</th><th>สาขา</th><th>แผนก / ตำแหน่ง</th><th>HC</th><th>Queue</th><th>Priority</th><th>Coverage</th><th>สถานะสรรหา</th><th>อัปเดต</th></tr></thead>
+      <div className="tablewrap"><table><thead><tr><th>Store Name</th><th>Department</th><th>Position</th><th>Fulfillment Plan</th><th>Recruitment Status</th></tr></thead>
         <tbody>{rows.map(r => (
           <tr key={r.vacancy_id} className={`row ${flash.has(r.vacancy_id) ? 'flash' : ''}`} onClick={() => setSel(r)}>
-            <td>{r.vacancy_no}</td><td>{r.store_code} {r.store_name}</td>
-            <td>{r.department} · {r.position_title} <small>({r.level})</small>{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</td>
-            <td>{r.headcount}</td><td><span className={`pill ${r.queue_group}`}>{r.queue_group}</span></td>
-            <td className={r.critical_exposure ? 'crit' : ''}>{r.hiring_priority ?? '-'}</td><td>{r.current_coverage ?? '-'}</td><td>{r.recruitment_status ?? '-'}</td>
-            <td>{r.updated_by_name ?? ''}<br /><small>{(r.updated_at ?? '').slice(0, 10)}</small></td>
+            <td>{r.store_name}<br /><small>{r.store_code}</small></td>
+            <td>{r.department}</td>
+            <td>{r.position_title} <small>({r.level})</small>{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</td>
+            <td>{r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-'}</td>
+            <td>{r.recruitment_status ? <span className={`pill st-${String(r.recruitment_status).replace(/\s/g, '')}`}>{r.recruitment_status}</span> : '-'}</td>
           </tr>))}
         </tbody></table></div>
       {sel && lk && <Drawer me={me} lk={lk} row={sel} onClose={() => { setSel(null); load(); }} />}

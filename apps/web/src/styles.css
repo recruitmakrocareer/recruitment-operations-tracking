@@ -73,4 +73,5 @@ small{color:var(--mut)}
 .login .user span{margin-left:auto;color:var(--mut);font-size:12px}
 .login .warn{background:var(--yellow-l);color:#7a5a00;border-radius:8px;padding:8px 12px;font-size:12px}
 .pill.ADMIN{background:var(--red)}.pill.EXEC{background:var(--green)}.pill.HR_STORE,.pill.AREA_HR{background:var(--yellow);color:#4a3600}
+.pill.st-Recruiting{background:var(--blue)}.pill.st-ReviewCV{background:#5b8fd9}.pill.st-Interview{background:var(--yellow);color:#4a3600}.pill.st-Hiring{background:var(--green)}.pill.st-Onboarding{background:#2c6e6a}.pill.st-Closed{background:#9aa3b5}
 @media(max-width:760px){header{padding:0 12px;gap:8px}header h1{font-size:14px}.filters input{min-width:0;flex:1}main{padding:12px}}

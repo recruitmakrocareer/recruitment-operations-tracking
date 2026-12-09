@@ -18,7 +18,8 @@ export function queueGroup(v: Pick<VacancyRules, 'vacancy_confirmed' | 'fulfillm
   if (v.vacancy_confirmed === 'No') return 'CLOSED';
   if (v.vacancy_confirmed !== 'Yes') return 'PENDING';
   switch (v.fulfillment_plan) {
-    case 'External Recruit': return 'TA';
+    case 'External Recruit':
+    case 'Parallel Search': return 'TA';
     case 'Internal Promote':
     case 'Internal Transfer': return 'INT';
     case 'Hold': return 'HOLD';

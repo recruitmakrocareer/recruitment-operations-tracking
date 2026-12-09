@@ -6,6 +6,7 @@ fulfillment_plan,External Recruit,External Recruit – สรรหาจาก�
 fulfillment_plan,Hold,Hold – ชะลอการเติมอัตรา
 fulfillment_plan,Internal Promote,Internal Promote – เลื่อนตำแหน่งพนักงานภายใน
 fulfillment_plan,Internal Transfer,Internal Transfer – โยกย้ายพนักงานภายใน
+fulfillment_plan,Parallel Search,Parallel Search – เปิดรับภายนอกควบคู่กับการพิจารณาภายใน
 current_coverage,Acting Assigned,Acting Assigned – มีผู้รักษาการ / Acting
 current_coverage,No Coverage,No Coverage – ไม่มีผู้รับผิดชอบแทน
 current_coverage,Shared Responsibility,Shared Responsibility – มีผู้รับผิดชอบงานร่วม / ช่วย Cover
@@ -23,9 +24,9 @@ hiring_priority,Normal,Normal – ปกติ
 external_required,No,No – ไม่ต้องการเปิดรับภายนอก
 external_required,Parallel Search,Parallel Search – เปิดรับภายนอกควบคู่กับการพิจารณาภายใน
 external_required,Yes,Yes – ต้องการเปิดรับภายนอก
-recruitment_status,Hiring,Hiring – Offer
-recruitment_status,Onboarding,Onboarding – รอเริ่มงาน
-recruitment_status,Queued,Queued – รอเริ่มสรรหา
-recruitment_status,Sourcing,Sourcing – กำลังสรรหา
-recruitment_status,Interview,Interview – สัมภาษณ์
-recruitment_status,Filled,Filled – เติมอัตราแล้ว
+recruitment_status,Recruiting,Recruiting
+recruitment_status,Review CV,Review CV
+recruitment_status,Interview,Interview
+recruitment_status,Hiring,Hiring
+recruitment_status,Onboarding,Onboarding
+recruitment_status,Closed,Closed
