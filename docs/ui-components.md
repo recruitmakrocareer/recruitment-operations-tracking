@@ -19,4 +19,11 @@ Tokens: one set in `apps/web/src/theme.css` (CP AXTRA: Primary Blue #306FC7, Acc
 | lucide-react | ISC | icons |
 | @fontsource/noto-sans-thai | OFL-1.1 | self-hosted Thai font (no external CDN) |
 
-Later phases add Radix primitives (MIT), @tanstack/react-table v8 + react-virtual (MIT), sonner (MIT); this file is updated per phase.
+| @radix-ui/react-{dialog,alert-dialog,tooltip,popover,select,checkbox,dropdown-menu,slot} | MIT | accessible primitives behind the shadcn components |
+| sonner | MIT | toast |
+
+Later phases add @tanstack/react-table v8 + react-virtual (MIT); this file is updated per phase.
+
+## Phase 2 primitives (`apps/web/src/components/ui/`)
+Hand-written following shadcn/ui (new-york) source; reference pages: https://ui.shadcn.com/docs/components/<name>. 21st.dev registry not reachable from the sandbox. All animations removed; focus ring = `ring-[3px] ring-ring/40`.
+button, input, select (Radix), checkbox (Radix), badge, card, tooltip, dialog, alert-dialog, popover, dropdown-menu, skeleton, sonner (Toaster).
