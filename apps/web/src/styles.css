@@ -82,4 +82,7 @@ select.qe:hover,input.qe:hover{border-color:var(--blue)}select.qe:disabled{opaci
 .ok{background:var(--green-l);color:#25605c;padding:9px 12px;border-radius:8px;margin:8px 0;font-size:13px;border-left:4px solid var(--green)}
 button.pri.conf{background:var(--green)}button.pri.conf:hover{background:#357773}
 header .who button{margin-left:4px}
+.modal{position:fixed;inset:0;background:rgba(20,35,70,.45);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.modalbox{background:#fff;border-radius:var(--r);padding:20px;width:min(440px,100%);box-shadow:0 12px 40px rgba(20,35,70,.35);border-top:4px solid var(--yellow)}
+.modalbox h3{margin:0 0 6px;color:var(--blue-d)}
 @media(max-width:760px){header{padding:0 12px;gap:8px}header h1{font-size:14px}.filters input{min-width:0;flex:1}main{padding:12px}}

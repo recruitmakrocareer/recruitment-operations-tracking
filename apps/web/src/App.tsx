@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type Me, type Row } from './api';
-import { actingConfirmedToday, clearLegacyActing, getActing, saveActing } from './acting';
+import { clearLegacyActing, getActing, saveActing } from './acting';
 import { ACTION_TH, FIELD_TH, fmtDate, fmtDt } from './format';
 import { textProblem } from './validate';
 
@@ -15,6 +15,10 @@ const INTERNAL_PLANS = new Set(['Internal Promote', 'Internal Transfer']);
 /** display order in the detail drawer: Recruitment Status first */
 const ORDER = ['recruitment_status', 'fulfillment_plan', 'internal_status', 'recruiter', 'start_date'];
 
+/** ask for the acting name only when a save needs it; resolves to a valid name, or null if the user cancels */
+const ActingCtx = createContext<{ ensure: () => Promise<string | null> }>({ ensure: async () => null });
+const useActing = () => useContext(ActingCtx);
+
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [err, setErr] = useState('');
@@ -23,8 +27,8 @@ export default function App() {
   const [live, setLive] = useState(false);
   const [tick, setTick] = useState(0);
   const flash = useRef<Set<number>>(new Set());
-  const [gate, setGate] = useState(false); // reopen the acting-name confirmation
-  const [, setAck] = useState(0); // bump to re-render after the name is confirmed (localStorage is not React state)
+  const [ask, setAsk] = useState<{ initial: string; resolve: (n: string | null) => void } | null>(null);
+  const [, setAck] = useState(0); // bump to re-render after the name changes (localStorage is not React state)
   useEffect(clearLegacyActing, []);
 
   useEffect(() => { api.me().then(setMe).catch(async e => {
@@ -49,48 +53,52 @@ export default function App() {
     </div></main>);
   if (err) return <main><div className="err">{err}</div></main>;
   if (!me) return <main>กำลังโหลด…</main>;
-  if (gate || !actingConfirmedToday(me.email)) return <ActingGate me={me} onDone={() => { setGate(false); setAck(n => n + 1); }} />;
+  const stored = getActing(me.email);
+  const ensure = () => (!textProblem(stored, 'ชื่อผู้ดำเนินการ') ? Promise.resolve(stored) : new Promise<string | null>(resolve => setAsk({ initial: stored, resolve })));
+  const change = () => setAsk({ initial: stored, resolve: () => undefined });
+  const finish = (name: string | null) => { if (name) { saveActing(me.email, name); setAck(n => n + 1); } ask?.resolve(name); setAsk(null); };
   return (
-    <>
+    <ActingCtx.Provider value={{ ensure }}>
       <header>
         <h1>Vacancy Management · CP AXTRA</h1>
         <nav><button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>รายการ</button><button className={tab === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>Dashboard</button>{me.can_config_owners && <button className={tab === 'owners' ? 'on' : ''} onClick={() => setTab('owners')}>ตั้งค่า Owner</button>}</nav>
-        <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>สลับผู้ใช้</button>}<i className={`live ${live ? 'ok' : ''}`} /> {me.name} · {me.role} · ผู้ดำเนินการ: {getActing(me.email)} <button onClick={() => setGate(true)}>เปลี่ยน</button></span>
+        <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>สลับผู้ใช้</button>}<i className={`live ${live ? 'ok' : ''}`} /> {me.name} · {me.role}{me.role !== 'EXEC' && <> · ผู้ดำเนินการ: {stored || 'ยังไม่ระบุชื่อ'} <button onClick={change}>เปลี่ยน</button></>}</span>
       </header>
       <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : tab === 'dash' ? <Dash tick={tick} /> : <Owners me={me} />}</main>
-    </>
+      {ask && <NameModal email={me.email} initial={ask.initial} onSubmit={finish} onCancel={() => finish(null)} />}
+    </ActingCtx.Provider>
   );
 }
 
-/** first open of the day (or on request): confirm who is acting; the name is remembered per user only */
-function ActingGate({ me, onDone }: { me: Me; onDone: () => void }) {
-  const [name, setName] = useState(getActing(me.email));
+/** small modal asking who is acting; Enter submits; name is stored per user (email) */
+function NameModal({ email, initial, onSubmit, onCancel }: { email: string; initial: string; onSubmit: (name: string) => void; onCancel: () => void }) {
+  const [name, setName] = useState(initial);
   const problem = textProblem(name, 'ชื่อผู้ดำเนินการ');
-  const submit = (e: { preventDefault: () => void }) => { e.preventDefault(); if (problem) return; saveActing(me.email, name); onDone(); };
+  const submit = (e: { preventDefault: () => void }) => { e.preventDefault(); if (!problem) onSubmit(name.trim()); };
   return (
-    <main><div className="login">
-      <div className="brand"><h2>ยืนยันชื่อผู้ดำเนินการ</h2><p>{me.email}</p></div>
-      <form className="body" onSubmit={submit}>
-        <p>ระบบบันทึกชื่อนี้ในทุกการแก้ไข / Note (บัญชีสาขาใช้ร่วมกันหลายคน) กรุณายืนยันหรือแก้ไขชื่อก่อนเริ่มใช้งานวันนี้</p>
+    <div className="modal" onMouseDown={e => { if (e.target === e.currentTarget) onCancel(); }}>
+      <form className="modalbox" onSubmit={submit}>
+        <h3>ระบุชื่อผู้ดำเนินการ</h3>
+        <p><small>ระบบบันทึกชื่อนี้ในทุกการแก้ไข / Note ({email}) เพราะบัญชีสาขาใช้ร่วมกันหลายคน ชื่อจะถูกจำไว้เฉพาะบัญชีนี้ในเครื่องนี้</small></p>
         <input autoFocus style={{ width: '100%' }} value={name} onChange={e => setName(e.target.value)} placeholder="ชื่อ-นามสกุล ผู้ดำเนินการ" maxLength={100} />
         {name.trim() !== '' && problem && <div className="err">{problem}</div>}
-        <p><button className="pri" type="submit" disabled={!!problem}>ยืนยันและเข้าใช้งาน</button></p>
+        <p style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><button type="button" onClick={onCancel}>ยกเลิก</button><button className="pri" type="submit" disabled={!!problem}>บันทึกชื่อ</button></p>
       </form>
-    </div></main>
+    </div>
   );
 }
 
 function Owners({ me }: { me: Me }) {
   const [data, setData] = useState<{ rows: Row[]; recruiters: string[] } | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
-  const [name, setName] = useState(getActing(me.email));
+  const { ensure } = useActing();
   const [msg, setMsg] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState('');
   const load = useCallback(() => { api.owners().then(setData).catch(e => setErr(e instanceof ApiError ? e.message : String(e))); }, []);
   useEffect(load, [load]);
   const save = async (dept: string) => {
+    const name = await ensure(); if (!name) return;
     setBusy(dept); setMsg(''); setErr('');
     try {
-      saveActing(me.email, name);
       const r = await api.setOwner(dept, draft[dept] ?? '', name);
       setMsg(r.recruiter ? `${dept}: ตั้ง Owner = ${r.recruiter} และเติม Recruiter ให้ ${r.filled} ตำแหน่งที่ยังว่าง` : `${dept}: ยกเลิกค่า Default Owner แล้ว`);
       setDraft(d => { const n = { ...d }; delete n[dept]; return n; }); load();
@@ -101,7 +109,6 @@ function Owners({ me }: { me: Me }) {
     <>
       <div className="card"><h3>Default Recruiter (Owner) ตามแผนก</h3>
         <p><small>ตำแหน่งใหม่ของแผนกจะได้ Recruiter นี้อัตโนมัติ และเมื่อบันทึก ระบบจะเติมให้ตำแหน่งที่ยังไม่มี Recruiter (ไม่รวม CLOSED) ตำแหน่งที่มี Recruiter อยู่แล้วจะไม่ถูกทับ ปล่อยว่างแล้วบันทึกเพื่อยกเลิก</small></p>
-        <label>ชื่อผู้ดำเนินการ (จำเป็น)</label> <input value={name} onChange={e => setName(e.target.value)} placeholder="ชื่อ-นามสกุล" />
         {msg && <div className="ok">{msg}</div>}{err && <div className="err">{err}</div>}
       </div>
       <datalist id="owner-recruiters">{data.recruiters.map(n => <option key={n} value={n} />)}</datalist>
@@ -110,7 +117,7 @@ function Owners({ me }: { me: Me }) {
           return <tr key={r.department}><td>{r.department}</td><td>{r.vacancies}</td><td>{r.unassigned}</td>
             <td><input className="qe" list="owner-recruiters" value={cur} maxLength={100} placeholder="ระบุชื่อ Recruiter" onChange={e => setDraft({ ...draft, [r.department]: e.target.value })} />
               {r.recruiter && r.acting_name && <div><small>ตั้งโดย {r.acting_name}</small></div>}</td>
-            <td><button className="pri" disabled={!changed || !!textProblem(name, 'ชื่อ') || busy === r.department} onClick={() => save(r.department)}>บันทึก</button></td></tr>; })}
+            <td><button className="pri" disabled={!changed || busy === r.department} onClick={() => save(r.department)}>บันทึก</button></td></tr>; })}
         </tbody></table></div>
     </>
   );
@@ -156,12 +163,12 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
   const [toast, setToast] = useState('');
   const [saving, setSaving] = useState<string | null>(null);
+  const { ensure } = useActing();
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
   /** Quick edit: change a field straight from the table (same PATCH, audit and RBAC as the drawer) */
   const quickSave = async (r: Row, field: string, value: string | null) => {
     if ((r[field] ?? '') === (value ?? '')) return;
-    const name = getActing(me.email); const bad = textProblem(name, 'ชื่อผู้ดำเนินการ');
-    if (bad) { setToast(bad + ' (กดปุ่ม "เปลี่ยน" มุมขวาบน)'); return; }
+    const name = await ensure(); if (!name) return;
     const key = `${r.vacancy_id}:${field}`; setSaving(key); setToast('');
     try { const nr = await api.patch(r.vacancy_id, r.row_version, name, { [field]: value }); setRows(rs => rs.map(x => (x.vacancy_id === nr.vacancy_id ? nr : x))); }
     catch (e) {
@@ -186,9 +193,8 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const confirmInfo = lk?.stores.find(x => x.code === confirmStore);
   const [ok, setOk] = useState('');
   const doConfirm = async () => {
-    const name = getActing(me.email); const bad = textProblem(name, 'ชื่อผู้ดำเนินการ');
-    if (bad) { setToast(bad + ' (กดปุ่ม "เปลี่ยน" มุมขวาบน)'); return; }
-    if (!window.confirm(`ยืนยันว่าข้อมูลตำแหน่งงานของสาขา ${confirmStore} ${confirmInfo?.name ?? ''} ถูกต้องและเป็นปัจจุบัน?\nผู้ดำเนินการ: ${name}`)) return;
+    if (!window.confirm(`ยืนยันว่าข้อมูลตำแหน่งงานของสาขา ${confirmStore} ${confirmInfo?.name ?? ''} ถูกต้องและเป็นปัจจุบัน?`)) return;
+    const name = await ensure(); if (!name) return;
     setSaving('confirm'); setToast(''); setOk('');
     try { const r = await api.confirmStore(confirmStore, name); setOk(`ยืนยันข้อมูลสาขา ${r.store_code} แล้ว (${r.confirmed} ตำแหน่ง) เมื่อ ${fmtDate(r.confirmed_on)}`); api.lookups().then(setLk); load(); }
     catch (e) { setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e)); } finally { setSaving(null); }
@@ -230,7 +236,7 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
   const isNew = row === null;
   const [cur, setCur] = useState<Row>(row ?? { headcount: 1 });
   const [draft, setDraft] = useState<Row>({});
-  const [name, setName] = useState(getActing(me.email));
+  const { ensure } = useActing();
   const [err, setErr] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [audit, setAudit] = useState<Row[]>([]);
@@ -244,9 +250,9 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
   const visible = (k: string) => (k === 'internal_status' ? INTERNAL_PLANS.has(val('fulfillment_plan')) : k === 'start_date' ? val('recruitment_status') === 'Onboarding' : true);
   const fields = ORDER.filter(k => editable(k) && visible(k));
   const save = async () => {
+    const name = await ensure(); if (!name) return;
     setBusy(true); setErr([]);
     try {
-      saveActing(me.email, name);
       if (isNew) await api.create({ ...draft, store_code: draft.store_code, department: draft.department, level: draft.level, position_title: draft.position_title, acting_name: name });
       else { const r = await api.patch(cur.vacancy_id, cur.row_version, name, draft); setCur(r); setDraft({}); }
       onClose();
@@ -258,8 +264,9 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
     } finally { setBusy(false); }
   };
   const addNote = async () => {
+    const name = await ensure(); if (!name) return;
     setBusy(true); setErr([]);
-    try { saveActing(me.email, name); await api.addComment(cur.vacancy_id, name, note); setNote(''); loadNotes(); }
+    try { await api.addComment(cur.vacancy_id, name, note); setNote(''); loadNotes(); }
     catch (e) { setErr(e instanceof ApiError ? (e.body?.errors ?? [e.message]) : [String(e)]); }
     finally { setBusy(false); }
   };
@@ -269,8 +276,8 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
     if (DATES.has(k)) return <input type="date" value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value || null })} />;
     return <input value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value })} />;
   };
-  const nameProblem = textProblem(name, 'ชื่อผู้ดำเนินการ'); const noteProblem = note.trim() ? textProblem(note, 'Note') : null;
-  const dirty = Object.keys(draft).length > 0 && !nameProblem;
+  const noteProblem = note.trim() ? textProblem(note, 'Note') : null;
+  const dirty = Object.keys(draft).length > 0;
   return (
     <div className="drawer">
       <button onClick={onClose} style={{ float: 'right' }}>ปิด</button>
@@ -288,15 +295,12 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
       </>}
       {fields.map(k => <div key={k}><label>{FIELD_LABEL[k] ?? k}</label>{input(k)}</div>)}
       {!isNew && cur.start_date && !fields.includes('start_date') && cur.recruitment_status === 'Onboarding' && <p>วันเริ่มงาน: <b>{fmtDate(cur.start_date)}</b></p>}
-      <label>ชื่อผู้ดำเนินการ (จำเป็น — บัญชีสาขาใช้ร่วมกัน)</label>
-      <input value={name} onChange={e => setName(e.target.value)} placeholder="ชื่อ-นามสกุล ผู้แก้ไข" />
-      {name.trim() !== '' && nameProblem && <div className="err">{nameProblem}</div>}
       {err.map((e, i) => <div className="err" key={i}>{e}</div>)}
       {(isNew || fields.length > 0) && <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button></p>}
       {!isNew && me.can_comment && <>
         <h3>Note / Comment</h3>
         <textarea rows={3} value={note} maxLength={2000} placeholder="เพิ่ม Note (ระบบบันทึกชื่อผู้เขียนและเวลา)" onChange={e => setNote(e.target.value)} />
-        <p><button className="pri" disabled={busy || !note.trim() || !!noteProblem || !!nameProblem} onClick={addNote}>เพิ่ม Note</button></p>
+        <p><button className="pri" disabled={busy || !note.trim() || !!noteProblem} onClick={addNote}>เพิ่ม Note</button></p>
         {noteProblem && <div className="err">{noteProblem}</div>}
         {notes.map(n => <div className="note" key={n.comment_id}><div className="meta"><b>{n.author_name}</b> <span className="pill">{n.author_role}</span> · {fmtDt(n.created_at)}</div><div>{n.body}</div></div>)}
       </>}
