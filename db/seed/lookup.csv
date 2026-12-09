@@ -1,25 +1,16 @@
 domain,code,label
-vacancy_confirmed,No,No – ตำแหน่งไม่ว่างแล้ว / ข้อมูลไม่ถูกต้อง
-vacancy_confirmed,Yes,Yes – ยืนยันว่าตำแหน่งยังว่าง
 fulfillment_plan,Cancel / No Replacement,Cancel / No Replacement – ยกเลิก / ไม่ทดแทนอัตรา
 fulfillment_plan,External Recruit,External Recruit – สรรหาจากภายนอก
 fulfillment_plan,Hold,Hold – ชะลอการเติมอัตรา
 fulfillment_plan,Internal Promote,Internal Promote – เลื่อนตำแหน่งพนักงานภายใน
 fulfillment_plan,Internal Transfer,Internal Transfer – โยกย้ายพนักงานภายใน
 fulfillment_plan,Parallel Search,Parallel Search – เปิดรับภายนอกควบคู่กับการพิจารณาภายใน
-current_coverage,Acting Assigned,Acting Assigned – มีผู้รักษาการ / Acting
-current_coverage,No Coverage,No Coverage – ไม่มีผู้รับผิดชอบแทน
-current_coverage,Shared Responsibility,Shared Responsibility – มีผู้รับผิดชอบงานร่วม / ช่วย Cover
-current_coverage,Temporary Transfer,Temporary Transfer – มีพนักงานโยกมาช่วยชั่วคราว
 internal_status,Approved,Approved – Awaiting Effective Date – อนุมัติแล้ว รอวันที่มีผล
 internal_status,Candidate Identified,Candidate Identified – ระบุตัวผู้มีศักยภาพแล้ว
 internal_status,No Candidate,No Candidate – ยังไม่มีผู้สมัคร/ผู้มีศักยภาพภายใน
 internal_status,Not Applicable,Not Applicable – ไม่มีแผนใช้ Internal Candidate
 internal_status,Pending Approval,Pending Approval – รออนุมัติ Promote / Transfer
 internal_status,Under Assessment,Under Assessment – อยู่ระหว่างประเมิน
-external_required,No,No – ไม่ต้องการเปิดรับภายนอก
-external_required,Parallel Search,Parallel Search – เปิดรับภายนอกควบคู่กับการพิจารณาภายใน
-external_required,Yes,Yes – ต้องการเปิดรับภายนอก
 recruitment_status,Recruiting,Recruiting
 recruitment_status,Review CV,Review CV
 recruitment_status,Interview,Interview

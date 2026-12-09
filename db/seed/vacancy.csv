@@ -1,323 +1,323 @@
-source_key,store_code,department,level,position_title,headcount,vacancy_confirmed,fulfillment_plan,current_coverage,internal_status,external_required,recruitment_status,internal_decision_date,hr_remark,recruit_remark,last_confirmed_on
-HRU-20261027-R002,001,B2B Sales,Sales Manager,Sales Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R003,001,Butchery,Section Manager,Butchery Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-11-01,รอ GM Approve,,2026-10-27
-HRU-20261027-R004,001,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,2026-11-01,รอ GM Approve,,2026-10-27
-HRU-20261027-R005,001,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-11-01,รอ GM Approve,,2026-10-27
-HRU-20261027-R006,002,Bakery,Section Manager,Bakery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R007,002,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,No Coverage,,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R008,002,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R009,004,Bakery,Section Manager,Bakery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R010,004,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R011,004,General Affair,Section Manager,GA Manager,1,No,External Recruit,No Coverage,Approved,No,Hiring,,,รอผล offer,2026-10-27
-HRU-20261027-R012,004,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,No,,,,,,,ได้พนักงานเรียบร้อย เริ่มงาน 22/10/2026,,2026-10-27
-HRU-20261027-R013,005,Butchery,Section Manager,Butchery Manager,1,Yes,Hold,Acting Assigned,No Candidate,No,,,,,2026-10-27
-HRU-20261027-R014,005,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,Hold,Acting Assigned,No Candidate,No,,,,,2026-10-27
-HRU-20261027-R015,006,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,Temporary Transfer,No Candidate,Yes,Recruiting,2026-11-01,ปัจจุบันสาขาในเขตมาช่วย Support และทางสาขาได้ประกาศหาผู้สมัครภายนอกอีกทาง,,2026-10-27
-HRU-20261027-R016,006,Goods Receiving,Section Manager,GR Manager,1,Yes,External Recruit,Temporary Transfer,No Candidate,Yes,Hiring,2026-11-01,ปัจจุบันสาขาในเขตมาช่วย Support และทางสาขาได้ประกาศหาผู้สมัครภายนอกอีกทาง,,2026-10-27
-HRU-20261027-R017,007,Goods Receiving,Section Manager,GR Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-11-16,ทำโปรเจคเสร็จแล้ว รอคิวนัดสัมภาษณ์,,2026-10-27
-HRU-20261027-R018,008,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R019,008,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R020,009,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-11-16,รอ GM Approve,,2026-10-27
-HRU-20261027-R021,010,Credit Sales,Section Manager,Key Account Manager,1,Yes,Internal Transfer,Shared Responsibility,Under Assessment,Parallel Search,,,,,2026-10-27
-HRU-20261027-R022,010,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R023,010,O2O Operation,Section Manager,O2O Operations Manager,1,No,Hold,,,No,,,,,2026-10-27
-HRU-20261027-R024,011,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R025,012,Bakery,Section Manager,Bakery Manager,1,No,Internal Promote,Shared Responsibility,Pending Approval,,,2026-01-11,,,2026-10-27
-HRU-20261027-R026,012,Credit Sales,Section Manager,Key Account Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R027,013,Customer Service,Section Manager,Customer Service Manager,1,Yes,External Recruit,Acting Assigned,Under Assessment,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R028,013,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,No,Internal Transfer,Shared Responsibility,Candidate Identified,,,2026-01-11,,,2026-10-27
-HRU-20261027-R029,014,O2O Operation,Section Manager,O2O Operations Manager,1,No,Cancel / No Replacement,Shared Responsibility,Not Applicable,No,,,,,2026-10-27
-HRU-20261027-R030,018,ASGM,ASGM,Assistant Store General Manager,1,No,Cancel / No Replacement,Shared Responsibility,Not Applicable,No,,,,,2026-10-27
-HRU-20261027-R031,018,Credit Sales,Section Manager,Key Account Manager,1,No,Cancel / No Replacement,No Coverage,Not Applicable,No,,,,,2026-10-27
-HRU-20261027-R032,018,Fresh Food,Fresh Manager,Fresh Manager,1,No,Cancel / No Replacement,Shared Responsibility,Not Applicable,No,,,,,2026-10-27
-HRU-20261027-R033,018,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R034,019,General Affair,Section Manager,GA Manager,1,No,Cancel / No Replacement,No Coverage,No Candidate,No,,,,,2026-10-27
-HRU-20261027-R035,021,Credit Sales,Section Manager,Key Account Manager,1,,,,,,,,,,2026-10-27
-HRU-20261027-R036,021,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,,,,,,,,,,2026-10-27
-HRU-20261027-R037,021,O2O Operation,Section Manager,O2O Operations Manager,1,,,,,,,,,,2026-10-27
-HRU-20261027-R038,023,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R039,024,ASGM,ASGM,Assistant Store General Manager,2,Yes,Internal Promote,Shared Responsibility,Candidate Identified,Yes,,2026-01-12,รอการสัมภาษณ์ 1 ท่าน ขาดอีก 1 ท่าน แต่ยังไม่มีกำหนดสัมภาษณ์,,2026-10-27
-HRU-20261027-R040,024,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,2027-01-01,Order ไม่ถึง 500,,2026-10-27
-HRU-20261027-R041,024,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,Yes,,,FM ปัจจุบัน รอสัมภาษณ์ Promote ASGM ยังไม่มีกำหนดสัมภาษณ์,,2026-10-27
-HRU-20261027-R042,025,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R043,027,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R044,027,O2O Operation,Section Manager,O2O Operations Manager,1,No,Cancel / No Replacement,No Coverage,Not Applicable,,,,,,2026-10-27
-HRU-20261027-R045,028,O2O Operation,Section Manager,O2O Operations Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R046,028,ASGM,ASGM,Assistant Store General Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,มีผลลาออกวันที่01/11/2026,,2026-10-27
-HRU-20261027-R047,031,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R048,031,ASGM,ASGM,Assistant Store General Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R049,032,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,2026-01-12,ปัจจุบัน SM Fish Acting รอนัดสัมภาษณ์กับทาง AM และ OD,,2026-10-27
-HRU-20261027-R050,033,B2B Sales,Sales Manager,Sales Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R051,033,Bakery,Section Manager,Bakery Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,,,,,,2026-10-27
-HRU-20261027-R052,033,O2O Operation,Section Manager,O2O Operations Manager,1,Yes,Internal Promote,No Coverage,Under Assessment,No,,,,,2026-10-27
-HRU-20261027-R053,035,General Affair,Section Manager,GA Manager,1,No,,,,,,,พนักงานเริ่มงาน 1/12/2026,,2026-10-27
-HRU-20261027-R054,035,O2O Operation,Section Manager,O2O Operations Manager,1,No,,,,,,,,,2026-10-27
-HRU-20261027-R055,037,Bakery,Section Manager,Bakery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R056,038,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R057,038,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R058,038,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,,,,2026-10-27
-HRU-20261027-R059,038,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R060,039,Bakery,Section Manager,Bakery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R061,039,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R062,039,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R063,039,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R064,039,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R065,036,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R066,040,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,Temporary Transfer,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R067,040,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,Internal Transfer,Shared Responsibility,No Candidate,Parallel Search,,,,,2026-10-27
-HRU-20261027-R068,040,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R069,043,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,Acting Assigned,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R070,043,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R071,044,Credit Sales,Section Manager,Key Account Manager,1,No,Internal Promote,Acting Assigned,Candidate Identified,No,,2026-01-11,ดำเนินการคีย์โปรโมทในระบบแล้วและมีผลวันที่ 1/11/26,,2026-10-27
-HRU-20261027-R072,045,Butchery,Section Manager,Butchery Manager,1,Yes,Internal Promote,Shared Responsibility,Candidate Identified,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R073,046,Butchery,Section Manager,Butchery Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R074,046,Credit Sales,Section Manager,Key Account Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R075,046,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R076,047,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R077,048,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R078,048,Fresh Food,Fresh Manager,Fresh Manager,1,No,,,,,,,,,2026-10-27
-HRU-20261027-R079,048,Frozen,Section Manager,Frozen & Dairy Manager,1,No,,,,,,,,,2026-10-27
-HRU-20261027-R080,048,O2O Delivery,Section Manager,O2O Delivery Manager,1,No,,,,,,,โยกย้าย SM.O2O Operation to SM.Delivery มีผล 16/11/2026,,2026-10-27
-HRU-20261027-R081,050,Credit Sales,Section Manager,Key Account Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R082,051,B2B Sales,Sales Manager,Sales Manager,1,Yes,Internal Promote,Acting Assigned,Pending Approval,No,,2026-12-01,PM KAM มีผล 1/12/2026,,2026-10-27
-HRU-20261027-R083,051,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,Shared Responsibility,Not Applicable,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R084,051,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,External Recruit,Shared Responsibility,Not Applicable,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R085,051,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,External Recruit,Shared Responsibility,Not Applicable,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R086,051,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R087,051,O2O Operation,Section Manager,O2O Operations Manager,1,No,,,,,,,,,2026-10-27
-HRU-20261027-R088,052,O2O Operation,Section Manager,O2O Operations Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R089,053,Butchery,Section Manager,Butchery Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R090,053,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R091,053,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,No Coverage,Candidate Identified,Parallel Search,Recruiting,2027-01-01,,,2026-10-27
-HRU-20261027-R092,054,ASGM,ASGM,Assistant Store General Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R093,054,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R094,054,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R095,054,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R096,054,O2O Operation,Section Manager,O2O Operations Manager,1,No,,,,,,,,,2026-10-27
-HRU-20261027-R097,055,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R098,055,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R099,055,Goods Receiving,Section Manager,GR Manager,1,Yes,Internal Transfer,No Coverage,Candidate Identified,,,2027-01-01,,,2026-10-27
-HRU-20261027-R100,055,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R101,056,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-12-16,,,2026-10-27
-HRU-20261027-R102,057,ASGM,ASGM,Assistant Store General Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R103,057,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,Shared Responsibility,Approved,Yes,Recruiting,,สัมภาษณ์กับ AM แล้ว บุคคลภายนอก,,2026-10-27
-HRU-20261027-R104,059,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,Acting Assigned,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R105,059,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R106,061,ASGM,ASGM,Assistant Store General Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2027-01-01,รอคิวเข้าสัมภาษณ์กับ AM 5.11.2026,,2026-10-27
-HRU-20261027-R107,061,Bakery,Section Manager,Bakery Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R108,061,Butchery,Section Manager,Butchery Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R109,061,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R110,062,O2O Delivery,Section Manager,O2O Delivery Manager,1,No,,,,,,,,,2026-10-27
-HRU-20261027-R111,064,Bakery,Section Manager,Bakery Manager,1,No,Internal Promote,Acting Assigned,Under Assessment,No,,2026-12-01,,,2026-10-27
-HRU-20261027-R112,064,General Affair,Section Manager,GA Manager,1,No,Internal Transfer,Acting Assigned,Candidate Identified,No,,2026-09-16,,,2026-10-27
-HRU-20261027-R113,064,Non Fresh,Section Manager,Non Fresh Manager,1,No,Internal Promote,Acting Assigned,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R114,065,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R115,066,ASGM,ASGM,Assistant Store General Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R116,066,O2O Delivery,Section Manager,O2O Delivery Manager,1,No,,,,,,,ไม่มีแผนกนี้ในสาขาแล่้ว,,2026-10-27
-HRU-20261027-R117,067,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R118,067,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R119,067,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R120,068,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R121,068,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R122,069,General Affair,Section Manager,GA Manager,1,No,Internal Promote,,Pending Approval,No,,2026-11-01,ติดตามการ approve ตาม Step,,2026-10-27
-HRU-20261027-R123,070,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R124,072,Bakery,Section Manager,Bakery Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,Parallel Search,,2027-01-01,,,2026-10-27
-HRU-20261027-R125,072,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,Hold,,,,,,,,2026-10-27
-HRU-20261027-R126,073,O2O Operation,Section Manager,O2O Operations Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R127,074,ASGM,ASGM,Assistant Store General Manager,1,No,Hold,Shared Responsibility,No Candidate,No,,,,,2026-10-27
-HRU-20261027-R128,074,Credit Sales,Section Manager,Key Account Manager,1,Yes,Hold,Shared Responsibility,No Candidate,Parallel Search,,,,,2026-10-27
-HRU-20261027-R129,074,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,No,Internal Transfer,Acting Assigned,Candidate Identified,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R130,074,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,No,Internal Promote,Acting Assigned,Candidate Identified,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R131,074,Frozen,Section Manager,Frozen & Dairy Manager,1,No,Internal Promote,Acting Assigned,Candidate Identified,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R132,075,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R133,075,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,Internal Transfer,Acting Assigned,Under Assessment,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R134,075,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,Internal Transfer,Acting Assigned,Under Assessment,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R135,076,Butchery,Section Manager,Butchery Manager,1,No,,,,,,,,,2026-10-27
-HRU-20261027-R136,076,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,Parallel Search,,2027-01-01,,,2026-10-27
-HRU-20261027-R137,078,Bakery,Section Manager,Bakery Manager,1,Yes,Internal Promote,Shared Responsibility,Candidate Identified,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R138,078,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,Shared Responsibility,Not Applicable,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R139,080,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,External Recruit,Shared Responsibility,Not Applicable,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R140,080,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,Parallel Search,,,,,2026-10-27
-HRU-20261027-R141,082,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,Yes,Internal Transfer,Shared Responsibility,Candidate Identified,No,,,,,2026-10-27
-HRU-20261027-R142,082,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,,,,2026-10-27
-HRU-20261027-R143,083,O2O Operation,Section Manager,O2O Operations Manager,1,Yes,Hold,Shared Responsibility,Not Applicable,No,,,,,2026-10-27
-HRU-20261027-R144,084,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R145,084,Goods Receiving,Section Manager,GR Manager,1,Yes,Hold,Shared Responsibility,,No,,,,,2026-10-27
-HRU-20261027-R146,086,ASGM,ASGM,Assistant Store General Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,2025-11-15,,,2026-10-27
-HRU-20261027-R147,086,Bakery,Section Manager,Bakery Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R148,087,General Affair,Section Manager,GA Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R149,087,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R150,089,B2B Sales,Sales Manager,Sales Manager,1,No,,No Coverage,Not Applicable,No,,,ไม่มีแผนกนี้ในสาขาแล้ว,,2026-10-27
-HRU-20261027-R151,089,O2O Delivery,Section Manager,O2O Delivery Manager,1,No,,No Coverage,Not Applicable,No,,,ไม่มีแผนกนี้ในสาขาแล่้ว,,2026-10-27
-HRU-20261027-R152,101,ASGM,ASGM,Assistant Store General Manager,1,Yes,Internal Promote,Shared Responsibility,Candidate Identified,No,,2027-03-01,พนักงานอยู่ระหว่างการลาคลอด,,2026-10-27
-HRU-20261027-R153,101,B2B Sales,Section Manager,Sales Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R154,101,General Affair,Section Manager,GA Manager,1,Yes,Hold,Shared Responsibility,Not Applicable,No,,,,,2026-10-27
-HRU-20261027-R155,101,Non Fresh,Section Manager,Non Fresh Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R156,102,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,Hold,Shared Responsibility,Not Applicable,No,,,,,2026-10-27
-HRU-20261027-R157,103,O2O Operation,Section Manager,O2O Operations Manager,1,No,Internal Transfer,Acting Assigned,Candidate Identified,No,,2026-01-12,อยูู่่ระหว่างเปลี่ยนตำแหน่ง,,2026-10-27
-HRU-20261027-R158,105,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2027-01-02,,,2026-10-27
-HRU-20261027-R159,105,Non Fresh,Section Manager,Non Fresh Manager,1,Yes,Internal Transfer,Acting Assigned,Pending Approval,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R160,106,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,Shared Responsibility,Not Applicable,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R161,106,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,Internal Promote,Shared Responsibility,Candidate Identified,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R162,107,Butchery,Section Manager,Butchery Manager,1,Yes,Internal Transfer,Acting Assigned,Candidate Identified,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R163,108,Bakery,Section Manager,Bakery Manager,1,Yes,External Recruit,Shared Responsibility,Under Assessment,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R164,108,Frozen,Section Manager,Frozen & Dairy Manager,1,No,,,,,,,มีการโอนย้าย SM ภายใน,,2026-10-27
-HRU-20261027-R165,108,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,External Recruit,Shared Responsibility,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R166,108,Goods Receiving,Section Manager,GR Manager,1,No,,,,,,,,,2026-10-27
-HRU-20261027-R167,108,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,Internal Transfer,Shared Responsibility,Pending Approval,No,,,อยู่ระหว่างการรอคิวนัสสัมภาษณ์ โปรโมท,,2026-10-27
-HRU-20261027-R168,109,Credit Sales,Section Manager,Key Account Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Parallel Search,Recruiting,,Level 17,,2026-10-27
-HRU-20261027-R169,109,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R170,109,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R171,110,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,2027-01-16,,,2026-10-27
-HRU-20261027-R172,110,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,External Recruit,Shared Responsibility,,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R173,111,Bakery,Section Manager,Bakery Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R174,111,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R175,111,Goods Receiving,Section Manager,GR Manager,1,No,,,,,,,,,2026-10-27
-HRU-20261027-R176,113,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R177,113,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,,พนักงานอยู่ในช่วงเร่งทำผลงาน,,2026-10-27
-HRU-20261027-R178,114,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R179,115,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,Internal Promote,Shared Responsibility,Pending Approval,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R180,115,O2O Operation,Section Manager,O2O Operations Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,2026-01-11,,,2026-10-27
-HRU-20261027-R181,118,ASGM,ASGM,Assistant Store General Manager,1,Yes,Internal Transfer,No Coverage,No Candidate,Parallel Search,,,,,2026-10-27
-HRU-20261027-R182,120,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R183,120,HR,Section Manager,HR Manager,1,Yes,Internal Transfer,No Coverage,Pending Approval,No,,,,,2026-10-27
-HRU-20261027-R184,120,O2O Operation,Section Manager,O2O Operations Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R185,121,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R186,121,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R187,122,ASGM,ASGM,Assistant Store General Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,2027-01-02,,,2026-10-27
-HRU-20261027-R188,122,General Affair,Section Manager,GA Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,2027-01-02,,,2026-10-27
-HRU-20261027-R189,123,Non Fresh,Section Manager,Non Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R190,125,B2B Sales,Section Manager,Sales Manager,1,No,Cancel / No Replacement,,,No,,,ปัจจุบันทางสาขาไม่มีตำแหน่ง SM.B2B Sales,,2026-10-27
-HRU-20261027-R191,125,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R192,126,Customer Service,Section Manager,Customer Service Manager,1,,,,,,,,,,2026-10-27
-HRU-20261027-R193,126,Non Fresh,Section Manager,Non Fresh Manager,1,,,,,,,,,,2026-10-27
-HRU-20261027-R194,127,ASGM,ASGM,Assistant Store General Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R195,127,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,SM-GA คนปัจจุบันแจ้งลาออกมีผล 24/11/2569,,2026-10-27
-HRU-20261027-R196,128,Bakery,Section Manager,Bakery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R197,128,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,No,Internal Transfer,,Candidate Identified,No,,2026-11-01,SM. GR TF. SM. DF1,,2026-10-27
-HRU-20261027-R198,128,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R199,128,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,,,,2026-10-27
-HRU-20261027-R200,128,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R201,128,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,External Recruit,,No Candidate,No,Recruiting,,,,2026-10-27
-HRU-20261027-R202,130,ASGM,ASGM,Assistant Store General Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R203,130,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R204,130,Non Fresh,Section Manager,Non Fresh Manager,1,Yes,Internal Transfer,Shared Responsibility,Candidate Identified,No,,2026-12-01,,,2026-10-27
-HRU-20261027-R205,131,B2B Sales,Section Manager,Sales Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R206,131,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R207,132,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R208,133,Customer Service,Section Manager,Customer Service Manager,1,Yes,Internal Promote,Acting Assigned,Approved,No,,2026-11-16,คุณสุวิลัยพร สะสม,,2026-10-27
-HRU-20261027-R209,133,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,,รอคิวเข้าสัมภาษณ์กับ AM,,2026-10-27
-HRU-20261027-R210,133,Frozen,Section Manager,Frozen & Dairy Manager,1,No,Internal Transfer,Acting Assigned,Approved,No,,2026-11-01,,,2026-10-27
-HRU-20261027-R211,134,Customer Service,Section Manager,Customer Service Manager,1,Yes,Internal Transfer,Shared Responsibility,Pending Approval,No,,2026-01-11,คุณศุภพิชญ์ ธงช้าง,,2026-10-27
-HRU-20261027-R212,134,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,Hold,Shared Responsibility,Not Applicable,No,,,,,2026-10-27
-HRU-20261027-R213,134,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,Hold,Shared Responsibility,Not Applicable,No,,,,,2026-10-27
-HRU-20261027-R214,134,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R215,136,Bakery,Section Manager,Bakery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R216,136,Butchery,Section Manager,Butchery Manager,1,No,Internal Transfer,Acting Assigned,Candidate Identified,No,,2026-11-01,คุณจิตติมา ผิวอ่อนดี AFSSM ST.136,,2026-10-27
-HRU-20261027-R217,136,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R218,136,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R219,136,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R220,136,Goods Receiving,Section Manager,GR Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,คุณอัคพล กันยะติ๊บ SM-GR ปัจจุบันมีผลลาออก 16/11/2026,,2026-10-27
-HRU-20261027-R221,137,General Affair,Section Manager,GA Manager,1,No,Internal Promote,Acting Assigned,Under Assessment,No,,2027-01-03,,,2026-10-27
-HRU-20261027-R222,138,Butchery,Section Manager,Butchery Manager,1,No,Internal Promote,Acting Assigned,Under Assessment,No,,2026-11-16,,,2026-10-27
-HRU-20261027-R223,139,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,Internal Promote,No Coverage,Candidate Identified,Parallel Search,,,,,2026-10-27
-HRU-20261027-R224,141,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,,Plan Promote น.ส.ณัฐธิดา บุญฤทธิ์ Supv.-Frozen,,2026-10-27
-HRU-20261027-R225,141,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,,Plan Promote น.ส.กุลปรียา พงษ์เจริญ Supv.-FV,,2026-10-27
-HRU-20261027-R226,142,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,,Recruiting,,,,2026-10-27
-HRU-20261027-R227,143,Butchery,Section Manager,Butchery Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-11-16,Plan Promote น.ส.อภิสรา กุลโอฬาร,,2026-10-27
-HRU-20261027-R228,143,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,Hold,Shared Responsibility,Not Applicable,No,,,,,2026-10-27
-HRU-20261027-R229,145,ASGM,ASGM,Assistant Store General Manager,1,No,Internal Promote,Acting Assigned,Candidate Identified,No,,,,,2026-10-27
-HRU-20261027-R230,145,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R231,145,HR,Section Manager,HR Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R232,146,Butchery,Section Manager,Butchery Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,,,2027-01-01,,,2026-10-27
-HRU-20261027-R233,146,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R234,148,ASGM,ASGM,Assistant Store General Manager,1,Yes,Internal Promote,No Coverage,Candidate Identified,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R235,149,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R236,149,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R237,149,O2O Operation,Section Manager,O2O Operations Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R238,150,SGM,SGM,Store General Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R239,150,ASGM,ASGM,Assistant Store General Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,2026-12-01,,,2026-10-27
-HRU-20261027-R240,150,Non Fresh,Section Manager,Non Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R241,151,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-12-01,,,2026-10-27
-HRU-20261027-R242,151,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R243,152,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R244,152,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R245,152,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R246,153,Butchery,Section Manager,Butchery Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R247,153,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,Parallel Search,,,,,2026-10-27
-HRU-20261027-R248,153,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R249,153,Goods Receiving,Section Manager,GR Manager,1,Yes,External Recruit,Shared Responsibility,Under Assessment,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R250,153,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R251,154,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,,Recruiting,,,,2026-10-27
-HRU-20261027-R252,154,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R253,154,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,Hold,Shared Responsibility,Not Applicable,No,,,,,2026-10-27
-HRU-20261027-R254,155,ASGM,ASGM,Assistant Store General Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R255,155,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,No,,2026-01-12,,,2026-10-27
-HRU-20261027-R256,155,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R257,156,Frozen,Section Manager,Frozen & Dairy Manager,1,No,,,,,,,,,2026-10-27
-HRU-20261027-R258,156,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R259,156,Goods Receiving,Section Manager,GR Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Onboarding,,,,2026-10-27
-HRU-20261027-R260,156,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Onboarding,,,,2026-10-27
-HRU-20261027-R261,156,B2B Sales,Section Manager,Sales Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R262,157,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R263,157,Customer Service,Section Manager,Customer Service Manager,1,Yes,Internal Transfer,No Coverage,Pending Approval,No,,,,,2026-10-27
-HRU-20261027-R264,157,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R265,157,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,Internal Promote,No Coverage,Pending Approval,No,,,,,2026-10-27
-HRU-20261027-R266,158,ASGM,ASGM,Assistant Store General Manager,1,Yes,External Recruit,No Coverage,No Candidate,No,Recruiting,,,,2026-10-27
-HRU-20261027-R267,158,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,Yes,Hold,Shared Responsibility,Not Applicable,Parallel Search,,,,,2026-10-27
-HRU-20261027-R268,158,Bakery,Section Manager,Bakery Manager,1,Yes,Hold,No Coverage,No Candidate,No,,,,,2026-10-27
-HRU-20261027-R269,159,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,,,,2026-10-27
-HRU-20261027-R270,159,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R271,159,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R272,159,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,,,,2026-10-27
-HRU-20261027-R273,160,Bakery,Section Manager,Bakery Manager,1,No,Internal Promote,Acting Assigned,Under Assessment,,,,,,2026-10-27
-HRU-20261027-R274,160,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,2026-01-11,,,2026-10-27
-HRU-20261027-R275,160,Frozen,Section Manager,Frozen & Dairy Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,2026-01-12,,,2026-10-27
-HRU-20261027-R276,160,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,2026-01-12,,,2026-10-27
-HRU-20261027-R277,162,B2B Sales,Sales Manager,Sales Manager,1,Yes,Internal Promote,Acting Assigned,Under Assessment,Parallel Search,,2027-01-01,,,2026-10-27
-HRU-20261027-R278,162,Customer Service,Section Manager,Customer Service Manager,1,Yes,Internal Transfer,Acting Assigned,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R279,162,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,Internal Transfer,Acting Assigned,Pending Approval,No,,2026-01-11,,,2026-10-27
-HRU-20261027-R280,162,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R281,163,ASGM,ASGM,Assistant Store General Manager,1,No,Internal Promote,Acting Assigned,Approved,No,,2026-01-11,,,2026-10-27
-HRU-20261027-R282,163,Bakery,Section Manager,Bakery Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R283,164,B2B Sales,Sales Manager,Sales Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,2027-01-01,,,2026-10-27
-HRU-20261027-R284,164,Butchery,Section Manager,Butchery Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,2027-01-01,,,2026-10-27
-HRU-20261027-R285,164,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,2027-01-01,,,2026-10-27
-HRU-20261027-R286,164,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R287,164,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,2027-01-01,,,2026-10-27
-HRU-20261027-R288,164,O2O Operation,Section Manager,O2O Operations Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,2027-01-01,,,2026-10-27
-HRU-20261027-R289,164,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,2027-01-01,,,2026-10-27
-HRU-20261027-R290,165,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,Internal Promote,Acting Assigned,Pending Approval,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R291,165,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R292,165,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R293,165,B2B Sales,Section Manager,Sales Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R294,166,O2O Delivery,Section Manager,O2O Delivery Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,No,,2027-01-01,,,2026-10-27
-HRU-20261027-R295,167,Bakery,Section Manager,Bakery Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,แผนก Bakery ไม่มี SM /Supv.ลาออกมีผล 18/11/69 ทั้งแผนกเหลือ4คน,,2026-10-27
-HRU-20261027-R296,168,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R297,168,General Affair,Section Manager,GA Manager,1,Yes,Internal Promote,Acting Assigned,Pending Approval,No,,,,,2026-10-27
-HRU-20261027-R298,168,HR,Section Manager,HR Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R299,169,Bakery,Section Manager,Bakery Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,แผนก Bakery ไม่มี SM /Supv. ทั้งแผนกเหลือ2คน,,2026-10-27
-HRU-20261027-R300,169,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,แผนกไม่มี SM ทั้งแผนกเหลือ 5 คน,,2026-10-27
-HRU-20261027-R301,169,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R302,169,General Affair,Section Manager,GA Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Yes,Recruiting,,แผนก GA ไม่มี SM /Supv. ทั้งแผนกเหลือ2คน,,2026-10-27
-HRU-20261027-R303,170,Customer Service,Section Manager,Customer Service Manager,1,Yes,Internal Promote,Shared Responsibility,Under Assessment,Parallel Search,,2027-01-01,,,2026-10-27
-HRU-20261027-R304,171,Bakery,Section Manager,Bakery Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,2026-01-12,อยู่หว่างการประเมิน Project,,2026-10-27
-HRU-20261027-R305,171,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,Internal Promote,Acting Assigned,Candidate Identified,No,,2026-01-12,อยู่หว่างการประเมิน Project,,2026-10-27
-HRU-20261027-R306,172,Customer Service,Section Manager,Customer Service Manager,1,No,Internal Promote,Acting Assigned,Under Assessment,No,,,อยู่หว่างการประเมิน Project,,2026-10-27
-HRU-20261027-R307,172,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,No,Internal Promote,Acting Assigned,Under Assessment,No,,,อยู่หว่างการประเมิน Project,,2026-10-27
-HRU-20261027-R308,172,Goods Receiving,Section Manager,GR Manager,1,Yes,External Recruit,Shared Responsibility,No Candidate,Parallel Search,Recruiting,,,,2026-10-27
-HRU-20261027-R309,172,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,Hold,Shared Responsibility,No Candidate,No,,,,,2026-10-27
-HRU-20261027-R310,174,ASGM,ASGM,Assistant Store General Manager,1,No,Internal Promote,Acting Assigned,Approved,,,2026-01-11,,,2026-10-27
-HRU-20261027-R311,174,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,No,,,,,,,,,2026-10-27
-HRU-20261027-R312,174,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,External Recruit,Acting Assigned,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R313,174,General Affair,Section Manager,GA Manager,1,No,,,,,,,,,2026-10-27
-HRU-20261027-R314,176,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R315,176,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R316,176,Fresh Food,Fresh Manager,Fresh Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R317,064,ASGM,ASGM,Assistant Store General Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R318,055,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R319,036,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R320,036,ASGM,ASGM,Assistant Store General Manager,1,Yes,Hold,Shared Responsibility,No Candidate,Yes,,,,,2026-10-27
-HRU-20261027-R321,060,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R322,031,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Yes,External Recruit,No Coverage,No Candidate,Yes,Recruiting,,,,2026-10-27
-HRU-20261027-R323,031,Butchery,Section Manager,Butchery Manager,1,Yes,,Shared Responsibility,No Candidate,Yes,,,,,2026-10-27
+source_key,store_code,department,level,position_title,headcount,fulfillment_plan,internal_status,recruitment_status,hr_remark,recruit_remark,last_confirmed_on
+HRU-20261027-R002,001,B2B Sales,Sales Manager,Sales Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R003,001,Butchery,Section Manager,Butchery Manager,1,Internal Promote,Under Assessment,,รอ GM Approve,,2026-10-27
+HRU-20261027-R004,001,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Internal Promote,Under Assessment,,รอ GM Approve,,2026-10-27
+HRU-20261027-R005,001,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Internal Promote,Under Assessment,,รอ GM Approve,,2026-10-27
+HRU-20261027-R006,002,Bakery,Section Manager,Bakery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R007,002,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,External Recruit,,Recruiting,,,2026-10-27
+HRU-20261027-R008,002,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R009,004,Bakery,Section Manager,Bakery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R010,004,Butchery,Section Manager,Butchery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R011,004,General Affair,Section Manager,GA Manager,1,Cancel / No Replacement,Approved,Hiring,,รอผล offer,2026-10-27
+HRU-20261027-R012,004,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Cancel / No Replacement,,,ได้พนักงานเรียบร้อย เริ่มงาน 22/10/2026,,2026-10-27
+HRU-20261027-R013,005,Butchery,Section Manager,Butchery Manager,1,Hold,No Candidate,,,,2026-10-27
+HRU-20261027-R014,005,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Hold,No Candidate,,,,2026-10-27
+HRU-20261027-R015,006,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,ปัจจุบันสาขาในเขตมาช่วย Support และทางสาขาได้ประกาศหาผู้สมัครภายนอกอีกทาง,,2026-10-27
+HRU-20261027-R016,006,Goods Receiving,Section Manager,GR Manager,1,External Recruit,No Candidate,Hiring,ปัจจุบันสาขาในเขตมาช่วย Support และทางสาขาได้ประกาศหาผู้สมัครภายนอกอีกทาง,,2026-10-27
+HRU-20261027-R017,007,Goods Receiving,Section Manager,GR Manager,1,Internal Promote,Under Assessment,,ทำโปรเจคเสร็จแล้ว รอคิวนัดสัมภาษณ์,,2026-10-27
+HRU-20261027-R018,008,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R019,008,O2O Delivery,Section Manager,O2O Delivery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R020,009,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Internal Promote,Under Assessment,,รอ GM Approve,,2026-10-27
+HRU-20261027-R021,010,Credit Sales,Section Manager,Key Account Manager,1,Parallel Search,Under Assessment,,,,2026-10-27
+HRU-20261027-R022,010,Frozen,Section Manager,Frozen & Dairy Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R023,010,O2O Operation,Section Manager,O2O Operations Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R024,011,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R025,012,Bakery,Section Manager,Bakery Manager,1,Cancel / No Replacement,Pending Approval,,,,2026-10-27
+HRU-20261027-R026,012,Credit Sales,Section Manager,Key Account Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R027,013,Customer Service,Section Manager,Customer Service Manager,1,External Recruit,Under Assessment,Recruiting,,,2026-10-27
+HRU-20261027-R028,013,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,Cancel / No Replacement,Candidate Identified,,,,2026-10-27
+HRU-20261027-R029,014,O2O Operation,Section Manager,O2O Operations Manager,1,Cancel / No Replacement,Not Applicable,,,,2026-10-27
+HRU-20261027-R030,018,ASGM,ASGM,Assistant Store General Manager,1,Cancel / No Replacement,Not Applicable,,,,2026-10-27
+HRU-20261027-R031,018,Credit Sales,Section Manager,Key Account Manager,1,Cancel / No Replacement,Not Applicable,,,,2026-10-27
+HRU-20261027-R032,018,Fresh Food,Fresh Manager,Fresh Manager,1,Cancel / No Replacement,Not Applicable,,,,2026-10-27
+HRU-20261027-R033,018,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R034,019,General Affair,Section Manager,GA Manager,1,Cancel / No Replacement,No Candidate,,,,2026-10-27
+HRU-20261027-R035,021,Credit Sales,Section Manager,Key Account Manager,1,,,,,,2026-10-27
+HRU-20261027-R036,021,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,,,,,,2026-10-27
+HRU-20261027-R037,021,O2O Operation,Section Manager,O2O Operations Manager,1,,,,,,2026-10-27
+HRU-20261027-R038,023,O2O Delivery,Section Manager,O2O Delivery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R039,024,ASGM,ASGM,Assistant Store General Manager,2,Internal Promote,Candidate Identified,,รอการสัมภาษณ์ 1 ท่าน ขาดอีก 1 ท่าน แต่ยังไม่มีกำหนดสัมภาษณ์,,2026-10-27
+HRU-20261027-R040,024,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Internal Promote,Candidate Identified,,Order ไม่ถึง 500,,2026-10-27
+HRU-20261027-R041,024,Fresh Food,Fresh Manager,Fresh Manager,1,Internal Promote,Under Assessment,,FM ปัจจุบัน รอสัมภาษณ์ Promote ASGM ยังไม่มีกำหนดสัมภาษณ์,,2026-10-27
+HRU-20261027-R042,025,Fresh Food,Fresh Manager,Fresh Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R043,027,O2O Delivery,Section Manager,O2O Delivery Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R044,027,O2O Operation,Section Manager,O2O Operations Manager,1,Cancel / No Replacement,Not Applicable,,,,2026-10-27
+HRU-20261027-R045,028,O2O Operation,Section Manager,O2O Operations Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R046,028,ASGM,ASGM,Assistant Store General Manager,1,External Recruit,No Candidate,Recruiting,มีผลลาออกวันที่01/11/2026,,2026-10-27
+HRU-20261027-R047,031,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R048,031,ASGM,ASGM,Assistant Store General Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R049,032,Fresh Food,Fresh Manager,Fresh Manager,1,Internal Promote,Candidate Identified,,ปัจจุบัน SM Fish Acting รอนัดสัมภาษณ์กับทาง AM และ OD,,2026-10-27
+HRU-20261027-R050,033,B2B Sales,Sales Manager,Sales Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R051,033,Bakery,Section Manager,Bakery Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R052,033,O2O Operation,Section Manager,O2O Operations Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R053,035,General Affair,Section Manager,GA Manager,1,Cancel / No Replacement,,,พนักงานเริ่มงาน 1/12/2026,,2026-10-27
+HRU-20261027-R054,035,O2O Operation,Section Manager,O2O Operations Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R055,037,Bakery,Section Manager,Bakery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R056,038,Butchery,Section Manager,Butchery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R057,038,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R058,038,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R059,038,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R060,039,Bakery,Section Manager,Bakery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R061,039,Butchery,Section Manager,Butchery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R062,039,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R063,039,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R064,039,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R065,036,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R066,040,Butchery,Section Manager,Butchery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R067,040,Frozen,Section Manager,Frozen & Dairy Manager,1,Parallel Search,No Candidate,,,,2026-10-27
+HRU-20261027-R068,040,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R069,043,Butchery,Section Manager,Butchery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R070,043,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R071,044,Credit Sales,Section Manager,Key Account Manager,1,Cancel / No Replacement,Candidate Identified,,ดำเนินการคีย์โปรโมทในระบบแล้วและมีผลวันที่ 1/11/26,,2026-10-27
+HRU-20261027-R072,045,Butchery,Section Manager,Butchery Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R073,046,Butchery,Section Manager,Butchery Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R074,046,Credit Sales,Section Manager,Key Account Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R075,046,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R076,047,O2O Delivery,Section Manager,O2O Delivery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R077,048,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R078,048,Fresh Food,Fresh Manager,Fresh Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R079,048,Frozen,Section Manager,Frozen & Dairy Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R080,048,O2O Delivery,Section Manager,O2O Delivery Manager,1,Cancel / No Replacement,,,โยกย้าย SM.O2O Operation to SM.Delivery มีผล 16/11/2026,,2026-10-27
+HRU-20261027-R081,050,Credit Sales,Section Manager,Key Account Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R082,051,B2B Sales,Sales Manager,Sales Manager,1,Internal Promote,Pending Approval,,PM KAM มีผล 1/12/2026,,2026-10-27
+HRU-20261027-R083,051,Butchery,Section Manager,Butchery Manager,1,External Recruit,Not Applicable,Recruiting,,,2026-10-27
+HRU-20261027-R084,051,Frozen,Section Manager,Frozen & Dairy Manager,1,External Recruit,Not Applicable,Recruiting,,,2026-10-27
+HRU-20261027-R085,051,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,External Recruit,Not Applicable,Recruiting,,,2026-10-27
+HRU-20261027-R086,051,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R087,051,O2O Operation,Section Manager,O2O Operations Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R088,052,O2O Operation,Section Manager,O2O Operations Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R089,053,Butchery,Section Manager,Butchery Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R090,053,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R091,053,O2O Delivery,Section Manager,O2O Delivery Manager,1,Parallel Search,Candidate Identified,Recruiting,,,2026-10-27
+HRU-20261027-R092,054,ASGM,ASGM,Assistant Store General Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R093,054,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R094,054,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R095,054,O2O Delivery,Section Manager,O2O Delivery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R096,054,O2O Operation,Section Manager,O2O Operations Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R097,055,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R098,055,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R099,055,Goods Receiving,Section Manager,GR Manager,1,Internal Transfer,Candidate Identified,,,,2026-10-27
+HRU-20261027-R100,055,Non Food 1,Section Manager,Non-Foods 1 Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R101,056,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R102,057,ASGM,ASGM,Assistant Store General Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R103,057,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,Approved,Recruiting,สัมภาษณ์กับ AM แล้ว บุคคลภายนอก,,2026-10-27
+HRU-20261027-R104,059,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R105,059,O2O Delivery,Section Manager,O2O Delivery Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R106,061,ASGM,ASGM,Assistant Store General Manager,1,Internal Promote,Under Assessment,,รอคิวเข้าสัมภาษณ์กับ AM 5.11.2026,,2026-10-27
+HRU-20261027-R107,061,Bakery,Section Manager,Bakery Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R108,061,Butchery,Section Manager,Butchery Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R109,061,O2O Delivery,Section Manager,O2O Delivery Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R110,062,O2O Delivery,Section Manager,O2O Delivery Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R111,064,Bakery,Section Manager,Bakery Manager,1,Cancel / No Replacement,Under Assessment,,,,2026-10-27
+HRU-20261027-R112,064,General Affair,Section Manager,GA Manager,1,Cancel / No Replacement,Candidate Identified,,,,2026-10-27
+HRU-20261027-R113,064,Non Fresh,Section Manager,Non Fresh Manager,1,Cancel / No Replacement,Under Assessment,,,,2026-10-27
+HRU-20261027-R114,065,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R115,066,ASGM,ASGM,Assistant Store General Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R116,066,O2O Delivery,Section Manager,O2O Delivery Manager,1,Cancel / No Replacement,,,ไม่มีแผนกนี้ในสาขาแล่้ว,,2026-10-27
+HRU-20261027-R117,067,O2O Delivery,Section Manager,O2O Delivery Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R118,067,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R119,067,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R120,068,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R121,068,O2O Delivery,Section Manager,O2O Delivery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R122,069,General Affair,Section Manager,GA Manager,1,Cancel / No Replacement,Pending Approval,,ติดตามการ approve ตาม Step,,2026-10-27
+HRU-20261027-R123,070,Fresh Food,Fresh Manager,Fresh Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R124,072,Bakery,Section Manager,Bakery Manager,1,Parallel Search,Under Assessment,,,,2026-10-27
+HRU-20261027-R125,072,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,Hold,,,,,2026-10-27
+HRU-20261027-R126,073,O2O Operation,Section Manager,O2O Operations Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R127,074,ASGM,ASGM,Assistant Store General Manager,1,Cancel / No Replacement,No Candidate,,,,2026-10-27
+HRU-20261027-R128,074,Credit Sales,Section Manager,Key Account Manager,1,Hold,No Candidate,,,,2026-10-27
+HRU-20261027-R129,074,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,Cancel / No Replacement,Candidate Identified,,,,2026-10-27
+HRU-20261027-R130,074,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Cancel / No Replacement,Candidate Identified,,,,2026-10-27
+HRU-20261027-R131,074,Frozen,Section Manager,Frozen & Dairy Manager,1,Cancel / No Replacement,Candidate Identified,,,,2026-10-27
+HRU-20261027-R132,075,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R133,075,Frozen,Section Manager,Frozen & Dairy Manager,1,Internal Transfer,Under Assessment,,,,2026-10-27
+HRU-20261027-R134,075,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Internal Transfer,Under Assessment,,,,2026-10-27
+HRU-20261027-R135,076,Butchery,Section Manager,Butchery Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R136,076,O2O Delivery,Section Manager,O2O Delivery Manager,1,Parallel Search,Under Assessment,,,,2026-10-27
+HRU-20261027-R137,078,Bakery,Section Manager,Bakery Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R138,078,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,External Recruit,Not Applicable,Recruiting,,,2026-10-27
+HRU-20261027-R139,080,Frozen,Section Manager,Frozen & Dairy Manager,1,Parallel Search,Not Applicable,Recruiting,,,2026-10-27
+HRU-20261027-R140,080,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Parallel Search,Under Assessment,,,,2026-10-27
+HRU-20261027-R141,082,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,Internal Transfer,Candidate Identified,,,,2026-10-27
+HRU-20261027-R142,082,Fresh Food,Fresh Manager,Fresh Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R143,083,O2O Operation,Section Manager,O2O Operations Manager,1,Hold,Not Applicable,,,,2026-10-27
+HRU-20261027-R144,084,Frozen,Section Manager,Frozen & Dairy Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R145,084,Goods Receiving,Section Manager,GR Manager,1,Hold,,,,,2026-10-27
+HRU-20261027-R146,086,ASGM,ASGM,Assistant Store General Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R147,086,Bakery,Section Manager,Bakery Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R148,087,General Affair,Section Manager,GA Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R149,087,O2O Delivery,Section Manager,O2O Delivery Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R150,089,B2B Sales,Sales Manager,Sales Manager,1,Cancel / No Replacement,Not Applicable,,ไม่มีแผนกนี้ในสาขาแล้ว,,2026-10-27
+HRU-20261027-R151,089,O2O Delivery,Section Manager,O2O Delivery Manager,1,Cancel / No Replacement,Not Applicable,,ไม่มีแผนกนี้ในสาขาแล่้ว,,2026-10-27
+HRU-20261027-R152,101,ASGM,ASGM,Assistant Store General Manager,1,Internal Promote,Candidate Identified,,พนักงานอยู่ระหว่างการลาคลอด,,2026-10-27
+HRU-20261027-R153,101,B2B Sales,Section Manager,Sales Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R154,101,General Affair,Section Manager,GA Manager,1,Hold,Not Applicable,,,,2026-10-27
+HRU-20261027-R155,101,Non Fresh,Section Manager,Non Fresh Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R156,102,Fresh Food,Fresh Manager,Fresh Manager,1,Hold,Not Applicable,,,,2026-10-27
+HRU-20261027-R157,103,O2O Operation,Section Manager,O2O Operations Manager,1,Cancel / No Replacement,Candidate Identified,,อยูู่่ระหว่างเปลี่ยนตำแหน่ง,,2026-10-27
+HRU-20261027-R158,105,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R159,105,Non Fresh,Section Manager,Non Fresh Manager,1,Internal Transfer,Pending Approval,,,,2026-10-27
+HRU-20261027-R160,106,Fresh Food,Fresh Manager,Fresh Manager,1,Parallel Search,Not Applicable,Recruiting,,,2026-10-27
+HRU-20261027-R161,106,Frozen,Section Manager,Frozen & Dairy Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R162,107,Butchery,Section Manager,Butchery Manager,1,Internal Transfer,Candidate Identified,,,,2026-10-27
+HRU-20261027-R163,108,Bakery,Section Manager,Bakery Manager,1,Parallel Search,Under Assessment,Recruiting,,,2026-10-27
+HRU-20261027-R164,108,Frozen,Section Manager,Frozen & Dairy Manager,1,Cancel / No Replacement,,,มีการโอนย้าย SM ภายใน,,2026-10-27
+HRU-20261027-R165,108,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R166,108,Goods Receiving,Section Manager,GR Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R167,108,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Internal Transfer,Pending Approval,,อยู่ระหว่างการรอคิวนัสสัมภาษณ์ โปรโมท,,2026-10-27
+HRU-20261027-R168,109,Credit Sales,Section Manager,Key Account Manager,1,Parallel Search,No Candidate,Recruiting,Level 17,,2026-10-27
+HRU-20261027-R169,109,Frozen,Section Manager,Frozen & Dairy Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R170,109,O2O Delivery,Section Manager,O2O Delivery Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R171,110,Frozen,Section Manager,Frozen & Dairy Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R172,110,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,External Recruit,,Recruiting,,,2026-10-27
+HRU-20261027-R173,111,Bakery,Section Manager,Bakery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R174,111,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R175,111,Goods Receiving,Section Manager,GR Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R176,113,Butchery,Section Manager,Butchery Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R177,113,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Internal Promote,Candidate Identified,,พนักงานอยู่ในช่วงเร่งทำผลงาน,,2026-10-27
+HRU-20261027-R178,114,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R179,115,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Internal Promote,Pending Approval,,,,2026-10-27
+HRU-20261027-R180,115,O2O Operation,Section Manager,O2O Operations Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R181,118,ASGM,ASGM,Assistant Store General Manager,1,Parallel Search,No Candidate,,,,2026-10-27
+HRU-20261027-R182,120,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R183,120,HR,Section Manager,HR Manager,1,Internal Transfer,Pending Approval,,,,2026-10-27
+HRU-20261027-R184,120,O2O Operation,Section Manager,O2O Operations Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R185,121,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R186,121,General Affair,Section Manager,GA Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R187,122,ASGM,ASGM,Assistant Store General Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R188,122,General Affair,Section Manager,GA Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R189,123,Non Fresh,Section Manager,Non Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R190,125,B2B Sales,Section Manager,Sales Manager,1,Cancel / No Replacement,,,ปัจจุบันทางสาขาไม่มีตำแหน่ง SM.B2B Sales,,2026-10-27
+HRU-20261027-R191,125,Butchery,Section Manager,Butchery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R192,126,Customer Service,Section Manager,Customer Service Manager,1,,,,,,2026-10-27
+HRU-20261027-R193,126,Non Fresh,Section Manager,Non Fresh Manager,1,,,,,,2026-10-27
+HRU-20261027-R194,127,ASGM,ASGM,Assistant Store General Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R195,127,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,SM-GA คนปัจจุบันแจ้งลาออกมีผล 24/11/2569,,2026-10-27
+HRU-20261027-R196,128,Bakery,Section Manager,Bakery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R197,128,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,Cancel / No Replacement,Candidate Identified,,SM. GR TF. SM. DF1,,2026-10-27
+HRU-20261027-R198,128,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R199,128,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R200,128,O2O Delivery,Section Manager,O2O Delivery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R201,128,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R202,130,ASGM,ASGM,Assistant Store General Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R203,130,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R204,130,Non Fresh,Section Manager,Non Fresh Manager,1,Internal Transfer,Candidate Identified,,,,2026-10-27
+HRU-20261027-R205,131,B2B Sales,Section Manager,Sales Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R206,131,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R207,132,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R208,133,Customer Service,Section Manager,Customer Service Manager,1,Internal Promote,Approved,,คุณสุวิลัยพร สะสม,,2026-10-27
+HRU-20261027-R209,133,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Internal Promote,Candidate Identified,,รอคิวเข้าสัมภาษณ์กับ AM,,2026-10-27
+HRU-20261027-R210,133,Frozen,Section Manager,Frozen & Dairy Manager,1,Cancel / No Replacement,Approved,,,,2026-10-27
+HRU-20261027-R211,134,Customer Service,Section Manager,Customer Service Manager,1,Internal Transfer,Pending Approval,,คุณศุภพิชญ์ ธงช้าง,,2026-10-27
+HRU-20261027-R212,134,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Hold,Not Applicable,,,,2026-10-27
+HRU-20261027-R213,134,Frozen,Section Manager,Frozen & Dairy Manager,1,Hold,Not Applicable,,,,2026-10-27
+HRU-20261027-R214,134,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R215,136,Bakery,Section Manager,Bakery Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R216,136,Butchery,Section Manager,Butchery Manager,1,Cancel / No Replacement,Candidate Identified,,คุณจิตติมา ผิวอ่อนดี AFSSM ST.136,,2026-10-27
+HRU-20261027-R217,136,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R218,136,Frozen,Section Manager,Frozen & Dairy Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R219,136,General Affair,Section Manager,GA Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R220,136,Goods Receiving,Section Manager,GR Manager,1,Parallel Search,No Candidate,Recruiting,คุณอัคพล กันยะติ๊บ SM-GR ปัจจุบันมีผลลาออก 16/11/2026,,2026-10-27
+HRU-20261027-R221,137,General Affair,Section Manager,GA Manager,1,Cancel / No Replacement,Under Assessment,,,,2026-10-27
+HRU-20261027-R222,138,Butchery,Section Manager,Butchery Manager,1,Cancel / No Replacement,Under Assessment,,,,2026-10-27
+HRU-20261027-R223,139,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Parallel Search,Candidate Identified,,,,2026-10-27
+HRU-20261027-R224,141,Frozen,Section Manager,Frozen & Dairy Manager,1,Internal Promote,Under Assessment,,Plan Promote น.ส.ณัฐธิดา บุญฤทธิ์ Supv.-Frozen,,2026-10-27
+HRU-20261027-R225,141,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Internal Promote,Under Assessment,,Plan Promote น.ส.กุลปรียา พงษ์เจริญ Supv.-FV,,2026-10-27
+HRU-20261027-R226,142,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R227,143,Butchery,Section Manager,Butchery Manager,1,Internal Promote,Under Assessment,,Plan Promote น.ส.อภิสรา กุลโอฬาร,,2026-10-27
+HRU-20261027-R228,143,O2O Delivery,Section Manager,O2O Delivery Manager,1,Hold,Not Applicable,,,,2026-10-27
+HRU-20261027-R229,145,ASGM,ASGM,Assistant Store General Manager,1,Cancel / No Replacement,Candidate Identified,,,,2026-10-27
+HRU-20261027-R230,145,Butchery,Section Manager,Butchery Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R231,145,HR,Section Manager,HR Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R232,146,Butchery,Section Manager,Butchery Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R233,146,O2O Delivery,Section Manager,O2O Delivery Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R234,148,ASGM,ASGM,Assistant Store General Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R235,149,Butchery,Section Manager,Butchery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R236,149,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R237,149,O2O Operation,Section Manager,O2O Operations Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R238,150,SGM,SGM,Store General Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R239,150,ASGM,ASGM,Assistant Store General Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R240,150,Non Fresh,Section Manager,Non Fresh Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R241,151,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R242,151,General Affair,Section Manager,GA Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R243,152,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R244,152,O2O Delivery,Section Manager,O2O Delivery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R245,152,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R246,153,Butchery,Section Manager,Butchery Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R247,153,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,Parallel Search,Under Assessment,,,,2026-10-27
+HRU-20261027-R248,153,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R249,153,Goods Receiving,Section Manager,GR Manager,1,Parallel Search,Under Assessment,Recruiting,,,2026-10-27
+HRU-20261027-R250,153,Non Food 1,Section Manager,Non-Foods 1 Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R251,154,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R252,154,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R253,154,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Hold,Not Applicable,,,,2026-10-27
+HRU-20261027-R254,155,ASGM,ASGM,Assistant Store General Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R255,155,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R256,155,General Affair,Section Manager,GA Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R257,156,Frozen,Section Manager,Frozen & Dairy Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R258,156,General Affair,Section Manager,GA Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R259,156,Goods Receiving,Section Manager,GR Manager,1,External Recruit,No Candidate,Onboarding,,,2026-10-27
+HRU-20261027-R260,156,O2O Delivery,Section Manager,O2O Delivery Manager,1,External Recruit,No Candidate,Onboarding,,,2026-10-27
+HRU-20261027-R261,156,B2B Sales,Section Manager,Sales Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R262,157,Butchery,Section Manager,Butchery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R263,157,Customer Service,Section Manager,Customer Service Manager,1,Internal Transfer,Pending Approval,,,,2026-10-27
+HRU-20261027-R264,157,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R265,157,O2O Delivery,Section Manager,O2O Delivery Manager,1,Internal Promote,Pending Approval,,,,2026-10-27
+HRU-20261027-R266,158,ASGM,ASGM,Assistant Store General Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R267,158,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,Hold,Not Applicable,,,,2026-10-27
+HRU-20261027-R268,158,Bakery,Section Manager,Bakery Manager,1,Hold,No Candidate,,,,2026-10-27
+HRU-20261027-R269,159,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R270,159,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R271,159,Frozen,Section Manager,Frozen & Dairy Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R272,159,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Internal Promote,Candidate Identified,,,,2026-10-27
+HRU-20261027-R273,160,Bakery,Section Manager,Bakery Manager,1,Cancel / No Replacement,Under Assessment,,,,2026-10-27
+HRU-20261027-R274,160,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R275,160,Frozen,Section Manager,Frozen & Dairy Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R276,160,O2O Delivery,Section Manager,O2O Delivery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R277,162,B2B Sales,Sales Manager,Sales Manager,1,Parallel Search,Under Assessment,,,,2026-10-27
+HRU-20261027-R278,162,Customer Service,Section Manager,Customer Service Manager,1,Internal Transfer,Under Assessment,,,,2026-10-27
+HRU-20261027-R279,162,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Internal Transfer,Pending Approval,,,,2026-10-27
+HRU-20261027-R280,162,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R281,163,ASGM,ASGM,Assistant Store General Manager,1,Cancel / No Replacement,Approved,,,,2026-10-27
+HRU-20261027-R282,163,Bakery,Section Manager,Bakery Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R283,164,B2B Sales,Sales Manager,Sales Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R284,164,Butchery,Section Manager,Butchery Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R285,164,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R286,164,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R287,164,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R288,164,O2O Operation,Section Manager,O2O Operations Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R289,164,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R290,165,Fresh Food,Fresh Manager,Fresh Manager,1,Internal Promote,Pending Approval,,,,2026-10-27
+HRU-20261027-R291,165,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R292,165,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R293,165,B2B Sales,Section Manager,Sales Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R294,166,O2O Delivery,Section Manager,O2O Delivery Manager,1,Internal Promote,Under Assessment,,,,2026-10-27
+HRU-20261027-R295,167,Bakery,Section Manager,Bakery Manager,1,External Recruit,No Candidate,Recruiting,แผนก Bakery ไม่มี SM /Supv.ลาออกมีผล 18/11/69 ทั้งแผนกเหลือ4คน,,2026-10-27
+HRU-20261027-R296,168,Fish & Seafood,Section Manager,Fish & Seafood Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R297,168,General Affair,Section Manager,GA Manager,1,Internal Promote,Pending Approval,,,,2026-10-27
+HRU-20261027-R298,168,HR,Section Manager,HR Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R299,169,Bakery,Section Manager,Bakery Manager,1,External Recruit,No Candidate,Recruiting,แผนก Bakery ไม่มี SM /Supv. ทั้งแผนกเหลือ2คน,,2026-10-27
+HRU-20261027-R300,169,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,External Recruit,No Candidate,Recruiting,แผนกไม่มี SM ทั้งแผนกเหลือ 5 คน,,2026-10-27
+HRU-20261027-R301,169,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R302,169,General Affair,Section Manager,GA Manager,1,External Recruit,No Candidate,Recruiting,แผนก GA ไม่มี SM /Supv. ทั้งแผนกเหลือ2คน,,2026-10-27
+HRU-20261027-R303,170,Customer Service,Section Manager,Customer Service Manager,1,Parallel Search,Under Assessment,,,,2026-10-27
+HRU-20261027-R304,171,Bakery,Section Manager,Bakery Manager,1,Internal Promote,Candidate Identified,,อยู่หว่างการประเมิน Project,,2026-10-27
+HRU-20261027-R305,171,Fresh Food,Fresh Manager,Fresh Manager,1,Internal Promote,Candidate Identified,,อยู่หว่างการประเมิน Project,,2026-10-27
+HRU-20261027-R306,172,Customer Service,Section Manager,Customer Service Manager,1,Cancel / No Replacement,Under Assessment,,อยู่หว่างการประเมิน Project,,2026-10-27
+HRU-20261027-R307,172,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,Cancel / No Replacement,Under Assessment,,อยู่หว่างการประเมิน Project,,2026-10-27
+HRU-20261027-R308,172,Goods Receiving,Section Manager,GR Manager,1,Parallel Search,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R309,172,Non Food 1,Section Manager,Non-Foods 1 Manager,1,Hold,No Candidate,,,,2026-10-27
+HRU-20261027-R310,174,ASGM,ASGM,Assistant Store General Manager,1,Cancel / No Replacement,Approved,,,,2026-10-27
+HRU-20261027-R311,174,Fruit & Vegetable,Section Manager,"Fruit, Veg & Spice Manager",1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R312,174,Non Food 1,Section Manager,Non-Foods 1 Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R313,174,General Affair,Section Manager,GA Manager,1,Cancel / No Replacement,,,,,2026-10-27
+HRU-20261027-R314,176,Dry Food 2,Section Manager,Dry Foods 2 Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R315,176,Dry Food 1,Section Manager,Dry Foods 1 Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R316,176,Fresh Food,Fresh Manager,Fresh Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R317,064,ASGM,ASGM,Assistant Store General Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R318,055,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R319,036,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R320,036,ASGM,ASGM,Assistant Store General Manager,1,Hold,No Candidate,,,,2026-10-27
+HRU-20261027-R321,060,OFM,Order Fulfillment Manager,Order Fulfillment Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R322,031,Non Food 1,Section Manager,Non-Foods 1 Manager,1,External Recruit,No Candidate,Recruiting,,,2026-10-27
+HRU-20261027-R323,031,Butchery,Section Manager,Butchery Manager,1,,No Candidate,,,,2026-10-27

@@ -40,7 +40,7 @@ Not validated here (no az CLI in build sandbox): run `az bicep build` once and f
 
 ## Security — before go-live
 - Branch HR share mailbox `hrmNN@cpaxtra.co.th`. Audit log stores mandatory `acting_name` + IP. **MFA on hrmNN accounts must be confirmed with IT first.**
-- EXEC role cannot see `hr_remark` (may hold employee names, PDPA).
+- Notes / comments (`vm.vacancy_comment`, author + time recorded) may hold employee names (PDPA): EXEC can neither read nor write them.
 - Seed data = vacancy snapshot 27 Oct 2026; no personal data in repo. Replace `hrm_email` with real mailboxes before use.
 
 ## Rules

@@ -7,7 +7,7 @@ import { config } from './config.js';
 import { getPool, sql } from './db.js';
 import { publish, subscribe } from './realtime.js';
 import {
-  CORE_FIELDS, DATE_FIELDS, HR_FIELDS, LOOKUP_DOMAIN, TA_FIELDS, canCreate, canSeeRemark, canSeeStore, editableFields,
+  CORE_FIELDS, DATE_FIELDS, HR_FIELDS, INTERNAL_PLANS, LOOKUP_DOMAIN, canComment, canCreate, canSeeRemark, canSeeStore, editableFields,
   type Principal,
 } from './rbac.js';
 import { dqIssues, queueGroup, type VacancyRules } from './rules.js';
@@ -15,11 +15,10 @@ import { dqIssues, queueGroup, type VacancyRules } from './rules.js';
 declare module 'fastify' { interface FastifyRequest { principal: Principal } }
 
 const COLS = `v.vacancy_id, v.vacancy_no, v.store_code, s.name_th AS store_name, s.subregion, s.regional_group, s.area_hr,
-  v.department, v.level, v.position_title, v.headcount, v.vacancy_confirmed, v.fulfillment_plan, v.current_coverage,
-  v.internal_status, CONVERT(varchar(10), v.internal_decision_date, 23) AS internal_decision_date,
-  v.external_required, v.hr_remark, CONVERT(varchar(10), v.last_confirmed_on, 23) AS last_confirmed_on,
-  v.recruitment_status, v.recruiter, CONVERT(varchar(10), v.offer_date, 23) AS offer_date,
-  CONVERT(varchar(10), v.start_date, 23) AS start_date, v.recruit_remark, v.queue_group,
+  v.department, v.level, v.position_title, v.headcount, v.fulfillment_plan, v.internal_status,
+  v.recruitment_status, CONVERT(varchar(33), v.recruitment_status_changed_at, 127) AS recruitment_status_changed_at,
+  v.recruitment_status_changed_by, v.recruiter, CONVERT(varchar(10), v.start_date, 23) AS start_date, v.queue_group,
+  CONVERT(varchar(10), v.last_confirmed_on, 23) AS last_confirmed_on,
   CONVERT(varchar(10), v.opened_on, 23) AS opened_on, CONVERT(varchar(10), v.closed_on, 23) AS closed_on,
   CONVERT(varchar(33), v.updated_at, 127) AS updated_at, v.acting_name AS updated_by_name,
   CAST(CAST(v.row_version AS bigint) AS varchar(20)) AS row_version`;
@@ -30,7 +29,6 @@ type Row = Record<string, any>;
 function shape(p: Principal, r: Row) {
   const rules = r as unknown as VacancyRules;
   const out: Row = { ...r, dq: dqIssues(rules) };
-  if (!canSeeRemark(p.role)) delete out.hr_remark;
   return out;
 }
 
@@ -98,7 +96,7 @@ export async function createApp(): Promise<FastifyInstance> {
 
   app.get('/api/me', async req => {
     const p = req.principal;
-    return { email: p.email, name: p.displayName, role: p.role, stores: p.stores, editable: editableFields(p.role), can_create: canCreate(p.role) };
+    return { email: p.email, name: p.displayName, role: p.role, stores: p.stores, editable: editableFields(p.role), can_create: canCreate(p.role), can_comment: canComment(p.role) };
   });
 
   app.get('/api/lookups', async req => {
@@ -166,6 +164,8 @@ export async function createApp(): Promise<FastifyInstance> {
     if (typeof b.row_version !== 'string' || !/^\d{1,19}$/.test(b.row_version)) return reply.code(400).send({ error: 'row_version_required', got: typeof b.row_version === 'string' ? b.row_version.length : typeof b.row_version });
     const [clean, errors] = await cleanFields(changes, allowed);
     if (errors.length) return reply.code(422).send({ error: 'validation', errors });
+    // Promote/Transfer status only applies to Internal Promote / Transfer plans: clear it when the plan moves elsewhere
+    if ('fulfillment_plan' in clean && !INTERNAL_PLANS.has(clean.fulfillment_plan) && cur.internal_status && !('internal_status' in clean) && allowed.includes('internal_status')) clean.internal_status = null;
     const diff = Object.keys(clean).filter(k => String(clean[k] ?? '') !== String(cur[k] ?? ''));
     if (!diff.length) return { ...shape(p, cur), changed: [] };
 
@@ -176,6 +176,7 @@ export async function createApp(): Promise<FastifyInstance> {
         .input('by', sql.NVarChar(256), p.email).input('name', sql.NVarChar(200), b.acting_name.trim());
       diff.forEach((k, i) => rq.input(`p${i}`, k === 'headcount' ? sql.Int : DATE_FIELDS.has(k) ? sql.Date : sql.NVarChar(1000), clean[k]));
       const up = await rq.query(`UPDATE vm.vacancy SET ${diff.map((k, i) => `${k} = @p${i}`).join(', ')},
+        ${diff.includes('recruitment_status') ? 'recruitment_status_changed_at = SYSUTCDATETIME(), recruitment_status_changed_by = @name,' : ''}
         updated_at = SYSUTCDATETIME(), updated_by = @by, acting_name = @name
         WHERE vacancy_id = @id AND CAST(row_version AS bigint) = @rv`);
       if (up.rowsAffected[0] === 0) { await tx.rollback(); return reply.code(409).send({ error: 'conflict', message: 'มีคนแก้ไขแถวนี้ไปแล้ว', current: shape(p, (await getOne(id))!) }); }
@@ -207,8 +208,8 @@ export async function createApp(): Promise<FastifyInstance> {
 
   app.get('/api/kpi', async req => {
     const p = req.principal; const rq = (await getPool()).request();
-    const rs = await rq.query(`SELECT v.store_code, s.subregion, s.regional_group, v.headcount, v.vacancy_confirmed, v.fulfillment_plan, v.current_coverage,
-        v.internal_status, v.internal_decision_date, v.external_required, v.recruitment_status, v.queue_group,
+    const rs = await rq.query(`SELECT v.store_code, s.subregion, s.regional_group, v.headcount, v.fulfillment_plan,
+        v.internal_status, v.recruitment_status, v.queue_group,
         DATEDIFF(day, v.opened_on, CONVERT(date, SYSUTCDATETIME())) AS age_days,
         DATEDIFF(day, v.last_confirmed_on, CONVERT(date, SYSUTCDATETIME())) AS since_confirm
       ${FROM} WHERE ${scopeSql(p, rq)}`);
@@ -231,7 +232,33 @@ export async function createApp(): Promise<FastifyInstance> {
     if (!cur || !canSeeStore(p, cur.store_code.trim())) return reply.code(404).send({ error: 'not_found' });
     const rs = await (await getPool()).request().input('id', sql.Int, id).query(
       `SELECT TOP (200) CONVERT(varchar(33), at_utc, 127) AS at_utc, acting_name, user_email, role, action, field, old_value, new_value FROM vm.audit_log WHERE vacancy_id = @id ORDER BY audit_id DESC`);
-    return { rows: rs.recordset.map(r => (canSeeRemark(p.role) || r.field !== 'hr_remark' ? r : { ...r, old_value: null, new_value: null })) };
+    return { rows: rs.recordset.map(r => (canSeeRemark(p.role) || (r.field !== 'hr_remark' && r.field !== 'recruit_remark') ? r : { ...r, old_value: null, new_value: null })) };
+  });
+
+  // notes / comments (replace hr_remark / recruit_remark); author is recorded; hidden from EXEC (PDPA)
+  app.get('/api/vacancies/:id/comments', async (req, reply) => {
+    const p = req.principal; const id = Number((req.params as any).id); const cur = await getOne(id);
+    if (!cur || !canSeeStore(p, cur.store_code.trim())) return reply.code(404).send({ error: 'not_found' });
+    if (!canSeeRemark(p.role)) return reply.code(403).send({ error: 'forbidden' });
+    const rs = await (await getPool()).request().input('id', sql.Int, id).query(
+      `SELECT TOP (200) comment_id, body, author_name, author_role, CONVERT(varchar(33), created_at, 127) AS created_at FROM vm.vacancy_comment WHERE vacancy_id = @id ORDER BY comment_id DESC`);
+    return { rows: rs.recordset };
+  });
+
+  app.post('/api/vacancies/:id/comments', async (req, reply) => {
+    const p = req.principal; const id = Number((req.params as any).id); const b = (req.body ?? {}) as Row;
+    const cur = await getOne(id);
+    if (!cur || !canSeeStore(p, cur.store_code.trim())) return reply.code(404).send({ error: 'not_found' });
+    if (!canComment(p.role)) return reply.code(403).send({ error: 'forbidden', message: 'role นี้เพิ่ม Note ไม่ได้' });
+    if (!actingNameOk(b.acting_name)) return reply.code(400).send({ error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' });
+    const body = typeof b.body === 'string' ? b.body.trim() : '';
+    if (!body || body.length > 2000) return reply.code(422).send({ error: 'validation', errors: ['Note ต้องมี 1–2000 ตัวอักษร'] });
+    const r = await (await getPool()).request().input('id', sql.Int, id).input('b', sql.NVarChar(2000), body).input('n', sql.NVarChar(200), b.acting_name.trim())
+      .input('e', sql.NVarChar(256), p.email).input('r', sql.VarChar(20), p.role)
+      .query(`INSERT INTO vm.vacancy_comment (vacancy_id, body, author_name, author_email, author_role) OUTPUT inserted.comment_id, inserted.body, inserted.author_name, inserted.author_role,
+              CONVERT(varchar(33), inserted.created_at, 127) AS created_at VALUES (@id, @b, @n, @e, @r)`);
+    publish({ type: 'vacancy.updated', id, store_code: cur.store_code.trim(), by: b.acting_name.trim(), at: new Date().toISOString() });
+    return reply.code(201).send(r.recordset[0]);
   });
 
   app.get('/api/events', (req, reply) => {

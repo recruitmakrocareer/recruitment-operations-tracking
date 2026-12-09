@@ -21,27 +21,33 @@ const nz = (s: string) => (s === '' ? null : s);
 const seed = parseCsv(readFileSync(new URL('../../../db/seed/vacancy.csv', import.meta.url), 'utf8'));
 const expected = Object.fromEntries(parseCsv(readFileSync(new URL('../../../db/seed/expected_queue_group.csv', import.meta.url), 'utf8')).map(r => [r.source_key ?? r.Source_Key ?? Object.values(r)[0], Object.values(r)[1]]));
 const toRules = (r: Record<string, string>): VacancyRules => ({
-  headcount: Number(r.headcount), vacancy_confirmed: nz(r.vacancy_confirmed), fulfillment_plan: nz(r.fulfillment_plan),
-  current_coverage: nz(r.current_coverage), internal_status: nz(r.internal_status), internal_decision_date: nz(r.internal_decision_date),
-  external_required: nz(r.external_required),
+  headcount: Number(r.headcount), fulfillment_plan: nz(r.fulfillment_plan), internal_status: nz(r.internal_status),
 });
 
 test('seed has 322 rows', () => assert.equal(seed.length, 322));
 
-test('queueGroup matches the cleaned Excel for every seed row', () => {
+test('queueGroup matches expected_queue_group.csv for every seed row', () => {
   const bad = seed.filter(r => queueGroup(toRules(r)) !== expected[r.source_key]);
   assert.equal(bad.length, 0, `mismatch: ${bad.map(b => b.source_key).join(',')}`);
 });
 
-test('queue counts equal Excel dashboard of 27 Oct 2026', () => {
+test('queue counts (plan-based; closed = Cancel / No Replacement, blank plan = PENDING)', () => {
   const c: Record<string, number> = {};
   for (const r of seed) { const g = queueGroup(toRules(r)); c[g] = (c[g] ?? 0) + 1; }
-  assert.deepEqual(c, { TA: 157, INT: 92, CLOSED: 51, HOLD: 16, PENDING: 5, UNCLASS: 1 });
+  assert.deepEqual(c, { TA: 167, INT: 82, CLOSED: 51, HOLD: 16, PENDING: 6 });
 });
 
-test('dq: confirmed unanswered, internal without date', () => {
-  const base: VacancyRules = { headcount: 1, vacancy_confirmed: null, fulfillment_plan: null, current_coverage: null, internal_status: null, internal_decision_date: null, external_required: null };
-  assert.deepEqual(dqIssues(base).map(i => i.code), ['NO_CONFIRM']);
-  assert.ok(dqIssues({ ...base, vacancy_confirmed: 'Yes', fulfillment_plan: 'Internal Promote', internal_status: 'Under Assessment' }).some(i => i.code === 'INT_NO_DATE'));
-  assert.ok(dqIssues({ ...base, headcount: 0, vacancy_confirmed: 'No' }).some(i => i.code === 'HEADCOUNT'));
+test('Parallel Search routes to TA; blank plan is PENDING; Cancel is CLOSED', () => {
+  assert.equal(queueGroup({ fulfillment_plan: 'Parallel Search' }), 'TA');
+  assert.equal(queueGroup({ fulfillment_plan: null }), 'PENDING');
+  assert.equal(queueGroup({ fulfillment_plan: 'Cancel / No Replacement' }), 'CLOSED');
+});
+
+test('dq: blank plan, internal without Promote/Transfer status', () => {
+  const base: VacancyRules = { headcount: 1, fulfillment_plan: null, internal_status: null };
+  assert.deepEqual(dqIssues(base).map(i => i.code), ['NO_PLAN']);
+  assert.ok(dqIssues({ ...base, fulfillment_plan: 'Internal Promote' }).some(i => i.code === 'INT_STATUS'));
+  assert.ok(dqIssues({ ...base, fulfillment_plan: 'Internal Transfer', internal_status: 'No Candidate' }).some(i => i.code === 'INT_NO_CAND'));
+  assert.deepEqual(dqIssues({ ...base, fulfillment_plan: 'Cancel / No Replacement' }), []);
+  assert.ok(dqIssues({ ...base, headcount: 0, fulfillment_plan: 'Hold' }).some(i => i.code === 'HEADCOUNT'));
 });

@@ -3,16 +3,15 @@ import { api, ApiError, type Me, type Row } from './api';
 
 const QUEUES = ['TA', 'INT', 'HOLD', 'PENDING', 'CLOSED', 'UNCLASS'];
 const FIELD_LABEL: Record<string, string> = {
-  vacancy_confirmed: 'ยืนยัน Vacancy', fulfillment_plan: 'แผนการเติมตำแหน่ง', current_coverage: 'Coverage ปัจจุบัน', internal_status: 'สถานะ Internal',
-  internal_decision_date: 'วันที่ตัดสินใจ (Internal)', external_required: 'ต้องสรรหาภายนอก', hr_remark: 'หมายเหตุ HR',
-  headcount: 'จำนวน (HC)', recruitment_status: 'สถานะสรรหา', recruiter: 'Recruiter', offer_date: 'วันที่เสนอ Offer', start_date: 'วันเริ่มงาน', recruit_remark: 'หมายเหตุ TA',
+  recruitment_status: 'สถานะสรรหา (Recruitment Status)', fulfillment_plan: 'Fulfillment Plan', internal_status: 'สถานะ Promote/Transfer',
+  recruiter: 'Recruiter', start_date: 'วันเริ่มงาน',
 };
-const DOMAIN: Record<string, string> = {
-  vacancy_confirmed: 'vacancy_confirmed', fulfillment_plan: 'fulfillment_plan', current_coverage: 'current_coverage', internal_status: 'internal_status',
-  external_required: 'external_required', recruitment_status: 'recruitment_status',
-};
-const DATES = new Set(['internal_decision_date', 'offer_date', 'start_date']);
-const LONG = new Set(['hr_remark', 'recruit_remark']);
+const DOMAIN: Record<string, string> = { fulfillment_plan: 'fulfillment_plan', internal_status: 'internal_status', recruitment_status: 'recruitment_status' };
+const DATES = new Set(['start_date']);
+const INTERNAL_PLANS = new Set(['Internal Promote', 'Internal Transfer']);
+/** display order in the detail drawer: Recruitment Status first */
+const ORDER = ['recruitment_status', 'fulfillment_plan', 'internal_status', 'recruiter', 'start_date'];
+const fmtDt = (iso?: string | null) => (iso ? new Date(iso.endsWith('Z') ? iso : iso + 'Z').toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
@@ -129,9 +128,15 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
   const [err, setErr] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [audit, setAudit] = useState<Row[]>([]);
-  useEffect(() => { if (row) api.audit(row.vacancy_id).then(r => setAudit(r.rows)); }, [row]);
-  const fields = isNew ? me.editable.filter(f => f in FIELD_LABEL) : me.editable;
+  const [notes, setNotes] = useState<Row[]>([]);
+  const [note, setNote] = useState('');
+  const loadNotes = useCallback(() => { if (row && me.can_comment) api.comments(row.vacancy_id).then(r => setNotes(r.rows)).catch(() => setNotes([])); }, [row, me.can_comment]);
+  useEffect(() => { if (row) api.audit(row.vacancy_id).then(r => setAudit(r.rows)); loadNotes(); }, [row, loadNotes]);
   const val = (k: string) => (k in draft ? draft[k] : cur[k]) ?? '';
+  const editable = (k: string) => me.editable.includes(k) && (!isNew || k in FIELD_LABEL);
+  // conditional fields: Promote/Transfer status only for Internal plans; start date only when Onboarding
+  const visible = (k: string) => (k === 'internal_status' ? INTERNAL_PLANS.has(val('fulfillment_plan')) : k === 'start_date' ? val('recruitment_status') === 'Onboarding' : true);
+  const fields = ORDER.filter(k => editable(k) && visible(k));
   const save = async () => {
     setBusy(true); setErr([]);
     try {
@@ -146,12 +151,16 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
       } else setErr([String(e)]);
     } finally { setBusy(false); }
   };
+  const addNote = async () => {
+    setBusy(true); setErr([]);
+    try { localStorage.setItem('actingName', name); await api.addComment(cur.vacancy_id, name, note); setNote(''); loadNotes(); }
+    catch (e) { setErr(e instanceof ApiError ? (e.body?.errors ?? [e.message]) : [String(e)]); }
+    finally { setBusy(false); }
+  };
   const input = (k: string) => {
     const dom = DOMAIN[k];
     if (dom) return <select value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value || null })}><option value="" />{lk.domains[dom]?.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
     if (DATES.has(k)) return <input type="date" value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value || null })} />;
-    if (LONG.has(k)) return <textarea rows={3} value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value })} />;
-    if (k === 'headcount') return <input type="number" min={1} max={99} value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value })} />;
     return <input value={val(k)} onChange={e => setDraft({ ...draft, [k]: e.target.value })} />;
   };
   const dirty = Object.keys(draft).length > 0 && name.trim().length >= 2;
@@ -160,6 +169,10 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
       <button onClick={onClose} style={{ float: 'right' }}>ปิด</button>
       <h3>{isNew ? 'เพิ่มตำแหน่งใหม่' : `${cur.vacancy_no} · ${cur.store_code} ${cur.store_name}`}</h3>
       {!isNew && <p>{cur.department} · {cur.position_title} ({cur.level}) · Queue <b>{cur.queue_group}</b></p>}
+      {!isNew && <div className="statusbox">
+        <span>สถานะสรรหา</span><b>{cur.recruitment_status ?? '-'}</b>
+        <small>{cur.recruitment_status_changed_at ? `เปลี่ยนล่าสุด ${fmtDt(cur.recruitment_status_changed_at)} โดย ${cur.recruitment_status_changed_by ?? '-'}` : 'ยังไม่เคยบันทึกการเปลี่ยนสถานะ'}</small>
+      </div>}
       {isNew && <>
         <label>สาขา</label><select value={draft.store_code ?? ''} onChange={e => setDraft({ ...draft, store_code: e.target.value })}><option value="" />{lk.stores.map(s => <option key={s.code} value={s.code}>{s.code} {s.name}</option>)}</select>
         <label>แผนก</label><input list="dep" value={draft.department ?? ''} onChange={e => setDraft({ ...draft, department: e.target.value })} /><datalist id="dep">{lk.departments.map(d => <option key={d} value={d} />)}</datalist>
@@ -167,10 +180,17 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
         <label>ชื่อตำแหน่ง</label><input value={draft.position_title ?? ''} onChange={e => setDraft({ ...draft, position_title: e.target.value })} />
       </>}
       {fields.map(k => <div key={k}><label>{FIELD_LABEL[k] ?? k}</label>{input(k)}</div>)}
+      {!isNew && cur.start_date && !fields.includes('start_date') && cur.recruitment_status === 'Onboarding' && <p>วันเริ่มงาน: <b>{cur.start_date}</b></p>}
       <label>ชื่อผู้ดำเนินการ (จำเป็น — บัญชีสาขาใช้ร่วมกัน)</label>
       <input value={name} onChange={e => setName(e.target.value)} placeholder="ชื่อ-นามสกุล ผู้แก้ไข" />
       {err.map((e, i) => <div className="err" key={i}>{e}</div>)}
-      <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button></p>
+      {(isNew || fields.length > 0) && <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button></p>}
+      {!isNew && me.can_comment && <>
+        <h3>Note / Comment</h3>
+        <textarea rows={3} value={note} maxLength={2000} placeholder="เพิ่ม Note (ระบบบันทึกชื่อผู้เขียนและเวลา)" onChange={e => setNote(e.target.value)} />
+        <p><button className="pri" disabled={busy || !note.trim() || name.trim().length < 2} onClick={addNote}>เพิ่ม Note</button></p>
+        {notes.map(n => <div className="note" key={n.comment_id}><div className="meta"><b>{n.author_name}</b> <span className="pill">{n.author_role}</span> · {fmtDt(n.created_at)}</div><div>{n.body}</div></div>)}
+      </>}
       {audit.length > 0 && <><h3>ประวัติการแก้ไข</h3><table><tbody>{audit.map((a, i) => <tr key={i}><td>{a.at_utc.slice(0, 16).replace('T', ' ')}</td><td>{a.acting_name}</td><td>{a.action} {a.field}</td><td>{a.old_value ?? ''} → {a.new_value ?? ''}</td></tr>)}</tbody></table></>}
     </div>
   );

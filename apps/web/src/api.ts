@@ -1,5 +1,5 @@
 export type Row = Record<string, any>;
-export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_create: boolean }
+export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_create: boolean; can_comment: boolean }
 export class ApiError extends Error { constructor(public status: number, public body: any) { super(body?.message ?? body?.error ?? `HTTP ${status}`); } }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -17,5 +17,7 @@ export const api = {
   patch: (id: number, row_version: string, acting_name: string, changes: Row) => call<Row>(`/api/vacancies/${id}`, { method: 'PATCH', body: JSON.stringify({ row_version, acting_name, changes }) }),
   create: (b: Row) => call<Row>('/api/vacancies', { method: 'POST', body: JSON.stringify(b) }),
   kpi: () => call<Row>('/api/kpi'),
+  comments: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/comments`),
+  addComment: (id: number, acting_name: string, body: string) => call<Row>(`/api/vacancies/${id}/comments`, { method: 'POST', body: JSON.stringify({ acting_name, body }) }),
   audit: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/audit`),
 };

@@ -39,15 +39,21 @@ let inserted = 0;
 for (const r of vac) {
   const res = await pool.request().input('sk', sql.VarChar(40), r.source_key).input('st', sql.Char(3), r.store_code).input('d', sql.NVarChar(80), r.department)
     .input('lv', sql.NVarChar(60), r.level).input('pt', sql.NVarChar(120), r.position_title).input('hc', sql.Int, Number(r.headcount))
-    .input('vc', sql.NVarChar(60), nz(r.vacancy_confirmed)).input('fp', sql.NVarChar(60), nz(r.fulfillment_plan)).input('cc', sql.NVarChar(60), nz(r.current_coverage))
-    .input('is', sql.NVarChar(60), nz(r.internal_status)).input('idd', sql.Date, nz(r.internal_decision_date))
-    .input('er', sql.NVarChar(60), nz(r.external_required)).input('hr', sql.NVarChar(1000), nz(r.hr_remark)).input('rs', sql.NVarChar(60), nz(r.recruitment_status))
-    .input('rr', sql.NVarChar(1000), nz(r.recruit_remark)).input('lc', sql.Date, nz(r.last_confirmed_on))
+    .input('fp', sql.NVarChar(60), nz(r.fulfillment_plan)).input('is', sql.NVarChar(60), nz(r.internal_status))
+    .input('rs', sql.NVarChar(60), nz(r.recruitment_status)).input('lc', sql.Date, nz(r.last_confirmed_on))
     .query(`IF NOT EXISTS (SELECT 1 FROM vm.vacancy WHERE source_key = @sk)
-      INSERT INTO vm.vacancy (source_key, store_code, department, level, position_title, headcount, vacancy_confirmed, fulfillment_plan, current_coverage, internal_status,
-        internal_decision_date, external_required, hr_remark, recruitment_status, recruit_remark, last_confirmed_on, opened_on, updated_by)
-      VALUES (@sk,@st,@d,@lv,@pt,@hc,@vc,@fp,@cc,@is,@idd,@er,@hr,@rs,@rr,@lc,'2026-10-27','seed')`);
-  inserted += res.rowsAffected[0] ?? 0;
+      INSERT INTO vm.vacancy (source_key, store_code, department, level, position_title, headcount, fulfillment_plan, internal_status,
+        recruitment_status, last_confirmed_on, opened_on, updated_by)
+      OUTPUT inserted.vacancy_id
+      VALUES (@sk,@st,@d,@lv,@pt,@hc,@fp,@is,@rs,@lc,'2026-10-27','seed')`);
+  const id = res.recordset[0]?.vacancy_id as number | undefined;
+  if (id !== undefined) {
+    inserted++;
+    // legacy HR / TA remarks become the first notes (author recorded as imported)
+    for (const [body, who] of [[nz(r.hr_remark), 'HR (นำเข้า)'], [nz(r.recruit_remark), 'TA (นำเข้า)']] as const)
+      if (body) await pool.request().input('id', sql.Int, id).input('b', sql.NVarChar(2000), body).input('n', sql.NVarChar(200), who)
+        .query(`INSERT INTO vm.vacancy_comment (vacancy_id, body, author_name, author_role) VALUES (@id, @b, @n, 'IMPORT')`);
+  }
 }
 if (process.env.AUTH_MODE === 'dev') {
   for (const [e, n, r] of [['ta@demo.local', 'TA Demo', 'TA'], ['exec@demo.local', 'Executive Demo', 'EXEC'], ['admin@demo.local', 'Admin Demo', 'ADMIN']])

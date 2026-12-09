@@ -3,10 +3,8 @@ import { closePool, getPool } from '../src/db.js';
 import { dqIssues, queueGroup, type VacancyRules } from '../src/rules.js';
 
 const pool = await getPool();
-const rs = await pool.request().query(`SELECT v.vacancy_id, v.headcount, v.vacancy_confirmed, v.fulfillment_plan, v.current_coverage, v.internal_status,
-  CONVERT(varchar(10), v.internal_decision_date, 23) AS internal_decision_date, v.external_required, v.queue_group,
-  (d.dq_no_confirm + d.dq_headcount + d.dq_plan + d.dq_ta_coverage + d.dq_ta_external + d.dq_ta_external_no + d.dq_int_status
-   + d.dq_int_no_cand + d.dq_int_ext_yes + d.dq_int_no_date) AS sql_dq
+const rs = await pool.request().query(`SELECT v.vacancy_id, v.headcount, v.fulfillment_plan, v.internal_status, v.queue_group,
+  (d.dq_headcount + d.dq_plan + d.dq_int_status + d.dq_int_no_cand) AS sql_dq
   FROM vm.vacancy v JOIN rpt.v_vacancy_dq d ON d.vacancy_id = v.vacancy_id`);
 let bad = 0;
 for (const r of rs.recordset) {
