@@ -5,7 +5,9 @@ import { renderToStaticMarkup as html } from 'react-dom/server';
 import { StatusBadge, WaitBadge, ClosedBadge } from '../src/components/StatusBadge';
 import { KpiCard } from '../src/components/KpiCard';
 import { EmptyState } from '../src/components/EmptyState';
-import { Skeleton, SkeletonTable } from '../src/components/Skeleton';
+import { SkeletonTable } from '../src/components/Skeleton';
+import { Skeleton } from '../src/components/ui/skeleton';
+import { ConfirmDialog } from '../src/components/ConfirmDialog';
 import { TH } from '../src/labels';
 
 const text = (h: string) => h.replace(/<[^>]+>/g, '');
@@ -44,4 +46,16 @@ test('EmptyState: filtered -> ล้างตัวกรอง button, error ->
 test('Skeletons are hidden from screen readers but announce loading', () => {
   assert.ok(html(<Skeleton />).includes('aria-hidden="true"'));
   assert.ok(html(<SkeletonTable />).includes('กำลังโหลดข้อมูล'));
+});
+
+test('EmptyState "ok" kind shows the all-good message without any button', () => {
+  const h = html(<EmptyState kind="ok" message="ทุกตำแหน่งมี Budget รองรับแล้ว" />);
+  assert.ok(h.includes('ทุกตำแหน่งมี Budget รองรับแล้ว') && !h.includes('<button'));
+});
+test('StatusBadge: every plan / status value from the spec renders text and an icon', () => {
+  for (const code of ['External Recruit', 'Internal Promote', 'Internal Transfer', 'Hold', 'Recruiting', 'Review CV', 'Interview', 'Hiring', 'Onboarding', 'Closed', 'In Progress', 'Promote Done', 'Transfer Done']) {
+    const h = html(<StatusBadge code={code} />);
+    assert.ok(h.includes('<svg') && text(h).trim().length > 0, code);
+  }
+  assert.ok(html(<WaitBadge en="รอ TA" th="รอทีมสรรหาอัปเดต" />).includes('<svg') && html(<ClosedBadge />).includes('<svg'));
 });

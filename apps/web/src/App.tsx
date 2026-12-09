@@ -9,14 +9,16 @@ import { KpiCard } from './components/KpiCard';
 import { BarCard } from './components/BarCard';
 import { SkeletonCards, SkeletonTable } from './components/Skeleton';
 import { EmptyState } from './components/EmptyState';
-import { Toast } from './components/Toast';
 import { FilterBar, FilterSelect } from './components/FilterBar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Download } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { toast } from 'sonner';
 import { DataGrid, type GridColumn } from './components/DataGrid';
 import { InlineSelect, type CellState } from './components/InlineSelect';
 import { sortRows, type SortState } from './gridSort';
@@ -38,7 +40,7 @@ const canEditStatus = (me: Me, plan?: string | null) => { const g = statusGroup(
 /** status pill: main text + small second language underneath (store HR: Thai main, English small; others: English main, Thai small) */
 const statusPill = (v?: string | null) => (v ? <StatusBadge code={v} /> : '-');
 /** Done (Promote / Transfer) that has not reached its effective date yet: the position still counts as vacant */
-const pendingBadge = (r: Row) => (isInternalDone(r.recruitment_status) && r.effective_date && r.is_open !== false ? <span className="pill pending cell-note">{codeParts(r.recruitment_status).main} · มีผล {fmtDmy(r.effective_date)}</span> : null);
+const pendingBadge = (r: Row) => (isInternalDone(r.recruitment_status) && r.effective_date && r.is_open !== false ? <Badge tone="success" className="mt-1 border-accent bg-[#e8f5f3] !text-accent">{codeParts(r.recruitment_status).main} · มีผล {fmtDmy(r.effective_date)}</Badge> : null);
 /** External status of a vacancy HR cannot edit: read-only, "รอ TA" until TA sets one */
 const externalReadOnly = (r: Row) => (r.recruitment_status ? statusPill(r.recruitment_status) : <WaitBadge en={WAIT_TA.en} th={WAIT_TA.th} />);
 
@@ -48,27 +50,24 @@ const NoteCtx = createContext<(o: NoteOpts) => Promise<{ date: string | null; no
 const useAskNote = () => useContext(NoteCtx);
 function NoteModal({ opts, onAnswer }: { opts: NoteOpts; onAnswer: (r: { date: string | null; note: string } | null) => void }) {
   const [date, setDate] = useState(''); const [note, setNote] = useState('');
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onAnswer(null); } };
-    window.addEventListener('keydown', h, true); return () => window.removeEventListener('keydown', h, true);
-  }, [onAnswer]);
   const noteErr = note.trim() ? textProblem(note, 'Note') : 'กรุณากรอก Note/Comment';
   const dateErr = opts.withDate && !date ? 'กรุณาระบุวันที่มีผล' : null;
   return (
-    <div className="modal" role="dialog" aria-modal="true" onMouseDown={e => { if (e.target === e.currentTarget) onAnswer(null); }}>
-      <div className="modalbox">
-        <h3>{opts.title}</h3><p>{opts.message}</p>
-        {opts.withDate && <><label>วันที่มีผล (จำเป็น)</label><input type="date" value={date} onChange={e => setDate(e.target.value)} />
-          <small>ก่อนถึงวันที่มีผล ตำแหน่งยังนับเป็นตำแหน่งว่าง · วันนี้หรือย้อนหลังจะปิดทันที</small></>}
-        <label>Note / Comment (จำเป็น)</label><textarea autoFocus maxLength={1800} value={note} onChange={e => setNote(e.target.value)} />
-        {note.trim() && noteErr && <div className="err">{noteErr}</div>}
-        <p style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button className="sec" onClick={() => onAnswer(null)}>ยกเลิก</button>
-          <button className="pri" disabled={!!noteErr || !!dateErr} onClick={() => onAnswer({ date: opts.withDate ? date : null, note: note.trim() })}>{opts.submitLabel}</button></p>
-      </div>
-    </div>
+    <Dialog open onOpenChange={o => { if (!o) onAnswer(null); }}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{opts.title}</DialogTitle><DialogDescription>{opts.message}</DialogDescription></DialogHeader>
+        {opts.withDate && <div className="grid gap-1"><label htmlFor="note-date" className="text-sm font-medium">วันที่มีผล (จำเป็น)</label><Input id="note-date" type="date" value={date} onChange={e => setDate(e.target.value)} />
+          <small className="text-muted-foreground">ก่อนถึงวันที่มีผล ตำแหน่งยังนับเป็นตำแหน่งว่าง · วันนี้หรือย้อนหลังจะปิดทันที</small></div>}
+        <div className="grid gap-1"><label htmlFor="note-body" className="text-sm font-medium">Note / Comment (จำเป็น)</label>
+          <textarea id="note-body" autoFocus maxLength={1800} value={note} onChange={e => setNote(e.target.value)} className="min-h-24 w-full rounded-md border border-input bg-card p-3 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40" />
+          {note.trim() && noteErr && <div className="text-sm text-destructive">{noteErr}</div>}</div>
+        <DialogFooter><Button variant="secondary" onClick={() => onAnswer(null)}>ยกเลิก</Button>
+          <Button disabled={!!noteErr || !!dateErr} onClick={() => onAnswer({ date: opts.withDate ? date : null, note: note.trim() })}>{opts.submitLabel}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
+
 
 
 /** Recruiter picker: active master names only; a legacy name that is not in the list stays selectable-as-is and is flagged */
@@ -89,7 +88,7 @@ function ComboSelect({ value, options, onChange }: { value: string; options: str
     {isOther && <input style={{ marginTop: 6 }} autoFocus={other && value === ''} value={value} maxLength={80} placeholder="พิมพ์ค่าเอง" onChange={e => onChange(e.target.value)} />}
   </>;
 }
-const Unlisted = () => <span className="pill unlisted" title="ชื่อนี้ไม่อยู่ในรายชื่อ Recruiter ที่ใช้งานอยู่ — ให้ ADMIN เพิ่มชื่อ หรือเลือกชื่อใหม่">ไม่อยู่ในรายชื่อ</span>;
+const Unlisted = () => <Badge tone="warning" className="ml-1.5 border-warning text-[11px]" title="ชื่อนี้ไม่อยู่ในรายชื่อ Recruiter ที่ใช้งานอยู่ — ให้ ADMIN เพิ่มชื่อ หรือเลือกชื่อใหม่">ไม่อยู่ในรายชื่อ</Badge>;
 
 /** in-page confirmation (replaces window.confirm): resolves true when the user confirms, false on cancel / Esc / click outside */
 const ConfirmCtx = createContext<(o: ConfirmOpts) => Promise<boolean>>(async () => false);
@@ -132,7 +131,7 @@ export default function App() {
       <div className="brand"><h2>Vacancy Management · CP AXTRA</h2><p>Operations Recruitment · Demo</p></div>
       <div className="body">
         <div className="warn">โหมดทดสอบ (Demo) ไม่ใช่ระบบจริง เลือกบทบาทเพื่อเข้าใช้งาน</div>
-        {devUsers.map(u => <button key={u.email} className="user" onClick={() => { localStorage.setItem('devUser', u.email); location.reload(); }}><span className={`pill ${u.role}`} style={{ marginLeft: 0 }}>{u.role}</span>{u.email}</button>)}
+        {devUsers.map(u => <button key={u.email} className="user" onClick={() => { localStorage.setItem('devUser', u.email); location.reload(); }}><Badge tone="neutral">{u.role}</Badge>{u.email}</button>)}
       </div>
     </div></main>);
   if (err) return <main><EmptyState kind="error" message={err} onRetry={() => location.reload()} /></main>;
@@ -171,15 +170,17 @@ function NameModal({ email, initial, onSubmit, onCancel }: { email: string; init
   const problem = textProblem(name, 'ชื่อผู้ดำเนินการ');
   const submit = (e: { preventDefault: () => void }) => { e.preventDefault(); if (!problem) onSubmit(name.trim()); };
   return (
-    <div className="modal" onMouseDown={e => { if (e.target === e.currentTarget) onCancel(); }}>
-      <form className="modalbox" onSubmit={submit}>
-        <h3>ระบุชื่อผู้ดำเนินการ</h3>
-        <p><small>ระบบบันทึกชื่อนี้ในทุกการแก้ไข / Note ({email}) เพราะบัญชีสาขาใช้ร่วมกันหลายคน ชื่อจะถูกจำไว้เฉพาะบัญชีนี้ในเครื่องนี้</small></p>
-        <input autoFocus style={{ width: '100%' }} value={name} onChange={e => setName(e.target.value)} placeholder="ชื่อ-นามสกุล ผู้ดำเนินการ" maxLength={100} />
-        {name.trim() !== '' && problem && <div className="err">{problem}</div>}
-        <p style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><button type="button" onClick={onCancel}>ยกเลิก</button><button className="pri" type="submit" disabled={!!problem}>บันทึกชื่อ</button></p>
-      </form>
-    </div>
+    <Dialog open onOpenChange={o => { if (!o) onCancel(); }}>
+      <DialogContent>
+        <form onSubmit={submit} className="grid gap-4">
+          <DialogHeader><DialogTitle>ระบุชื่อผู้ดำเนินการ</DialogTitle>
+            <DialogDescription>ระบบบันทึกชื่อนี้ในทุกการแก้ไข / Note ({email}) เพราะบัญชีสาขาใช้ร่วมกันหลายคน ชื่อจะถูกจำไว้เฉพาะบัญชีนี้ในเครื่องนี้</DialogDescription></DialogHeader>
+          <Input autoFocus aria-label="ชื่อผู้ดำเนินการ" value={name} onChange={e => setName(e.target.value)} placeholder="ชื่อ-นามสกุล ผู้ดำเนินการ" maxLength={100} />
+          {name.trim() !== '' && problem && <div className="text-sm text-destructive">{problem}</div>}
+          <DialogFooter><Button type="button" variant="secondary" onClick={onCancel}>ยกเลิก</Button><Button type="submit" disabled={!!problem}>บันทึกชื่อ</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -222,7 +223,7 @@ function Owners({ me }: { me: Me }) {
         <div className="addrow">
           <input placeholder="ชื่อ Recruiter ใหม่" value={newName} maxLength={100} onChange={e => setNewName(e.target.value)} />
           <input placeholder="อีเมล (ถ้ามี)" value={newEmail} maxLength={256} onChange={e => setNewEmail(e.target.value)} />
-          <button className="pri" disabled={!newName.trim() || busy === 'add'} onClick={() => act('add', async n => { await api.addRecruiter(newName.trim(), newEmail.trim(), n); setNewName(''); setNewEmail(''); return `เพิ่ม ${newName.trim()} แล้ว`; })}>+ เพิ่ม</button>
+          <Button disabled={!newName.trim() || busy === 'add'} onClick={() => act('add', async n => { await api.addRecruiter(newName.trim(), newEmail.trim(), n); setNewName(''); setNewEmail(''); return `เพิ่ม ${newName.trim()} แล้ว`; })}>+ เพิ่ม</Button>
         </div>
         {master.unlisted.length > 0 && <div className="warn">มีชื่อในตำแหน่งงานที่ไม่อยู่ในรายชื่อ: {master.unlisted.map(u => `${u.display_name} (${u.vacancies})`).join(', ')} — เพิ่มชื่อเหล่านี้ในรายชื่อ หรือเปลี่ยน Recruiter ของตำแหน่งนั้น</div>}
       </div>
@@ -234,11 +235,11 @@ function Owners({ me }: { me: Me }) {
             <td>{r.vacancies} ({r.open_vacancies})</td><td>{r.owner_departments}</td>
             <td>{r.is_active ? 'ใช้งาน' : 'ปิดใช้งาน'}</td>
             <td className="rowbtns">{ed
-              ? <><button className="pri" disabled={busy === k} onClick={() => act(k, async n => { const x = await api.updateRecruiter(r.recruiter_id, { display_name: ed.name, email: ed.email }, n); setEditing(null); return x.renamed_vacancies ? `เปลี่ยนชื่อเป็น ${x.display_name} และอัปเดต ${x.renamed_vacancies} ตำแหน่งแล้ว` : 'บันทึกแล้ว'; })}>บันทึก</button> <button className="sec" onClick={() => setEditing(null)}>ยกเลิก</button></>
-              : <><button className="sec" onClick={() => setEditing({ id: r.recruiter_id, name: r.display_name, email: r.email ?? '' })}>แก้ไข</button>{' '}
-                <button className="sec" disabled={busy === k} onClick={() => act(k, async n => { await api.updateRecruiter(r.recruiter_id, { is_active: !r.is_active }, n); return `${r.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'} ${r.display_name} แล้ว`; })}>{r.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</button>{' '}
-                <button className="sec danger" disabled={busy === k || r.vacancies > 0 || r.owner_departments > 0} title={r.vacancies > 0 || r.owner_departments > 0 ? 'ยังมีตำแหน่ง/แผนกใช้ชื่อนี้ — ปิดใช้งานแทน' : ''}
-                  onClick={async () => { if (await confirm({ title: 'ลบ Recruiter', message: `ลบ ${r.display_name} ออกจากรายชื่อ?`, confirmLabel: 'ลบ', cancelLabel: 'ยกเลิก', danger: true })) act(k, async () => { await api.deleteRecruiter(r.recruiter_id); return `ลบ ${r.display_name} แล้ว`; }); }}>ลบ</button></>}</td></tr>; })}
+              ? <><Button disabled={busy === k} onClick={() => act(k, async n => { const x = await api.updateRecruiter(r.recruiter_id, { display_name: ed.name, email: ed.email }, n); setEditing(null); return x.renamed_vacancies ? `เปลี่ยนชื่อเป็น ${x.display_name} และอัปเดต ${x.renamed_vacancies} ตำแหน่งแล้ว` : 'บันทึกแล้ว'; })}>บันทึก</Button> <Button variant="secondary" onClick={() => setEditing(null)}>ยกเลิก</Button></>
+              : <><Button variant="secondary" onClick={() => setEditing({ id: r.recruiter_id, name: r.display_name, email: r.email ?? '' })}>แก้ไข</Button>{' '}
+                <Button variant="secondary" disabled={busy === k} onClick={() => act(k, async n => { await api.updateRecruiter(r.recruiter_id, { is_active: !r.is_active }, n); return `${r.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'} ${r.display_name} แล้ว`; })}>{r.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</Button>{' '}
+                <Button variant="destructive" disabled={busy === k || r.vacancies > 0 || r.owner_departments > 0} title={r.vacancies > 0 || r.owner_departments > 0 ? 'ยังมีตำแหน่ง/แผนกใช้ชื่อนี้ — ปิดใช้งานแทน' : ''}
+                  onClick={async () => { if (await confirm({ title: 'ลบ Recruiter', message: `ลบ ${r.display_name} ออกจากรายชื่อ?`, confirmLabel: 'ลบ', cancelLabel: 'ยกเลิก', danger: true })) act(k, async () => { await api.deleteRecruiter(r.recruiter_id); return `ลบ ${r.display_name} แล้ว`; }); }}>ลบ</Button></>}</td></tr>; })}
         </tbody></table></div>
       <div className="card"><h3>Default Recruiter (Owner) ตามแผนก</h3>
         <p><small>ตำแหน่งใหม่ของแผนกจะได้ Recruiter นี้อัตโนมัติ และเมื่อบันทึก ระบบจะเติมให้ตำแหน่งที่ยังไม่มี Recruiter (ไม่รวม CLOSED) ตำแหน่งที่มี Recruiter อยู่แล้วจะไม่ถูกทับ เลือก "- ไม่ระบุ -" แล้วบันทึกเพื่อยกเลิก</small></p>
@@ -248,7 +249,7 @@ function Owners({ me }: { me: Me }) {
           return <tr key={r.department}><td>{r.department}</td><td>{r.vacancies}</td><td>{r.unassigned}</td>
             <td><RecruiterSelect className="qe" value={cur} options={data.recruiters} onChange={v => setDraft({ ...draft, [r.department]: v ?? '' })} />{r.recruiter_unlisted && cur === r.recruiter && <Unlisted />}
               {r.recruiter && r.acting_name && <div><small>ตั้งโดย {r.acting_name}</small></div>}</td>
-            <td><button className="pri" disabled={!changed || busy === r.department} onClick={() => save(r.department)}>บันทึก</button></td></tr>; })}
+            <td><Button disabled={!changed || busy === r.department} onClick={() => save(r.department)}>บันทึก</Button></td></tr>; })}
         </tbody></table></div>
     </>
   );
@@ -303,7 +304,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
               <td>{l.vacancy_rate === null ? '-' : `${(l.vacancy_rate * 100).toFixed(1)}%`}</td>
               <td className="ratebar"><i style={{ width: `${Math.min(100, (l.vacancy_rate ?? 0) * 100)}%` }} /></td></tr>)}</tbody></table></div></div>
       </>}
-      {nb && nb.groups === 0 && <div className="card"><h3>{T.dash.noBudgetTitle}</h3><div className="empty">{T.dash.noBudgetEmpty}</div></div>}
+      {nb && nb.groups === 0 && <div className="card"><h3>{T.dash.noBudgetTitle}</h3><EmptyState kind="ok" message={T.dash.noBudgetEmpty} className="py-6" /></div>}
       {nb && nb.groups > 0 && <div className="card"><h3>{T.dash.noBudgetCard(nb.groups, nb.open_vacancy_hc)}</h3>
         <div className="tablewrap" style={{ maxHeight: 320 }}><table><thead><tr><th>{T.dash.colStore}</th><th>{T.dash.colDept}</th><th>{T.dash.colLevel}</th><th>{T.dash.colOpenHcShort}</th><th>{T.dash.colAllPositions}</th></tr></thead>
           <tbody>{nb.rows.map(r => <tr key={`${r.store_code}|${r.department}|${r.level}`} className="row" onClick={() => onDrill(q({ store: r.store_code, department: r.department, level: r.level }))}>
@@ -377,9 +378,9 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterSig]);
-  const [fb, setFb] = useState<{ kind: 'success' | 'error'; text: string } | null>(null); // feedback after an action
-  const setToast = useCallback((t: string) => setFb(t ? { kind: 'error', text: t } : null), []);
-  const setOk = useCallback((t: string) => setFb(t ? { kind: 'success', text: t } : null), []);
+  // feedback after an action: sonner toasts (one slot: a new message replaces the previous one; errors stay until closed)
+  const setToast = useCallback((t: string) => { toast.dismiss('fb'); if (t) toast.error(t, { id: 'fb', duration: Infinity }); }, []);
+  const setOk = useCallback((t: string) => { toast.dismiss('fb'); if (t) toast.success(t, { id: 'fb', duration: 5000 }); }, []);
   const [saving, setSaving] = useState<string | null>(null);
   const [cellSt, setCellSt] = useState<Record<string, CellState>>({}); // Saved / Error marker per cell, cleared after a few seconds
   const markCell = (key: string, st: CellState) => { setCellSt(m => ({ ...m, [key]: st })); setTimeout(() => setCellSt(m => { const { [key]: _gone, ...rest } = m; return rest; }), st === 'error' ? 6000 : 2500); };
@@ -449,8 +450,9 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const exportQs = () => { const p = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== 'filled') as [string, string][]); if (!showFilled && !f.open) p.set('open', '1'); return p.toString(); };
   const [exporting, setExporting] = useState(false);
   const busyNow = saving !== null || exporting;
+  useEffect(() => { if (busyNow) toast.loading(T.list.saving, { id: 'saving' }); else toast.dismiss('saving'); return () => { toast.dismiss('saving'); }; }, [busyNow]);
   const doExport = async () => {
-    setExporting(true); setFb(null);
+    setExporting(true); setToast('');
     try {
       const { blob, name } = await api.exportXlsx(exportQs());
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); setOk(T.list.exported);
@@ -466,10 +468,10 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     { id: 'plan', header: 'Fulfillment Plan', label: 'แผนการเติมอัตรา', sortKey: 'plan', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
       cell: r => (r.row_type === 'filled' ? '-' : closedOf(r) ? (r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-') : quickSelect(r, 'fulfillment_plan')) },
     { id: 'status', header: T.progress, label: 'สถานะความคืบหน้า', sortKey: 'status', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
-      cell: r => (r.row_type === 'filled' ? <span className="pill grey">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</span> : closedOf(r) ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <ClosedBadge /></> : <ClosedBadge />) : quickSelect(r, 'recruitment_status')) },
+      cell: r => (r.row_type === 'filled' ? <Badge tone="neutral" className="border-[#cdd2de]">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</Badge> : closedOf(r) ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <ClosedBadge /></> : <ClosedBadge />) : quickSelect(r, 'recruitment_status')) },
     { id: 'recruiter', header: 'Recruiter', label: 'Recruiter / ดำเนินการ', sortKey: 'recruiter', cellProps: r => noEdit(r),
       cell: r => (r.row_type === 'filled'
-        ? (me.can_report_vacancy && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title, ...(r.closed_vacancy_id ? { closed_vacancy_id: r.closed_vacancy_id } : {}) })}>แจ้งตำแหน่งว่าง</button>)
+        ? (me.can_report_vacancy && <Button variant="secondary" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title, ...(r.closed_vacancy_id ? { closed_vacancy_id: r.closed_vacancy_id } : {}) })}>แจ้งตำแหน่งว่าง</Button>)
         : closedOf(r) ? (r.recruiter ?? '-') : quickRecruiter(r)) },
   ];
   const withCur = (opts: string[], cur: string) => (cur && !opts.includes(cur) ? [cur, ...opts] : opts);
@@ -481,8 +483,8 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       {canConfirm && <div className="storebox"><div><div><small>{T.list.storeTasks}</small></div><b>{confirmStore ? `สาขา ${confirmStore}${confirmInfo?.name ? ` ${confirmInfo.name}` : ''}` : 'เลือกสาขาก่อน'}</b></div>
         <span>{T.list.budgetSummary(rows.filter(r => r.row_type === 'open').length, rows.filter(r => r.row_type === 'filled').length)}</span>
         <span style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><small>{confirmStore ? `ยืนยันข้อมูลล่าสุด: ${confirmInfo?.last_confirmed_on ? fmtDate(confirmInfo.last_confirmed_on) : 'ยังไม่เคยยืนยัน'}` : 'เลือกสาขาก่อนจึงจะยืนยันได้'}</small>
-          <button className="pri conf" disabled={!confirmStore || saving === 'confirm'} onClick={doConfirm}>{saving === 'confirm' && <span className="spin" aria-hidden="true" />}ยืนยันข้อมูลสาขาถูกต้อง</button></span></div>}
-      {me.role === 'TA' && <div className="quick" role="group" aria-label="รายการที่ต้องดำเนินการ">{QUICK.map(q => { const on = Object.entries(q.set).every(([k, v]) => f[k as keyof typeof f] === v); return <button key={q.label} aria-pressed={on} onClick={() => setF(on ? { ...f, ...Object.fromEntries(Object.keys(q.set).map(k => [k, ''])) } : { ...f, status: '', recruiter: '', plan: '', ...q.set })}>{q.label}</button>; })}</div>}
+          <Button disabled={!confirmStore || saving === 'confirm'} onClick={doConfirm}>{saving === 'confirm' && <Loader2 aria-hidden="true" />}ยืนยันข้อมูลสาขาถูกต้อง</Button></span></div>}
+      {me.role === 'TA' && <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="รายการที่ต้องดำเนินการ">{QUICK.map(q => { const on = Object.entries(q.set).every(([k, v]) => f[k as keyof typeof f] === v); return <Button key={q.label} size="sm" variant={on ? 'default' : 'secondary'} className="rounded-full" aria-pressed={on} onClick={() => setF(on ? { ...f, ...Object.fromEntries(Object.keys(q.set).map(k => [k, ''])) } : { ...f, status: '', recruiter: '', plan: '', ...q.set })}>{q.label}</Button>; })}</div>}
       <FilterBar hasFilter={hasFilter} alert={baseTotal !== null && posTotal < baseTotal} onClear={() => setF({ ...EMPTY_FILTERS })}
         chips={Object.entries(CHIPS).filter(([k]) => f[k as keyof typeof f]).map(([k, fmt]) => ({ key: k, text: fmt(f[k as keyof typeof f]), onRemove: () => setF({ ...f, [k]: '' }) }))}
         count={loaded ? (showFilled && baseTotal !== null && posTotal < baseTotal ? <b className="rounded-md border border-warning bg-[var(--st-wait-bg)] px-2 py-0.5 font-semibold text-warning-foreground">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : showFilled ? T.list.count(rows.filter(r => r.row_type === 'open').length, posTotal) : T.list.rows(rows.length)) : <Skeleton className="h-4 w-32" />}>
@@ -503,8 +505,6 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         </TooltipTrigger><TooltipContent>{T.list.filledToggle}</TooltipContent></Tooltip><small id="filled-help" className="sr-only">{T.list.filledToggle}</small>
         {me.can_add_position && <Button onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</Button>}
       </div>
-      {busyNow && <Toast kind="saving" text={T.list.saving} onClose={() => undefined} />}
-      {!busyNow && fb && <Toast kind={fb.kind} text={fb.text} onClose={() => setFb(null)} />}
       {!loaded ? <SkeletonTable cols={7} /> : loadErr ? <EmptyState kind="error" message={T.list.loadError} onRetry={load} /> : sortedRows.length === 0 ? <EmptyState kind={hasFilter ? 'filtered' : 'empty'} message={hasFilter ? undefined : T.list.empty} onClear={() => setF({ ...EMPTY_FILTERS })} /> :
       <DataGrid label="รายการตำแหน่ง" rows={sortedRows} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols}
         rowClass={r => `${r.row_type === 'filled' ? `filled${r.closed_vacancy_id ? ' hasclosed' : ''}` : closedOf(r) ? 'closedrow' : ''} ${flash.has(r.vacancy_id) ? 'flash' : ''}`}
@@ -590,6 +590,10 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
     } else if (!planPicked && isInternalDone(changes.recruitment_status) && changes.recruitment_status !== cur.recruitment_status) {
       const a = await askNote({ title: `เปลี่ยนสถานะเป็น ${changes.recruitment_status}`, message: 'ระบุวันที่มีผลและ Note/Comment', withDate: true, submitLabel: `บันทึก ${changes.recruitment_status}` }); if (!a) return; extra = { note: a.note, effective_date: a.date };
     }
+    if (isNew && (!me.can_add_position || locked || makeVacancy)) { // reporting a vacancy: check the facts first, then ask once
+      const pb = openInfoProblems(draft); if (pb.length) { setErr(pb); return; }
+      if (!(await confirm({ title: T.titles.reportVacancy, message: T.confirm.report(String(draft.position_title ?? ''), String(draft.store_code ?? '')), confirmLabel: T.confirm.reportOk, cancelLabel: T.confirm.cancel }))) return;
+    }
     const name = await ensure(); if (!name) return;
     setBusy(true); setErr([]);
     try {
@@ -612,6 +616,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
   };
   const doReopen = async () => {
     if (!reopening) return;
+    if (!(await confirm({ title: T.titles.reopen, message: T.confirm.reopenMsg, confirmLabel: T.confirm.reopenOk, cancelLabel: T.confirm.cancel }))) return;
     const name = await ensure(); if (!name) return;
     setBusy(true); setErr([]);
     try { const r = await api.reopen(cur.vacancy_id, cur.row_version, name, reopening); setCur(r); setDraft({}); setReopening(null); loadHistory(cur.vacancy_id); onDone?.(T.titles.reopenDone); }
@@ -671,7 +676,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
     <>
     <div className="backdrop" onMouseDown={tryClose} />
     <div className="drawer">
-      <button onClick={tryClose} style={{ float: 'right' }}>ปิด</button>
+      <Button variant="ghost" size="sm" onClick={tryClose} className="float-right">ปิด</Button>
       <h3>{isNew ? (locked ? (prefill?.closed_vacancy_id ? T.titles.reopen : T.titles.reportVacancy) : T.titles.newPosition) : `${cur.vacancy_no} · ${cur.store_code} ${cur.store_name}`}</h3>
       {!isNew && <p>{cur.department} · {cur.position_title} ({cur.level}) · {cur.is_open === false ? <b>ไม่ว่าง (ปิดแล้ว)</b> : <b>ว่าง</b>}</p>}
       {!isNew && group !== 'none' && <div className="statusbox">
@@ -698,18 +703,18 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
       {(locked ? fields.filter(k => k === 'fulfillment_plan') : fields).map(k => <div key={k}><label>{k === 'recruitment_status' ? statusLabel : (FIELD_LABEL[k] ?? k)}</label>{input(k)}</div>)}
       {!isNew && cur.start_date && !fields.includes('start_date') && cur.recruitment_status === 'Onboarding' && <p>วันเริ่มงาน: <b>{fmtDate(cur.start_date)}</b></p>}
       {err.map((e, i) => <div className="err" key={i}>{e}</div>)}
-      {!readonly && (isNew || canSave) && <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? <><span className="spin" aria-hidden="true" />กำลังบันทึก…</> : 'บันทึก'}</button></p>}
+      {!readonly && (isNew || canSave) && <p><Button disabled={!dirty || busy} onClick={save}>{busy ? <><Loader2 aria-hidden="true" />กำลังบันทึก…</> : 'บันทึก'}</Button></p>}
       {!isNew && !readonly && me.can_reopen && cur.cycle_closed_at && (reopening
         ? <div className="reopenbox"><b>เปิดหาทดแทน (รอบที่ {(cur.cycle_no ?? 1) + 1})</b>
             <OpenInfoForm lk={lk} value={reopening} onChange={setReopening} />
             <small>ระบบจะล้าง Plan / สถานะ / Recruiter (Recruiter เติมจาก Default Owner ของแผนก) และเริ่มรอบใหม่ ประวัติรอบเดิมยังอยู่</small>
-            <p><button className="pri" disabled={busy || openInfoProblems(reopening).length > 0} onClick={doReopen}>ยืนยันเปิดหาทดแทน</button> <button onClick={() => setReopening(null)}>ยกเลิก</button></p></div>
-        : <p><button className="pri" onClick={() => setReopening({})}>เปิดหาทดแทน</button></p>)}
+            <p><Button disabled={busy || openInfoProblems(reopening).length > 0} onClick={doReopen}>ยืนยันเปิดหาทดแทน</Button> <Button variant="secondary" onClick={() => setReopening(null)}>ยกเลิก</Button></p></div>
+        : <p><Button onClick={() => setReopening({})}>เปิดหาทดแทน</Button></p>)}
       {!isNew && budget && budget.length > 0 && <details className="budget"><summary>Budget vs Vacancy ของสาขา {cur.store_code} (แผนก × Level)</summary>
         <table><thead><tr><th>Department</th><th>Level</th><th>Budget (คน)</th><th>อัตราว่าง (คน)</th><th>อัตราว่าง (%)</th></tr></thead>
           <tbody>{budget.map(b => <tr key={`${b.department}|${b.level}`} className={b.department === cur.department && b.level === cur.level ? 'me' : ''}>
-            <td>{b.department}</td><td>{b.level}</td><td>{b.no_budget ? <span className="pill nb">ไม่มี Budget</span> : b.budget_hc}</td><td>{b.vacancy_hc}</td>
-            <td>{b.vacancy_rate === null ? '-' : `${(b.vacancy_rate * 100).toFixed(0)}%`}{!b.no_budget && b.vacancy_hc > b.budget_hc && <span className="pill nb">เกิน</span>}</td></tr>)}</tbody></table></details>}
+            <td>{b.department}</td><td>{b.level}</td><td>{b.no_budget ? <Badge tone="danger">ไม่มี Budget</Badge> : b.budget_hc}</td><td>{b.vacancy_hc}</td>
+            <td>{b.vacancy_rate === null ? '-' : `${(b.vacancy_rate * 100).toFixed(0)}%`}{!b.no_budget && b.vacancy_hc > b.budget_hc && <Badge tone="danger" className="ml-1">เกิน</Badge>}</td></tr>)}</tbody></table></details>}
       {!isNew && cycles.some(c => c.vacancy_reason) && <><h3>ข้อมูลการเปิดตำแหน่ง</h3><table className="cycles"><tbody>
         {cycles.filter(c => c.vacancy_reason).map(c => <tr key={c.cycle_no}><td>รอบที่ {c.cycle_no}{c.cycle_no === cur.cycle_no && !cur.cycle_closed_at ? ' (ปัจจุบัน)' : ''}</td><td>{infoLine(lk, c)}</td></tr>)}</tbody></table></>}
       {cycles.length > 0 && <><h3>รอบการสรรหา</h3><table className="cycles"><thead><tr><th>รอบ</th><th>เปิดรอบ</th><th>เริ่มสรรหา</th><th>ปิด</th><th>วัน</th></tr></thead>
@@ -718,9 +723,9 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
       {!isNew && me.can_comment && <>
         <h3>Note / Comment</h3>
         <textarea rows={3} value={note} maxLength={2000} placeholder="เพิ่ม Note (ระบบบันทึกชื่อผู้เขียนและเวลา)" onChange={e => setNote(e.target.value)} />
-        <p><button className="pri" disabled={busy || !note.trim() || !!noteProblem} onClick={addNote}>เพิ่ม Note</button></p>
+        <p><Button disabled={busy || !note.trim() || !!noteProblem} onClick={addNote}>เพิ่ม Note</Button></p>
         {noteProblem && <div className="err">{noteProblem}</div>}
-        {notes.map(n => <div className="note" key={n.comment_id}><div className="meta"><b>{n.author_name}</b> <span className="pill">{n.author_role}</span> · {fmtDt(n.created_at)}</div><div>{n.body}</div></div>)}
+        {notes.map(n => <div className="note" key={n.comment_id}><div className="meta"><b>{n.author_name}</b> <Badge tone="neutral">{n.author_role}</Badge> · {fmtDt(n.created_at)}</div><div>{n.body}</div></div>)}
       </>}
       {audit.length > 0 && <><h3>ประวัติการแก้ไข</h3><table><tbody>{audit.map((a, i) => <tr key={i}><td>{fmtDt(a.at_utc)}</td><td>{a.acting_name}</td><td>{ACTION_TH[a.action] ?? a.action}{a.field ? ` · ${FIELD_TH[a.field] ?? a.field}` : ''}</td><td>{a.action === 'UPDATE' ? `${a.old_value ?? '-'} → ${a.new_value ?? '-'}` : a.action === 'REOPEN' ? `${a.new_value ?? ''}` : (a.new_value ?? '')}{a.note && <div><small>{a.note}</small></div>}</td></tr>)}</tbody></table></>}
     </div>

@@ -42,3 +42,18 @@ button, input, select (Radix), checkbox (Radix), badge, card, tooltip, dialog, a
 ## Phase 5 filter toolbar
 - `components/FilterBar.tsx`: toolbar card (Input + `FilterSelect` (shadcn Select, '' = all so URL/API contract is unchanged) + Export Button), result count, removable filter chips (Badge + X), "ล้างตัวกรอง". "แสดงตำแหน่งที่ไม่ว่าง" = shadcn Checkbox + Tooltip. TooltipProvider is mounted in `main.tsx`.
 - Removed legacy `.filters`, `.chip`, `.toggle` CSS.
+
+## Phase 6 badges, empty state, toast, confirmation
+- `StatusBadge` / `WaitBadge` / `ClosedBadge`: shadcn Badge + lucide icon + text (+ small second language). All plan / status values covered (unit-tested).
+- `EmptyState`: empty / filtered (ล้างตัวกรอง) / error (ลองใหม่) / unconfigured / ok ("ทุกตำแหน่งมี Budget รองรับแล้ว").
+- Toast: sonner (`ui/sonner.tsx`, mounted once in `main.tsx`); saving = loading toast, success auto-hides, error stays until closed.
+- Dialogs: `ConfirmDialog` = shadcn AlertDialog (confirm button disabled + "กำลังส่ง…" after the first click); Note and acting-name modals = shadcn Dialog. Confirmations: unsaved data, delete Recruiter, confirm store data, report vacancy, reopen.
+- Buttons in Drawer / Owners / list use shadcn Button. Removed: `components/Toast.tsx`, legacy `.toast`, `.modal*`, `.pill*`, `.skeleton`, `.empty`, `.quick`, `.spin`, `button.pri/.sec/.danger`, and every CSS animation / gradient.
+- Still native (not part of the 8 replaced components): header nav buttons, form inputs/selects inside the Drawer and the Owners page.
+
+## Bundle (gzip)
+| | JS | CSS |
+|---|---|---|
+| Phase 0 baseline | 68.0 KB | 4.6 KB |
+| After Phase 6 | 159.3 KB | 7.6 KB |
+Fonts: Noto Sans Thai woff2 files (self-hosted, loaded by unicode-range).
