@@ -93,21 +93,39 @@ describe('api', () => {
     assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as('exec.test@cpaxtra.co.th'), payload: { acting_name: 'X Y', body: 'no' } })).statusCode, 403);
   });
   it('default recruiter owner: ADMIN only; fills empty open vacancies, never overwrites', async () => {
-    const pool = await getPool();
-    const dept = (await pool.request().query(`SELECT TOP 1 department FROM vm.vacancy WHERE queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'') GROUP BY department ORDER BY COUNT(*) DESC`)).recordset[0]?.department;
-    assert.ok(dept, 'seed has open vacancies without recruiter');
-    assert.equal((await app.inject({ url: '/api/admin/owners', headers: as(hrEmail) })).statusCode, 403);
-    assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as('ta.test@cpaxtra.co.th'), payload: { acting_name: 'Test TA', department: dept, recruiter: 'X' } })).statusCode, 403);
-    assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as('admin.test@cpaxtra.co.th'), payload: { department: dept, recruiter: 'X' } })).statusCode, 400);
-    await pool.request().input('d', dept).query(`UPDATE TOP (1) vm.vacancy SET recruiter = N'Existing Owner' WHERE department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`);
-    await ensureRecruiter('Owner Test');
-    const res = await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test Admin', department: dept, recruiter: 'Owner Test' } });
-    assert.equal(res.statusCode, 200, res.body); assert.ok(res.json().filled >= 1);
-    const left = (await pool.request().input('d', dept).query(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`)).recordset[0].n;
-    assert.equal(left, 0);
-    assert.ok((await pool.request().input('d', dept).query(`SELECT 1 x FROM vm.vacancy WHERE department = @d AND recruiter = N'Existing Owner'`)).recordset.length >= 1, 'existing recruiter kept');
-    const list = (await app.inject({ url: '/api/admin/owners', headers: as('admin.test@cpaxtra.co.th') })).json().rows as any[];
-    assert.equal(list.find(x => x.department === dept).recruiter, 'Owner Test');
+    const pool = await getPool(); const ADMIN_E = 'admin.test@cpaxtra.co.th';
+    const dept = 'Test Dept Owner';
+    const ownerOf = async () => ((await app.inject({ url: '/api/admin/owners', headers: as(ADMIN_E) })).json().rows as any[]).find(o => o.department === dept)?.recruiter ?? null;
+    const setOwner = (recruiter: string) => app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as(ADMIN_E), payload: { acting_name: 'Test Admin', department: dept, recruiter } });
+    const originalOwner = await ownerOf();
+    const created: number[] = [];
+    try {
+      // own data: this department has no Default Owner, and two open vacancies -- one with 'Existing Owner', one with recruiter NULL
+      if (originalOwner) assert.equal((await setOwner('')).statusCode, 200);
+      for (let i = 0; i < 2; i++) {
+        const v = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(hrEmail), payload: { acting_name: 'Test HR', store_code: hrStore, department: dept, level: 'Test Level', position_title: `Owner Test Position ${i}` } });
+        assert.equal(v.statusCode, 201, v.body); created.push(v.json().vacancy_id);
+      }
+      await pool.request().input('a', created[0]).input('b', created[1]).query(`UPDATE vm.vacancy SET recruiter = N'Existing Owner' WHERE vacancy_id = @a; UPDATE vm.vacancy SET recruiter = NULL WHERE vacancy_id = @b`);
+      const nullBefore = (await pool.request().input('d', dept).query(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`)).recordset[0].n;
+      assert.ok(nullBefore >= 1, 'prepared at least one open vacancy without recruiter');
+
+      assert.equal((await app.inject({ url: '/api/admin/owners', headers: as(hrEmail) })).statusCode, 403);
+      assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as('ta.test@cpaxtra.co.th'), payload: { acting_name: 'Test TA', department: dept, recruiter: 'X' } })).statusCode, 403);
+      assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as(ADMIN_E), payload: { department: dept, recruiter: 'X' } })).statusCode, 400);
+      await ensureRecruiter('Owner Test');
+      const res = await setOwner('Owner Test');
+      assert.equal(res.statusCode, 200, res.body); assert.ok(res.json().filled >= 1);
+      const left = (await pool.request().input('d', dept).query(`SELECT COUNT(*) n FROM vm.vacancy WHERE department = @d AND queue_group <> 'CLOSED' AND (recruiter IS NULL OR recruiter = N'')`)).recordset[0].n;
+      assert.equal(left, 0);
+      assert.equal((await pool.request().input('a', created[0]).query(`SELECT recruiter FROM vm.vacancy WHERE vacancy_id = @a`)).recordset[0].recruiter, 'Existing Owner', 'existing recruiter kept');
+      assert.equal((await pool.request().input('b', created[1]).query(`SELECT recruiter FROM vm.vacancy WHERE vacancy_id = @b`)).recordset[0].recruiter, 'Owner Test', 'empty one filled');
+      assert.equal(await ownerOf(), 'Owner Test');
+    } finally {
+      // leave nothing behind: owner back to what it was, test vacancies back to "no recruiter"
+      if (created.length) await pool.request().query(`UPDATE vm.vacancy SET recruiter = NULL WHERE vacancy_id IN (${created.map(Number).join(',')})`);
+      if ((await ownerOf()) !== originalOwner) await setOwner(originalOwner ?? '');
+    }
   });
   it('note without acting_name -> 400', async () => {
     const r = ((await app.inject({ url: '/api/vacancies', headers: as('ta.test@cpaxtra.co.th') })).json().rows as any[])[0];
