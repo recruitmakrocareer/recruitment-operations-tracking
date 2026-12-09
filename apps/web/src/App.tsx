@@ -36,9 +36,12 @@ export default function App() {
   }, [me]);
 
   if (devUsers) return (
-    <main><div className="card" style={{ maxWidth: 480, margin: '40px auto' }}>
-      <h3>Demo login (โหมดทดสอบ ไม่ใช่ระบบจริง)</h3>
-      {devUsers.map(u => <p key={u.email}><button className="pri" onClick={() => { localStorage.setItem('devUser', u.email); location.reload(); }}>{u.role} · {u.email}</button></p>)}
+    <main><div className="login">
+      <div className="brand"><h2>Vacancy Management · CP AXTRA</h2><p>Operations Recruitment · Demo</p></div>
+      <div className="body">
+        <div className="warn">โหมดทดสอบ (Demo) ไม่ใช่ระบบจริง เลือกบทบาทเพื่อเข้าใช้งาน</div>
+        {devUsers.map(u => <button key={u.email} className="user" onClick={() => { localStorage.setItem('devUser', u.email); location.reload(); }}><span className={`pill ${u.role}`} style={{ marginLeft: 0 }}>{u.role}</span>{u.email}</button>)}
+      </div>
     </div></main>);
   if (err) return <main><div className="err">{err}</div></main>;
   if (!me) return <main>กำลังโหลด…</main>;
@@ -104,7 +107,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         {me.can_create && <button className="pri" onClick={() => setAdding(true)}>+ เพิ่มตำแหน่ง</button>}
         <span style={{ marginLeft: 'auto', color: 'var(--mut)' }}>{rows.length} แถว</span>
       </div>
-      <table><thead><tr><th>No.</th><th>สาขา</th><th>แผนก / ตำแหน่ง</th><th>HC</th><th>Queue</th><th>Priority</th><th>Coverage</th><th>สถานะสรรหา</th><th>อัปเดต</th></tr></thead>
+      <div className="tablewrap"><table><thead><tr><th>No.</th><th>สาขา</th><th>แผนก / ตำแหน่ง</th><th>HC</th><th>Queue</th><th>Priority</th><th>Coverage</th><th>สถานะสรรหา</th><th>อัปเดต</th></tr></thead>
         <tbody>{rows.map(r => (
           <tr key={r.vacancy_id} className={`row ${flash.has(r.vacancy_id) ? 'flash' : ''}`} onClick={() => setSel(r)}>
             <td>{r.vacancy_no}</td><td>{r.store_code} {r.store_name}</td>
@@ -113,7 +116,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
             <td className={r.critical_exposure ? 'crit' : ''}>{r.hiring_priority ?? '-'}</td><td>{r.current_coverage ?? '-'}</td><td>{r.recruitment_status ?? '-'}</td>
             <td>{r.updated_by_name ?? ''}<br /><small>{(r.updated_at ?? '').slice(0, 10)}</small></td>
           </tr>))}
-        </tbody></table>
+        </tbody></table></div>
       {sel && lk && <Drawer me={me} lk={lk} row={sel} onClose={() => { setSel(null); load(); }} />}
       {adding && lk && <Drawer me={me} lk={lk} row={null} onClose={() => { setAdding(false); load(); }} />}
     </>
