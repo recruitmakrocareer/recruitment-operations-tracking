@@ -39,7 +39,7 @@ test('EmptyState: filtered -> ล้างตัวกรอง button, error ->
   assert.ok(html(<EmptyState kind="filtered" onClear={() => undefined} />).includes('ล้างตัวกรอง'));
   assert.ok(html(<EmptyState kind="error" onRetry={() => undefined} />).includes('ลองใหม่'));
   assert.ok(!html(<EmptyState kind="empty" />).includes('<button'));
-  assert.ok(html(<EmptyState kind="unconfigured" />).includes('ยังไม่ได้กำหนดค่า'));
+  assert.ok(html(<EmptyState kind="unconfigured" />).includes('ยังไม่ได้ตั้งค่าข้อมูล'));
 });
 
 test('Skeletons are hidden from screen readers but announce loading', () => {
@@ -57,6 +57,13 @@ test('StatusBadge: every plan / status value from the spec renders text and an i
     assert.ok(h.includes('<svg') && text(h).trim().length > 0, code);
   }
   assert.ok(html(<ClosedBadge />).includes('<svg'));
+});
+
+test('EmptyState: heading only for empty / error / unconfigured; filtered and ok show the description alone', () => {
+  const hasTitle = (h: string) => /data-slot="empty-title"/.test(h);
+  for (const k of ['empty', 'error', 'unconfigured'] as const) assert.ok(hasTitle(html(<EmptyState kind={k} />)), k);
+  assert.ok(!hasTitle(html(<EmptyState kind="filtered" />)) && !hasTitle(html(<EmptyState kind="ok" message="x" />)));
+  assert.ok(!html(<EmptyState kind="ok" message="x" />).includes('ดำเนินการครบแล้ว'));
 });
 
 test('EmptyState: filtered text names positions + hint; no-data text differs', () => {
