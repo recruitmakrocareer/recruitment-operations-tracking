@@ -193,16 +193,16 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   return (
     <>
       <div className="tiles">
-        <div className="tile click" onClick={() => onDrill('')}><b>{k.total}</b><span>Vacancy ทั้งหมด</span></div>
-        <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{k.open}</b><span>ยังเปิดอยู่ (ไม่รวม CLOSED)</span></div>
+        <div className="tile click" onClick={() => onDrill('')}><b>{k.total}</b><span>Vacancy ทั้งหมด · ตำแหน่ง (แถว)</span></div>
+        <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{k.open}</b><span>ตำแหน่ง (แถว) ที่ยังเปิดอยู่ · ไม่รวม CLOSED</span></div>
         <div className="tile yellow"><b>{(k.dq_rate * 100).toFixed(1)}%</b><span>แถวข้อมูลไม่ครบ ({k.dq_rows})</span></div>
         <div className="tile"><b>{(k.confirmed_7d * 100).toFixed(0)}%</b><span>ยืนยันภายใน 7 วัน</span></div>
         <div className="tile green"><b>{k.time_to_fill.avg_days === null ? '-' : k.time_to_fill.avg_days}</b><span>Time to Fill เฉลี่ย (วัน) · จาก {k.time_to_fill.cycles} รอบที่ปิดแล้ว</span></div>
       </div>
       {bud && <>
         <div className="tiles">
-          <div className="tile"><b>{bud.budget_hc.toLocaleString('th-TH')}</b><span>Budget HC (Section Manager ขึ้นไป)</span></div>
-          <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{bud.open_vacancy_hc.toLocaleString('th-TH')}</b><span>Open Vacancy HC{bud.no_budget_hc > 0 ? ` · ไม่มี Budget ${bud.no_budget_hc} HC` : ''}</span></div>
+          <div className="tile"><b>{bud.budget_hc.toLocaleString('th-TH')}</b><span>Budget HC (คน) · Section Manager ขึ้นไป</span></div>
+          <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{bud.open_vacancy_hc.toLocaleString('th-TH')}</b><span>HC (คน) ที่ยังเปิดอยู่ · Open Vacancy HC{bud.no_budget_hc > 0 ? ` · ไม่มี Budget ${bud.no_budget_hc} HC` : ''}</span></div>
           <div className="tile yellow"><b>{bud.vacancy_rate === null ? '-' : `${(bud.vacancy_rate * 100).toFixed(1)}%`}</b><span>Vacancy Rate · Open HC (กลุ่มที่มี Budget) ÷ Budget HC</span></div>
           <div className={`tile ${bud.over_budget_groups > 0 ? 'red' : ''}`}><b>{bud.over_budget_groups}</b><span>กลุ่มที่ Vacancy เกิน Budget</span></div>
         </div>
