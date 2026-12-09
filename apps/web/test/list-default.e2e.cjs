@@ -44,24 +44,29 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
     if (await q.count()) { await q.click(); const opt = (await pg.getByRole('option').nth(1).innerText()).trim(); check(`${role}: dropdown keeps full "EN · ไทย" (${opt})`, opt.includes(' · ')); await pg.keyboard.press('Escape'); }
     const text = await pg.locator('tbody').innerText(); const hr = role === 'HR_STORE';
     const last = () => urls[urls.length - 1] || '';
+    check(`${role}: no "แสดงตำแหน่งที่ไม่ว่าง" checkbox`, (await pg.getByLabel('แสดงตำแหน่งที่ไม่ว่าง').count()) === 0 && (await pg.getByRole('checkbox').count()) === 0);
+    check(`${role}: every position always requested (include_filled=1, no open)`, last().includes('include_filled=1') && !last().includes('open='));
+    check(`${role}: default list shows closed and open rows`, text.includes('Closed SGM') && text.includes('Open SGM'));
+    const rowsTxt = await pg.locator('tbody tr').allInnerTexts();
+    check(`${role}: open row above closed row`, rowsTxt.findIndex(t => t.includes('Open SGM')) < rowsTxt.findIndex(t => t.includes('Closed SGM')));
+    await pg.getByRole('columnheader', { name: 'แผนก', exact: true }).click(); await pg.waitForTimeout(150);
+    const r2 = await pg.locator('tbody tr').allInnerTexts();
+    check(`${role}: open row stays on top when sorted by department`, r2.findIndex(t => t.includes('Open SGM')) < r2.findIndex(t => t.includes('Closed SGM')));
+    // new filter "สถานะตำแหน่ง" (open=1 / open=0) through the toolbar
+    await pg.getByRole('button', { name: 'เพิ่มตัวกรอง' }).click(); await pg.getByRole('menuitem', { name: /สถานะตำแหน่ง/ }).click(); await pg.getByRole('menuitemradio', { name: 'ว่าง', exact: true }).click(); await pg.waitForTimeout(500);
+    check(`${role}: filter สถานะตำแหน่ง=ว่าง -> open=1 + chip`, last().includes('open=1') && last().includes('include_filled=1') && (await pg.getByText('สถานะตำแหน่ง', { exact: false }).count()) > 0 && !(await pg.locator('tbody').innerText()).includes('Closed SGM'));
+    // legacy link ?filled=1 is ignored without an error
+    await pg.goto('http://localhost:4173/?filled=1'); await pg.waitForSelector('td[data-label]'); await pg.waitForTimeout(400);
+    check(`${role}: legacy ?filled=1 ignored (no param sent, no error)`, !/(^|&)filled=/.test(last()) && !(await pg.evaluate(() => location.search)).includes('filled=') && (await pg.locator('tbody tr').count()) === 2);
     if (!hr) {
-      check(`${role}: default request has open=1, no include_filled`, last().includes('open=1') && !last().includes('include_filled'));
-      check(`${role}: default list hides closed row`, !text.includes('Closed SGM') && text.includes('Open SGM'));
-      await pg.getByLabel('แสดงตำแหน่งที่ไม่ว่าง').check(); await pg.waitForTimeout(500);
-      check(`${role}: ticked -> include_filled=1 and no open=1`, last().includes('include_filled=1') && !last().includes('open=1'));
-      const rowsTxt = await pg.locator('tbody tr').allInnerTexts();
-      check(`${role}: open row above closed row after tick`, rowsTxt.findIndex(t => t.includes('Open SGM')) < rowsTxt.findIndex(t => t.includes('Closed SGM')));
-      await pg.getByRole('columnheader', { name: 'แผนก', exact: true }).click(); await pg.waitForTimeout(150);
-      const r2 = await pg.locator('tbody tr').allInnerTexts();
-      check(`${role}: open row stays on top when sorted by department`, r2.findIndex(t => t.includes('Open SGM')) < r2.findIndex(t => t.includes('Closed SGM')));
-      // dashboard drills
       await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).click(); await pg.waitForSelector('.tile');
       const dt = await pg.locator('main').innerText();
       check(`${role}: Vacancy Rate card shows basis once`, (dt.match(/อัตราว่างที่มี Budget ÷ อัตรา Budget/g) || []).length === 1 && !dt.includes('อัตราว่าง (กลุ่มที่มี Budget)'));
       await pg.locator('.tile', { hasText: 'ตำแหน่งในระบบ' }).first().click(); await pg.waitForSelector('td[data-label]'); await pg.waitForTimeout(400);
-      check(`${role}: total card drill sends filled=1 (include_filled)`, last().includes('include_filled=1') && /filled=1/.test(await pg.evaluate(() => location.search)));
-    } else {
-      check(`HR_STORE: default = Budget view (include_filled=1)`, last().includes('include_filled=1'));
+      check(`${role}: total card drill has no filled param`, last().includes('include_filled=1') && !(await pg.evaluate(() => location.search)).includes('filled='));
+      await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).click(); await pg.waitForSelector('.tile');
+      await pg.locator('.tile', { hasText: 'ตำแหน่งที่ยังเปิดอยู่' }).first().click(); await pg.waitForSelector('td[data-label]'); await pg.waitForTimeout(400);
+      check(`${role}: open card drill -> open=1 chip "สถานะตำแหน่ง · ว่าง"`, last().includes('open=1') && (await pg.locator('main').innerText()).includes('สถานะตำแหน่ง'));
     }
     await pg.close();
   }

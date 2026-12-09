@@ -69,7 +69,8 @@ export const T = {
     group: 'ตัวกรอง', active: 'ตัวกรองที่ใช้อยู่', add: 'เพิ่มตัวกรอง', none: 'ยังไม่ได้ใช้ตัวกรอง', clearAll: 'ล้างตัวกรอง', back: 'กลับไปเลือกหัวข้อ',
     search: 'ค้นหา ตำแหน่ง/แผนก/สาขา',
     remove: (t: string) => `ลบตัวกรอง ${t}`, added: (t: string) => `เพิ่มตัวกรอง ${t}`, changed: (l: string, v: string) => `${l} เปลี่ยนเป็น ${v}`, removed: (t: string) => `ลบตัวกรอง ${t}`, cleared: 'ล้างตัวกรองทั้งหมดแล้ว',
-    fields: { store: 'สาขา', plan: 'Fulfillment Plan', status: 'สถานะความคืบหน้า', recruiter: 'Recruiter', level: 'Position Level', region: 'Region' },
+    openYes: 'ว่าง', openNo: 'ไม่ว่าง',
+    fields: { open: 'สถานะตำแหน่ง', store: 'สาขา', plan: 'Fulfillment Plan', status: 'สถานะความคืบหน้า', recruiter: 'Recruiter', level: 'Position Level', region: 'Region' },
   },
   titles: { newPosition: 'เพิ่มตำแหน่งใหม่', reportVacancy: 'แจ้งตำแหน่งว่าง', reopen: 'เปิดหาทดแทน', reportDone: 'แจ้งตำแหน่งว่างเรียบร้อยแล้ว', reopenDone: 'เปิดหาทดแทนเรียบร้อยแล้ว' },
   confirm: {
@@ -118,8 +119,6 @@ export const T = {
     stale: 'มีคนแก้ตำแหน่งนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว กรุณาลองอีกครั้ง',
     staleDrawer: 'มีคนแก้ตำแหน่งนี้ไปก่อนแล้ว — โหลดค่าล่าสุดให้แล้ว กรุณาตรวจและกดบันทึกอีกครั้ง',
     staleReopen: 'มีคนแก้ตำแหน่งนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว',
-    filledLabel: 'แสดงตำแหน่งที่ไม่ว่าง',
-    filledToggle: 'แสดงตำแหน่งตาม Budget ที่มีคนครบแล้ว (ไม่ว่าง) และจะถูกซ่อนเมื่อกรองด้วย Plan / สถานะ / Recruiter',
     storeTasks: 'งานของสาขา: ตรวจข้อมูลสาขา · ดูตำแหน่งว่าง · แจ้งตำแหน่งว่าง',
     budgetSummary: (open: number, full: number) => `ตำแหน่งว่าง ${open} รายการ · มีคนครบตาม Budget ${full} รายการ`,
     saving: 'กำลังบันทึก…', saved: 'บันทึกเรียบร้อยแล้ว', exported: 'Export Excel เรียบร้อยแล้ว', loadError: 'โหลดรายการไม่สำเร็จ กรุณาลองใหม่', empty: 'ยังไม่มีตำแหน่งในขอบเขตของคุณ',

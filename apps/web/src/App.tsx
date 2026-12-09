@@ -12,8 +12,6 @@ import { EmptyState } from './components/EmptyState';
 import { FilterToolbar, type FilterChip, type FilterField } from './components/FilterToolbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Download, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -283,7 +281,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
       <div className="pagehead"><h2>{T.nav.dash}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}
         {asOf && <span className="asof">{T.dash.asOf(fmtAsOf(asOf))}</span>}</div>
       <div className="tiles">
-        <KpiCard label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => onDrill(q({ filled: '1' }))} />
+        <KpiCard label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => onDrill('')} />
         <KpiCard tone="green" label={T.dash.open} value={k.open} unit={T.units.item} onClick={() => onDrill(q({ open: '1' }))} basis={T.dash.openHcHint} />
         <KpiCard tone="yellow" label={T.dash.dq(k.dq_rows)} value={`${(k.dq_rate * 100).toFixed(1)}%`} basis={T.dash.dqBasis} />
         <KpiCard label={T.dash.confirmed} value={`${(k.confirmed_7d * 100).toFixed(0)}%`} basis={T.dash.confirmedBasis} />
@@ -313,7 +311,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
         {bars(T.dash.aging, k.aging, 'var(--yellow)', true, key => q({ aging: key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : key }))}
         {bars(T.dash.pipeline, k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }), key => (key === NONE_ST ? WAIT_TA_OPT : optLabel(key)))}
         {bars(T.dash.internal, k.pipeline_internal, 'var(--green)', true, key => (key === 'In Progress' ? q({ group: 'internal', status: 'In Progress' }) : key === 'Done' ? q({ group: 'internal', status: '__done__', open: '0' }) : q({ group: 'internal', status: '__done__', cycle: 'open' })))}
-        {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key, filled: '1' }), key => (key === '-' ? T.dash.noRegion : key))}
+        {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }), key => (key === '-' ? T.dash.noRegion : key))}
         {bars(T.dash.byPlan, k.by_plan, 'var(--blue)', true, planDrill, planLabel)}
         <BarCard title={T.dash.workload} color="var(--blue)" empty="ไม่มีตำแหน่งที่ยังเปิด"
           items={wl.map(w => ({ key: w.recruiter ?? NONE, label: <>{w.recruiter ?? 'ยังไม่มี Recruiter'}{w.unlisted && <> <Unlisted /></>}</>, value: w.open, unit: T.units.item, drill: () => onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE })), note: T.dash.avgDays(w.avg_aging === null ? '-' : w.avg_aging) }))} />
@@ -323,14 +321,13 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
 }
 
 const NONE = '__none__';
-const FILTER_NAME: Record<string, string> = { q: 'คำค้น', plan: 'Plan', status: 'สถานะ', recruiter: 'Recruiter', level: 'Level', region: 'Region', department: 'แผนก', aging: 'Aging', group: 'กลุ่ม', cycle: 'รอบ', open: 'ยังเปิดอยู่' };
-const EMPTY_FILTERS = { q: '', store: '', plan: '', status: '', recruiter: '', level: '', region: '', department: '', filled: '', aging: '', group: '', cycle: '', open: '' };
+const FILTER_NAME: Record<string, string> = { q: 'คำค้น', plan: 'Plan', status: 'สถานะ', recruiter: 'Recruiter', level: 'Level', region: 'Region', department: 'แผนก', aging: 'Aging', group: 'กลุ่ม', cycle: 'รอบ', open: 'สถานะตำแหน่ง' };
+const EMPTY_FILTERS = { q: '', store: '', plan: '', status: '', recruiter: '', level: '', region: '', department: '', aging: '', group: '', cycle: '', open: '' };
 /** filters that come from Dashboard drill-down: shown as removable chips instead of dropdowns */
 const CHIPS: Record<string, (v: string) => string> = {
   department: v => `แผนก ${v}`,
   aging: v => `Aging ${v === 'not_started' ? 'ยังไม่เริ่มสรรหา' : v + ' วัน'}`, group: v => (v === 'external' ? 'External Recruit' : v === 'internal' ? 'Internal' : v),
-  cycle: v => (v === 'open' ? 'รอบที่ยังไม่ปิด' : v), open: v => (v === '0' ? 'ไม่ว่าง (ปิดแล้ว)' : 'ยังเปิดอยู่ (ไม่รวมตำแหน่งที่ปิดแล้ว)'),
-};
+  cycle: v => (v === 'open' ? 'รอบที่ยังไม่ปิด' : v), };
 const readFilters = () => { const p = new URLSearchParams(location.search); return Object.fromEntries(Object.entries(EMPTY_FILTERS).map(([k]) => [k, p.get(k) ?? ''])) as typeof EMPTY_FILTERS; };
 const SORT_KEYS = ['store', 'department', 'position', 'level', 'plan', 'status', 'recruiter'];
 const readSort = (): SortState => { const p = new URLSearchParams(location.search); const key = p.get('sort') ?? ''; return { key: SORT_KEYS.includes(key) ? key : '', dir: p.get('dir') === 'desc' ? 'desc' : 'asc' }; };
@@ -370,21 +367,19 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const [sel, setSel] = useState<Row | null>(null);
   const [viewing, setViewing] = useState<Row | null>(null); // history of a closed vacancy, opened from its group's "ไม่ว่าง" row (read-only)
   const [adding, setAdding] = useState<false | Row>(false); // {} = blank form, otherwise prefilled ("แจ้งตำแหน่งว่าง")
-  // HR roles see every budget position by default; others opt in (URL: filled=1 / filled=0)
-  const showFilled = f.filled ? f.filled === '1' : me.role === 'HR_STORE' || me.role === 'AREA_HR';
   useEffect(() => { api.lookups().then(setLk); }, []);
   const load = useCallback(() => {
-    const p = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== 'filled') as [string, string][]);
-    if (showFilled) p.set('include_filled', '1'); else if (!f.open) p.set('open', '1'); // not ticked: only vacancies that are still open
+    const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
+    p.set('include_filled', '1'); // every role sees every position; the "สถานะตำแหน่ง" filter (open=1 / open=0) narrows it
     api.list(p.toString()).then(r => { setRows(r.rows); setLoadErr(''); setLoaded(true); }).catch(e => { setLoadErr(e instanceof ApiError ? e.message : String(e)); setLoaded(true); });
-  }, [f, showFilled]);
+  }, [f]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
   // size of the unfiltered Budget view of the same store, so the counter can say "N of M"
   const [baseTotal, setBaseTotal] = useState<number | null>(null);
-  const filterKeys = Object.entries(f).filter(([k, v]) => v && k !== 'filled' && k !== 'store').map(([k]) => k);
-  const filterSig = `${showFilled}|${f.store}|${filterKeys.length > 0}|${tick}`;
+  const filterKeys = Object.entries(f).filter(([k, v]) => v && k !== 'store').map(([k]) => k);
+  const filterSig = `${f.store}|${filterKeys.length > 0}|${tick}`;
   useEffect(() => {
-    if (!showFilled || filterKeys.length === 0) { setBaseTotal(null); return; }
+    if (filterKeys.length === 0) { setBaseTotal(null); return; }
     const p = new URLSearchParams({ include_filled: '1' }); if (f.store) p.set('store', f.store);
     let live = true; api.list(p.toString()).then(r => { if (live) setBaseTotal(positionTotal(r.rows)); }).catch(() => {});
     return () => { live = false; };
@@ -457,10 +452,10 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     catch (e) { setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e)); } finally { setSaving(null); }
   };
   const posTotal = useMemo(() => positionTotal(rows), [rows]);
-  const hasFilter = Object.entries(f).some(([k, v]) => v && k !== 'filled');
+  const hasFilter = Object.entries(f).some(([k, v]) => v);
   const sortedRows = useMemo(() => sortRows(rows, sort), [rows, sort]);
   const toggleSort = (key: string) => setSort(s => (s.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : { key: '', dir: 'asc' }));
-  const exportQs = () => { const p = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== 'filled') as [string, string][]); if (!showFilled && !f.open) p.set('open', '1'); return p.toString(); };
+  const exportQs = () => { const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]); return p.toString(); };
   const [exporting, setExporting] = useState(false);
   const busyNow = saving !== null || exporting;
   useEffect(() => { if (busyNow) toast.loading(T.list.saving, { id: 'saving' }); else toast.dismiss('saving'); return () => { toast.dismiss('saving'); }; }, [busyNow]);
@@ -492,6 +487,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const NOT_SET = 'ยังไม่ระบุ';
   const filterFields: FilterField[] = [
     ...((me.stores === null || me.stores.length > 1) ? [{ id: 'store', label: T.filter.fields.store, options: (lk?.stores ?? []).map(x => ({ value: x.code, label: `${x.code} ${x.name}` })) }] : []),
+    { id: 'open', label: T.filter.fields.open, options: [{ value: '1', label: T.filter.openYes }, { value: '0', label: T.filter.openNo }] },
     { id: 'plan', label: T.filter.fields.plan, options: withCur((lk?.domains.fulfillment_plan ?? []).map(o => o.code), f.plan).map(c => ({ value: c, label: optLabel(c) })) },
     { id: 'status', label: T.filter.fields.status, options: [{ value: NONE, label: NOT_SET }, ...statusOpts.map(c => ({ value: c, label: optLabel(c) }))] },
     { id: 'recruiter', label: T.filter.fields.recruiter, options: [{ value: NONE, label: 'ยังไม่มี Recruiter' }, ...withCur(lk?.facets.recruiters ?? [], f.recruiter === NONE ? '' : f.recruiter).map(c => ({ value: c, label: c }))] },
@@ -512,17 +508,12 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
           <Button disabled={!confirmStore || saving === 'confirm'} onClick={doConfirm}>{saving === 'confirm' && <Loader2 aria-hidden="true" />}ยืนยันข้อมูลสาขาถูกต้อง</Button></span></div>}
       {me.role === 'TA' && <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="รายการที่ต้องดำเนินการ">{QUICK.map(q => { const on = Object.entries(q.set).every(([k, v]) => f[k as keyof typeof f] === v); return <Button key={q.label} size="sm" variant={on ? 'default' : 'secondary'} className="rounded-full" aria-pressed={on} onClick={() => setF(on ? { ...f, ...Object.fromEntries(Object.keys(q.set).map(k => [k, ''])) } : { ...f, status: '', recruiter: '', plan: '', ...q.set })}>{q.label}</Button>; })}</div>}
       <FilterToolbar filters={chipsList} onRemove={removeChip} onClearAll={() => setF({ ...EMPTY_FILTERS })} canClear={hasFilter} alert={baseTotal !== null && posTotal < baseTotal}
-        count={<span aria-live="polite">{loaded ? (showFilled && baseTotal !== null && posTotal < baseTotal ? <b className="rounded-md border border-warning bg-[var(--st-wait-bg)] px-2 py-0.5 font-semibold text-warning-foreground">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : showFilled ? T.list.count(rows.filter(r => r.row_type === 'open').length, posTotal) : T.list.rows(rows.length)) : <Skeleton className="h-4 w-32" />}</span>}
+        count={<span aria-live="polite">{loaded ? (baseTotal !== null && posTotal < baseTotal ? <b className="rounded-md border border-warning bg-[var(--st-wait-bg)] px-2 py-0.5 font-semibold text-warning-foreground">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : T.list.count(rows.filter(r => r.row_type === 'open').length, posTotal)) : <Skeleton className="h-4 w-32" />}</span>}
         addFilter={{ fields: filterFields, onAdd: (_c, field, value) => setF({ ...f, [field.id]: value }), align: 'start' }}
         start={<Input placeholder={T.filter.search} aria-label={T.filter.search} className="col-span-2 sm:w-56" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} />}>
         <Button variant="secondary" onClick={doExport} disabled={exporting}><Download aria-hidden="true" />{exporting ? 'กำลัง Export…' : 'Export Excel'}</Button>
       </FilterToolbar>
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <Tooltip><TooltipTrigger asChild>
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground" htmlFor="show-filled">
-            <Checkbox id="show-filled" aria-describedby="filled-help" checked={showFilled} onCheckedChange={c => setF({ ...f, filled: c === true ? '1' : '0' })} />{T.list.filledLabel}
-          </label>
-        </TooltipTrigger><TooltipContent>{T.list.filledToggle}</TooltipContent></Tooltip><small id="filled-help" className="sr-only">{T.list.filledToggle}</small>
         {me.can_add_position && <Button onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</Button>}
       </div>
       {!loaded ? <SkeletonTable cols={7} /> : loadErr ? <EmptyState kind="error" message={T.list.loadError} onRetry={load} /> : sortedRows.length === 0 ? <DataGrid label="รายการตำแหน่ง" rows={sortedRows} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols}
