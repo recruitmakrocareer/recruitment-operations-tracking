@@ -16,7 +16,6 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
       if (u.pathname === '/api/vacancies') return j({ rows });
       if (/\/api\/vacancies\/\d+$/.test(u.pathname) && r.request().method() === 'PATCH') { patched++; const id = +u.pathname.split('/').pop(); const body = JSON.parse(r.request().postData()); return j({ ...rows[id - 1], ...body.changes, row_version: '2' }); }
       return j({ rows: [] }); });
-    await pg.addInitScript(() => localStorage.setItem('actingName:u@x.co', JSON.stringify({ name: 'Test User' })));
     await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label]'); await pg.waitForTimeout(500);
     const count = await pg.locator('tbody tr.row').count();
     check(`${sz}: only visible rows rendered (${count} of ${N})`, count > 5 && count < 80);

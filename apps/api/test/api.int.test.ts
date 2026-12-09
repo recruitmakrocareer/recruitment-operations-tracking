@@ -82,10 +82,16 @@ describe('api', () => {
     const same = await patch(fresh, { fulfillment_plan: next });
     assert.equal(same.statusCode, 200, same.body); assert.deepEqual(same.json().changed, []);
   });
-  it('missing acting_name -> 400', async () => {
-    const r = ((await app.inject({ url: '/api/vacancies', headers: as(hrEmail) })).json().rows as any[])[0];
-    const res = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { row_version: r.row_version, changes: { fulfillment_plan: 'Hold' } } });
-    assert.equal(res.statusCode, 400);
+  it('acting_name is optional: without it the change saves (200) and audit records user_email + the logged-in display name', async () => {
+    const r = ((await app.inject({ url: '/api/vacancies', headers: as(hrEmail) })).json().rows as any[]).find(x => x.is_open && !x.cycle_closed_at)!;
+    const next = r.fulfillment_plan === 'Hold' ? 'Internal Promote' : 'Hold';
+    const res = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { row_version: r.row_version, changes: { fulfillment_plan: next }, note: 'ทดสอบไม่มีชื่อผู้ดำเนินการ' } });
+    assert.equal(res.statusCode, 200, res.body);
+    const aud = ((await app.inject({ url: `/api/vacancies/${r.vacancy_id}/audit`, headers: as(hrEmail) })).json().rows as any[]).filter(a => a.field === 'fulfillment_plan');
+    assert.ok(aud.length > 0 && aud[0].user_email === hrEmail && !!aud[0].acting_name && aud[0].acting_name !== 'undefined', JSON.stringify(aud[0]));
+    // a stale / garbage acting_name from an old client is ignored, not rejected
+    const again = await app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'sdasd', row_version: res.json().row_version ?? (await app.inject({ url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail) })).json().row_version, changes: { fulfillment_plan: r.fulfillment_plan ?? 'Hold' }, note: 'ทดสอบชื่อเก่าถูกละไว้' } });
+    assert.equal(again.statusCode, 200, again.body);
   });
   it('TA sets recruitment status -> change date and author recorded', async () => {
     const created = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as('admin.test@cpaxtra.co.th'), payload: { acting_name: 'Test HR', store_code: hrStore, department: 'Test Dept Cycle ' + uniq(), level: 'Section Manager', position_title: 'Status Test ' + Date.now(), ...INFO } });
@@ -126,7 +132,7 @@ describe('api', () => {
 
       assert.equal((await app.inject({ url: '/api/admin/owners', headers: as(hrEmail) })).statusCode, 403);
       assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as('ta.test@cpaxtra.co.th'), payload: { acting_name: 'Test TA', department: dept, recruiter: 'X' } })).statusCode, 403);
-      assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as(ADMIN_E), payload: { department: dept, recruiter: 'X' } })).statusCode, 400);
+      assert.equal((await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as(ADMIN_E), payload: { department: dept, recruiter: 'X' } })).statusCode, 422, 'no acting_name needed; X is not an active recruiter');
       await ensureRecruiter('Owner Test');
       const res = await setOwner('Owner Test');
       assert.equal(res.statusCode, 200, res.body); assert.ok(res.json().filled >= 1);
@@ -141,34 +147,26 @@ describe('api', () => {
       if ((await ownerOf()) !== originalOwner) await setOwner(originalOwner ?? '');
     }
   });
-  it('note without acting_name -> 400', async () => {
+  it('note without acting_name is validated on the note only (too short -> 422, valid -> 201)', async () => {
     const r = ((await app.inject({ url: '/api/vacancies', headers: as('ta.test@cpaxtra.co.th') })).json().rows as any[])[0];
-    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as('ta.test@cpaxtra.co.th'), payload: { body: 'x' } })).statusCode, 400);
+    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as('ta.test@cpaxtra.co.th'), payload: { body: 'x' } })).statusCode, 422);
+    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as('ta.test@cpaxtra.co.th'), payload: { body: 'รอผลสัมภาษณ์ 1 คน' } })).statusCode, 201);
   });
-  it('acting_name / note validation -> 422 with Thai message (missing -> 400)', async () => {
+  it('note validation -> 422 with Thai message; acting_name no longer validated', async () => {
     const r = ((await app.inject({ url: '/api/vacancies', headers: as(hrEmail) })).json().rows as any[])[0];
-    const patch = (acting_name: unknown) => app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name, row_version: r.row_version, changes: { fulfillment_plan: 'Hold' } } });
-    for (const bad of ['a', ' ก ', 'กกกก', 'หกกหก', 'sdasd', 'asdfgh']) {
-      const res = await patch(bad);
-      assert.equal(res.statusCode, 422, `${bad}: ${res.body}`);
-      assert.match(res.json().message, /[ก-๙]/, 'message is Thai');
-    }
-    assert.equal((await patch(undefined)).statusCode, 400);
     const ta = 'ta.test@cpaxtra.co.th';
     for (const bad of ['', 'ก', 'sdasd', 'หกกหก', 'aaaa']) {
-      const res = await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as(ta), payload: { acting_name: 'Test TA', body: bad } });
+      const res = await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as(ta), payload: { body: bad } });
       assert.equal(res.statusCode, 422, `note ${JSON.stringify(bad)}: ${res.body}`);
       assert.match(res.json().message, /[ก-๙]/);
     }
-    const badName = await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as(ta), payload: { acting_name: 'sdasd', body: 'รอผลสัมภาษณ์' } });
-    assert.equal(badName.statusCode, 422);
-    const good = await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as(ta), payload: { acting_name: 'Test TA', body: 'รอผลสัมภาษณ์ 2 คน' } });
+    const oldClient = await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as(ta), payload: { acting_name: 'sdasd', body: 'รอผลสัมภาษณ์' } });
+    assert.equal(oldClient.statusCode, 201, oldClient.body);
+    const good = await app.inject({ method: 'POST', url: `/api/vacancies/${r.vacancy_id}/comments`, headers: as(ta), payload: { body: 'รอผลสัมภาษณ์ 2 คน' } });
     assert.equal(good.statusCode, 201, good.body);
   });
   it('store confirmation: HR own store ok + last date shown; validation, role and store scope enforced', async () => {
     const url = `/api/stores/${hrStore}/confirm`;
-    assert.equal((await app.inject({ method: 'POST', url, headers: as(hrEmail), payload: {} })).statusCode, 400);
-    assert.equal((await app.inject({ method: 'POST', url, headers: as(hrEmail), payload: { acting_name: 'sdasd' } })).statusCode, 422);
     assert.equal((await app.inject({ method: 'POST', url, headers: as('ta.test@cpaxtra.co.th'), payload: { acting_name: 'Test TA' } })).statusCode, 403);
     assert.equal((await app.inject({ method: 'POST', url: `/api/stores/${otherStore}/confirm`, headers: as(hrEmail), payload: { acting_name: 'Test HR' } })).statusCode, 403);
     const ok = await app.inject({ method: 'POST', url, headers: as(hrEmail), payload: { acting_name: 'Test HR' } });
@@ -259,7 +257,7 @@ describe('api', () => {
     assert.equal((await reopen(hrEmail, { vacancy_reason: 'Other', vacancy_reason_note: 'sdasd' })).statusCode, 422, 'keyboard mash rejected');
     assert.equal((await reopen(hrEmail, { incumbent_effective_date: undefined })).statusCode, 422, 'employee effective date required');
     assert.equal((await reopen(hrEmail, { requested_start_date: '31/12/2026' })).statusCode, 422, 'start date format');
-    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(hrEmail), payload: { ...INFO } })).statusCode, 400, 'acting_name required');
+    assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(hrEmail), payload: { vacancy_reason: '' } })).statusCode, 422, 'acting_name no longer needed; the facts still are');
 
     // expected recruiter after reopen = the department's Default Owner (null when none); restore the owner afterwards
     const dept = (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json().department as string;
@@ -416,7 +414,6 @@ describe('recruiter master list + dashboard drill-down', () => {
       assert.equal((await app.inject({ method: 'PATCH', url: '/api/admin/recruiters/1', headers: as(who), payload: { acting_name: 'Test User', is_active: false } })).statusCode, 403);
       assert.equal((await app.inject({ method: 'DELETE', url: '/api/admin/recruiters/1', headers: as(who) })).statusCode, 403);
     }
-    assert.equal((await app.inject({ method: 'POST', url: '/api/admin/recruiters', headers: A, payload: { display_name: nm('a') } })).statusCode, 400, 'acting_name required');
     assert.equal((await app.inject({ method: 'POST', url: '/api/admin/recruiters', headers: A, payload: { acting_name: 'Test Admin', display_name: 'x' } })).statusCode, 422, 'too short');
     assert.equal((await app.inject({ method: 'POST', url: '/api/admin/recruiters', headers: A, payload: { acting_name: 'Test Admin', display_name: nm('mail'), email: 'not-an-email' } })).statusCode, 422);
     const ok = await app.inject({ method: 'POST', url: '/api/admin/recruiters', headers: A, payload: { acting_name: 'Test Admin', display_name: nm('Dup') } });
@@ -460,7 +457,7 @@ describe('recruiter master list + dashboard drill-down', () => {
       const got = (await app.inject({ url: `/api/vacancies/${v.vacancy_id}`, headers: A })).json();
       assert.equal(got.recruiter, newName); assert.equal(got.recruiter_unlisted, false);
       const audit = (await app.inject({ url: `/api/vacancies/${v.vacancy_id}/audit`, headers: A })).json().rows as any[];
-      assert.ok(audit.some(a => a.field === 'recruiter' && a.old_value === oldName && a.new_value === newName && a.acting_name === 'Test Admin'), 'rename audited');
+      assert.ok(audit.some(a => a.field === 'recruiter' && a.old_value === oldName && a.new_value === newName && !!a.user_email && !!a.acting_name), 'rename audited');
     }
     assert.equal(((await app.inject({ url: '/api/admin/owners', headers: A })).json().rows as any[]).find(o => o.department === 'Test Dept Recruiter').recruiter, newName);
     assert.equal((await list(TA, `recruiter=${enc(oldName)}`)).length, 0); assert.equal((await list(TA, `recruiter=${enc(newName)}`)).length, (await master()).find(m => m.recruiter_id === id).vacancies);

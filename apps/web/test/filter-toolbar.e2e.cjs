@@ -13,7 +13,6 @@ async function open(b, role, w = 1440) {
     if (u.pathname === '/api/lookups') return j(lk);
     if (u.pathname === '/api/vacancies') { pg.urls.push(u.search); return j({ rows: [row] }); }
     return j({ rows: [] }); });
-  await pg.addInitScript(() => localStorage.setItem('actingName:u@x.co', JSON.stringify({ name: 'Test User' })));
   await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label]'); return pg;
 }
 (async () => {

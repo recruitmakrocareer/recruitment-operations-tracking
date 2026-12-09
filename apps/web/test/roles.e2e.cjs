@@ -39,7 +39,6 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
         if (u.includes('/api/budget')) return r.fulfill({ status: 404, json: {} });
         if (u.includes('/api/vacancies')) return j({ rows: role === 'EXEC' || role === 'TA' || role === 'ADMIN' ? rows : rows });
         return j({ rows: [] }); });
-      await pg.addInitScript(() => localStorage.setItem('actingName:u@x.co', JSON.stringify({ name: 'Test User' })));
       await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label], .empty', { timeout: 5000 });
       const body = await pg.locator('body').innerText();
       if (sz === 'desktop') {

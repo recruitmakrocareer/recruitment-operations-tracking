@@ -182,12 +182,8 @@ async function getOne(id: number): Promise<Row | null> {
   return r.recordset[0] ?? null;
 }
 
-/** acting_name: missing -> 400; present but invalid (too short, repeated letters, keyboard mash, > 100) -> 422 with Thai message */
-function actingProblem(n: unknown): { code: number; body: Row } | null {
-  if (typeof n !== 'string') return { code: 400, body: { error: 'acting_name_required', message: 'กรุณากรอกชื่อผู้ดำเนินการ' } };
-  const m = textProblem(n, 'ชื่อผู้ดำเนินการ') ?? (n.trim().length > 100 ? 'ชื่อผู้ดำเนินการยาวเกิน 100 ตัวอักษร' : null);
-  return m ? { code: 422, body: { error: 'validation', message: m, errors: [m] } } : null;
-}
+/** who made a change: the logged-in user's display name (the old free-text acting_name from the request body is ignored; legacy values stay in the DB) */
+const actor = (p: Principal) => (p.displayName || p.email).slice(0, 200);
 
 export async function createApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: process.env.NODE_ENV !== 'test', trustProxy: true });
@@ -368,7 +364,6 @@ export async function createApp(): Promise<FastifyInstance> {
   app.post('/api/vacancies', async (req, reply) => {
     const p = req.principal; const b = (req.body ?? {}) as Row;
     if (!canReportVacancy(p.role)) return reply.code(403).send({ error: 'forbidden', message: 'role นี้เพิ่มตำแหน่งไม่ได้' });
-    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const store = String(b.store_code ?? '');
     if (!canSeeStore(p, store)) return reply.code(403).send({ error: 'forbidden_store', message: 'เพิ่มตำแหน่งได้เฉพาะสาขาของตัวเอง' });
     const isAdmin = canAddPosition(p.role);
@@ -405,7 +400,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
       const by = () => new sql.Request(tx).input('store', sql.Char(3), store).input('dept', sql.NVarChar(80), clean.department).input('lvl', sql.NVarChar(60), clean.level)
-        .input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim()).input('r', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip);
+        .input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), actor(p)).input('r', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip);
       let budget: Row | null = null;
       if (!isAdmin) {
         // the structure is fixed by the Budget: the group must exist and the open vacancies (+ the new one) must fit in budget_hc
@@ -425,22 +420,22 @@ export async function createApp(): Promise<FastifyInstance> {
           .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, action, field, old_value, new_value, note) VALUES (@e, @n, @r, @ip, 'BUDGET', 'budget_hc', @old, @new, @note)`);
         budget = { store_code: store, department: clean.department, level: clean.level, budget_hc: next, added: budgetHc };
       }
-      if (!createVacancy) { await tx.commit(); publish({ type: 'vacancy.created', id: 0, store_code: store, by: b.acting_name.trim(), at: new Date().toISOString() }); return reply.code(201).send({ budget }); }
+      if (!createVacancy) { await tx.commit(); publish({ type: 'vacancy.created', id: 0, store_code: store, by: actor(p), at: new Date().toISOString() }); return reply.code(201).send({ budget }); }
       // a Budget group that already has a closed vacancy gets a NEW CYCLE of that vacancy (history kept), never a second vacancy
       const closedRow = (await by().query(`SELECT TOP 1 vacancy_id FROM vm.vacancy WITH (UPDLOCK, HOLDLOCK) WHERE store_code = @store AND department = @dept AND level = @lvl AND is_open = 0 ORDER BY vacancy_id DESC`)).recordset[0];
       let id: number; let reopened = false;
       if (closedRow) {
         id = closedRow.vacancy_id; reopened = true;
-        const st = await startNewCycle(tx, id, { info: info!, label: reasonLabel(lkx, info!.reason), name: b.acting_name.trim(), p, ip: req.ip, plan: clean.fulfillment_plan ?? null, status: clean.recruitment_status ?? null, headcount: clean.headcount });
+        const st = await startNewCycle(tx, id, { info: info!, label: reasonLabel(lkx, info!.reason), name: actor(p), p, ip: req.ip, plan: clean.fulfillment_plan ?? null, status: clean.recruitment_status ?? null, headcount: clean.headcount });
         if (!st) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด' }); }
       } else {
         const keys = Object.keys(clean); const rq = new sql.Request(tx);
-        rq.input('store', sql.Char(3), store).input('by', sql.NVarChar(256), p.email).input('name', sql.NVarChar(200), b.acting_name.trim());
+        rq.input('store', sql.Char(3), store).input('by', sql.NVarChar(256), p.email).input('name', sql.NVarChar(200), actor(p));
         keys.forEach((k, i) => rq.input(`p${i}`, k === 'headcount' ? sql.Int : DATE_FIELDS.has(k) ? sql.Date : sql.NVarChar(1000), clean[k]));
         const ins = await rq.query(`INSERT INTO vm.vacancy (store_code, ${keys.join(',')}, updated_by, acting_name)
           OUTPUT inserted.vacancy_id VALUES (@store, ${keys.map((_, i) => `@p${i}`).join(',')}, @by, @name)`);
         id = ins.recordset[0].vacancy_id;
-        await new sql.Request(tx).input('id', sql.Int, id).input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim())
+        await new sql.Request(tx).input('id', sql.Int, id).input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), actor(p))
           .input('r', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip)
           .input('vr', sql.VarChar(30), info!.reason).input('vn', sql.NVarChar(200), info!.note).input('ie', sql.Date, info!.incumbent).input('rs', sql.Date, info!.start)
           .input('iv', sql.NVarChar(1000), infoText(info!, reasonLabel(lkx, info!.reason)))
@@ -450,10 +445,10 @@ export async function createApp(): Promise<FastifyInstance> {
                     VALUES (@id, 1, SYSUTCDATETIME(), ${isActiveStatus(clean.recruitment_status) ? 'SYSUTCDATETIME()' : 'NULL'}, @vr, @vn, @ie, @rs);
                   ${clean.recruitment_status ? 'UPDATE vm.vacancy SET recruitment_status_changed_at = SYSUTCDATETIME(), recruitment_status_changed_by = @n WHERE vacancy_id = @id;' : ''}`);
       }
-      if (newComment) await new sql.Request(tx).input('id', sql.Int, id).input('b', sql.NVarChar(2000), newComment).input('n', sql.NVarChar(200), b.acting_name.trim()).input('e', sql.NVarChar(256), p.email).input('r', sql.VarChar(20), p.role)
+      if (newComment) await new sql.Request(tx).input('id', sql.Int, id).input('b', sql.NVarChar(2000), newComment).input('n', sql.NVarChar(200), actor(p)).input('e', sql.NVarChar(256), p.email).input('r', sql.VarChar(20), p.role)
         .query(`INSERT INTO vm.vacancy_comment (vacancy_id, body, author_name, author_email, author_role) VALUES (@id, @b, @n, @e, @r)`);
       await tx.commit();
-      publish({ type: 'vacancy.created', id, store_code: store, by: b.acting_name.trim(), at: new Date().toISOString() });
+      publish({ type: 'vacancy.created', id, store_code: store, by: actor(p), at: new Date().toISOString() });
       const out = shape(p, (await getOne(id))!);
       return reply.code(201).send({ ...out, reopened, ...(budget ? { budget } : {}) });
     } catch (e) { await tx.rollback(); throw e; }
@@ -468,7 +463,6 @@ export async function createApp(): Promise<FastifyInstance> {
     const { recruitment_status: rawStatus, ...changes } = rawChanges; // status has its own plan-dependent rules below
     const denied = Object.keys(changes).filter(k => !allowed.includes(k));
     if (denied.length) return reply.code(403).send({ error: 'forbidden_fields', fields: denied, message: `role ${p.role} แก้ฟิลด์เหล่านี้ไม่ได้` });
-    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     if (typeof b.row_version !== 'string' || !/^\d{1,19}$/.test(b.row_version)) return reply.code(400).send({ error: 'row_version_required', got: typeof b.row_version === 'string' ? b.row_version.length : typeof b.row_version });
     const [clean, errors] = await cleanFields(changes, allowed);
     if (errors.length) return reply.code(422).send({ error: 'validation', errors });
@@ -526,21 +520,21 @@ export async function createApp(): Promise<FastifyInstance> {
     try {
       const rq = new sql.Request(tx);
       rq.input('id', sql.Int, id).input('rv', sql.BigInt, b.row_version)
-        .input('by', sql.NVarChar(256), p.email).input('name', sql.NVarChar(200), b.acting_name.trim());
+        .input('by', sql.NVarChar(256), p.email).input('name', sql.NVarChar(200), actor(p));
       diff.forEach((k, i) => rq.input(`p${i}`, k === 'headcount' ? sql.Int : DATE_FIELDS.has(k) ? sql.Date : sql.NVarChar(1000), clean[k]));
       const up = await rq.query(`UPDATE vm.vacancy SET ${diff.map((k, i) => `${k} = @p${i}`).join(', ')},
         ${diff.includes('recruitment_status') ? 'recruitment_status_changed_at = SYSUTCDATETIME(), recruitment_status_changed_by = @name,' : ''}
         updated_at = SYSUTCDATETIME(), updated_by = @by, acting_name = @name
         WHERE vacancy_id = @id AND CAST(row_version AS bigint) = @rv`);
       if (up.rowsAffected[0] === 0) { await tx.rollback(); return reply.code(409).send({ error: 'conflict', message: 'มีคนแก้ไขแถวนี้ไปแล้ว', current: shape(p, (await getOne(id))!) }); }
-      const audit = (k: string, o: string | null, n: string | null, note: string | null) => new sql.Request(tx).input('id', sql.Int, id).input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim())
+      const audit = (k: string, o: string | null, n: string | null, note: string | null) => new sql.Request(tx).input('id', sql.Int, id).input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), actor(p))
         .input('r', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip).input('f', sql.VarChar(60), k).input('o', sql.NVarChar(1000), o).input('nv', sql.NVarChar(1000), n).input('note', sql.NVarChar(300), note)
         .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, old_value, new_value, note) VALUES (@e,@n,@r,@ip,@id,'UPDATE',@f,@o,@nv,@note)`);
       for (const k of diff) await audit(k, cur[k] === null || cur[k] === undefined ? null : String(cur[k]), clean[k] === null ? null : String(clean[k]), notes[k] ?? null);
       const finalStatus: string | null = 'recruitment_status' in clean ? clean.recruitment_status : cur.recruitment_status;
       const effFinal: string | null = effective !== undefined ? effective : (cur.effective_date ?? null);
       if (effective !== undefined && (effective ?? null) !== (cur.effective_date ?? null)) await audit('effective_date', cur.effective_date ?? null, effective, effective ? 'วันที่มีผลของสถานะ Done' : 'ล้างวันที่มีผล');
-      if (comment) await new sql.Request(tx).input('id', sql.Int, id).input('b', sql.NVarChar(2000), comment).input('n', sql.NVarChar(200), b.acting_name.trim()).input('e', sql.NVarChar(256), p.email).input('r', sql.VarChar(20), p.role)
+      if (comment) await new sql.Request(tx).input('id', sql.Int, id).input('b', sql.NVarChar(2000), comment).input('n', sql.NVarChar(200), actor(p)).input('e', sql.NVarChar(256), p.email).input('r', sql.VarChar(20), p.role)
         .query(`INSERT INTO vm.vacancy_comment (vacancy_id, body, author_name, author_email, author_role) VALUES (@id, @b, @n, @e, @r)`);
       if (diff.includes('fulfillment_plan') || diff.includes('recruitment_status') || effective !== undefined) {
         const done = isInternalDone(finalStatus) && !!effFinal;
@@ -549,7 +543,7 @@ export async function createApp(): Promise<FastifyInstance> {
       }
       await tx.commit();
     } catch (e) { await tx.rollback(); throw e; }
-    publish({ type: 'vacancy.updated', id, store_code: cur.store_code.trim(), by: b.acting_name.trim(), at: new Date().toISOString() });
+    publish({ type: 'vacancy.updated', id, store_code: cur.store_code.trim(), by: actor(p), at: new Date().toISOString() });
     return { ...shape(p, (await getOne(id))!), changed: diff, cleared: diff.filter(k => notes[k]) };
   });
 
@@ -558,14 +552,13 @@ export async function createApp(): Promise<FastifyInstance> {
     const p = req.principal; const code = String((req.params as any).code); const b = (req.body ?? {}) as Row;
     if (p.role !== 'HR_STORE' && p.role !== 'AREA_HR' && p.role !== 'ADMIN') return reply.code(403).send({ error: 'forbidden' });
     if (!canSeeStore(p, code)) return reply.code(403).send({ error: 'forbidden_store' });
-    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
-    const r = await (await getPool()).request().input('s', sql.Char(3), code).input('by', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim())
+    const r = await (await getPool()).request().input('s', sql.Char(3), code).input('by', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), actor(p))
       .query(`UPDATE vm.vacancy SET last_confirmed_on = CONVERT(date, SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time'), updated_at = SYSUTCDATETIME(), updated_by = @by, acting_name = @n
               WHERE store_code = @s AND is_open = 1`);
-    await (await getPool()).request().input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim()).input('r', sql.VarChar(20), p.role)
+    await (await getPool()).request().input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), actor(p)).input('r', sql.VarChar(20), p.role)
       .input('ip', sql.VarChar(64), req.ip).input('s', sql.NVarChar(1000), code)
       .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, new_value) VALUES (@e, @n, @r, @ip, NULL, 'CONFIRM', 'store', @s)`);
-    publish({ type: 'vacancy.updated', id: 0, store_code: code, by: b.acting_name.trim(), at: new Date().toISOString() });
+    publish({ type: 'vacancy.updated', id: 0, store_code: code, by: actor(p), at: new Date().toISOString() });
     return { confirmed: r.rowsAffected[0], store_code: code, confirmed_on: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date()) };
   });
 
@@ -704,11 +697,10 @@ export async function createApp(): Promise<FastifyInstance> {
     const cur = await getOne(id);
     if (!cur || !canSeeStore(p, cur.store_code.trim())) return reply.code(404).send({ error: 'not_found' });
     if (!canReopen(p.role)) return reply.code(403).send({ error: 'forbidden', message: 'role นี้เปิดหาทดแทนไม่ได้' });
-    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const lk = await lookups(); const [info, infoErrors] = openInfoFrom(b, lk);
     if (!info) return reply.code(422).send({ error: 'validation', message: infoErrors[0], errors: infoErrors });
     if (b.row_version !== undefined && String(b.row_version) !== String(cur.row_version)) return reply.code(409).send({ error: 'conflict', message: 'มีคนแก้ไขแถวนี้ไปแล้ว', current: shape(p, cur) });
-    const name = b.acting_name.trim();
+    const name = actor(p);
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
       // "cycle still open" (409) is answered before the Budget cap (422): an open vacancy counts itself in the group's open HC
@@ -726,7 +718,7 @@ export async function createApp(): Promise<FastifyInstance> {
       if (!started) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด เปิดหาทดแทนไม่ได้' }); }
       await tx.commit();
     } catch (e) { await tx.rollback(); throw e; }
-    publish({ type: 'vacancy.updated', id, store_code: cur.store_code.trim(), by: b.acting_name.trim(), at: new Date().toISOString() });
+    publish({ type: 'vacancy.updated', id, store_code: cur.store_code.trim(), by: actor(p), at: new Date().toISOString() });
     return reply.code(201).send(shape(p, (await getOne(id))!));
   });
 
@@ -745,15 +737,14 @@ export async function createApp(): Promise<FastifyInstance> {
     const cur = await getOne(id);
     if (!cur || !canSeeStore(p, cur.store_code.trim())) return reply.code(404).send({ error: 'not_found' });
     if (!canComment(p.role)) return reply.code(403).send({ error: 'forbidden', message: 'role นี้เพิ่ม Note ไม่ได้' });
-    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const body = typeof b.body === 'string' ? b.body.trim() : '';
     const noteErr = textProblem(body, 'Note') ?? (body.length > 2000 ? 'Note ยาวเกิน 2000 ตัวอักษร' : null);
     if (noteErr) return reply.code(422).send({ error: 'validation', message: noteErr, errors: [noteErr] });
-    const r = await (await getPool()).request().input('id', sql.Int, id).input('b', sql.NVarChar(2000), body).input('n', sql.NVarChar(200), b.acting_name.trim())
+    const r = await (await getPool()).request().input('id', sql.Int, id).input('b', sql.NVarChar(2000), body).input('n', sql.NVarChar(200), actor(p))
       .input('e', sql.NVarChar(256), p.email).input('r', sql.VarChar(20), p.role)
       .query(`INSERT INTO vm.vacancy_comment (vacancy_id, body, author_name, author_email, author_role) OUTPUT inserted.comment_id, inserted.body, inserted.author_name, inserted.author_role,
               CONVERT(varchar(33), inserted.created_at, 127) AS created_at VALUES (@id, @b, @n, @e, @r)`);
-    publish({ type: 'vacancy.updated', id, store_code: cur.store_code.trim(), by: b.acting_name.trim(), at: new Date().toISOString() });
+    publish({ type: 'vacancy.updated', id, store_code: cur.store_code.trim(), by: actor(p), at: new Date().toISOString() });
     return reply.code(201).send(r.recordset[0]);
   });
 
@@ -775,7 +766,6 @@ export async function createApp(): Promise<FastifyInstance> {
   app.put('/api/admin/owners', async (req, reply) => {
     const p = req.principal; const b = (req.body ?? {}) as Row;
     if (!canConfigureOwners(p.role)) return reply.code(403).send({ error: 'forbidden' });
-    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const dept = typeof b.department === 'string' ? b.department.trim() : '';
     let rec = typeof b.recruiter === 'string' ? b.recruiter.trim() : '';
     if (!dept || dept.length > 80 || rec.length > 100) return reply.code(422).send({ error: 'validation', errors: ['department / recruiter ไม่ถูกต้อง'] });
@@ -783,7 +773,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
       const rq = () => new sql.Request(tx).input('d', sql.NVarChar(80), dept).input('r', sql.NVarChar(100), rec)
-        .input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), b.acting_name.trim()).input('role', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip);
+        .input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), actor(p)).input('role', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip);
       if (!rec) { await rq().query(`DELETE FROM vm.department_owner WHERE department = @d`); await tx.commit(); return { department: dept, recruiter: null, filled: 0 }; }
       await rq().query(`MERGE vm.department_owner AS t USING (SELECT @d d) x ON t.department = x.d
         WHEN MATCHED THEN UPDATE SET recruiter = @r, updated_at = SYSUTCDATETIME(), updated_by = @e, acting_name = @n
@@ -794,7 +784,7 @@ export async function createApp(): Promise<FastifyInstance> {
         SELECT @e, @n, @role, @ip, vacancy_id, 'UPDATE', 'recruiter', recruiter, @r FROM vm.vacancy WHERE ${empty}`);
       const up = await rq().query(`UPDATE vm.vacancy SET recruiter = @r, updated_at = SYSUTCDATETIME(), updated_by = @e, acting_name = @n WHERE ${empty}`);
       await tx.commit();
-      for (const s of stores.recordset) publish({ type: 'vacancy.updated', id: 0, store_code: String(s.store_code).trim(), by: b.acting_name.trim(), at: new Date().toISOString() });
+      for (const s of stores.recordset) publish({ type: 'vacancy.updated', id: 0, store_code: String(s.store_code).trim(), by: actor(p), at: new Date().toISOString() });
       return { department: dept, recruiter: rec, filled: up.rowsAffected[0] ?? 0 };
     } catch (e) { await tx.rollback(); throw e; }
   });
@@ -820,7 +810,6 @@ export async function createApp(): Promise<FastifyInstance> {
   app.post('/api/admin/recruiters', async (req, reply) => {
     if (adminOnly(req, reply)) return reply;
     const p = req.principal; const b = (req.body ?? {}) as Row;
-    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const m = nameProblem(b.display_name) ?? emailProblem(b.email);
     if (m) return reply.code(422).send({ error: 'validation', message: m, errors: [m] });
     const name = String(b.display_name).trim().replace(/\s+/g, ' ');
@@ -837,7 +826,6 @@ export async function createApp(): Promise<FastifyInstance> {
   app.patch('/api/admin/recruiters/:id', async (req, reply) => {
     if (adminOnly(req, reply)) return reply;
     const p = req.principal; const b = (req.body ?? {}) as Row; const id = Number((req.params as any).id);
-    { const pr = actingProblem(b.acting_name); if (pr) return reply.code(pr.code).send(pr.body); }
     const pool = await getPool();
     const cur = (await pool.request().input('id', sql.Int, id).query(`SELECT recruiter_id, display_name, email, is_active FROM vm.recruiter WHERE recruiter_id = @id`)).recordset[0];
     if (!cur) return reply.code(404).send({ error: 'not_found' });
@@ -855,7 +843,7 @@ export async function createApp(): Promise<FastifyInstance> {
     let renamed: Row[] = [];
     try {
       const rq = () => new sql.Request(tx).input('old', sql.NVarChar(100), cur.display_name).input('new', sql.NVarChar(100), name).input('e', sql.NVarChar(256), p.email)
-        .input('n', sql.NVarChar(200), String(b.acting_name).trim()).input('role', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip);
+        .input('n', sql.NVarChar(200), actor(p)).input('role', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip);
       if (name !== cur.display_name) {
         renamed = (await rq().query(`SELECT vacancy_id, store_code FROM vm.vacancy WHERE recruiter = @old`)).recordset;
         await rq().query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, old_value, new_value, note)
@@ -868,7 +856,7 @@ export async function createApp(): Promise<FastifyInstance> {
       await tx.commit();
     } catch (e) { await tx.rollback(); throw e; }
     await loadRecruiters(true);
-    for (const r of renamed.slice(0, 200)) publish({ type: 'vacancy.updated', id: r.vacancy_id, store_code: String(r.store_code).trim(), by: String(b.acting_name).trim(), at: new Date().toISOString() });
+    for (const r of renamed.slice(0, 200)) publish({ type: 'vacancy.updated', id: r.vacancy_id, store_code: String(r.store_code).trim(), by: actor(p), at: new Date().toISOString() });
     return { recruiter_id: id, display_name: name, email, is_active: active, renamed_vacancies: renamed.length };
   });
 

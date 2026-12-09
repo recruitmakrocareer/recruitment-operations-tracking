@@ -14,7 +14,6 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
     if (u.pathname === '/api/vacancies') return j({ rows: [filled] });
     if (u.pathname.includes('/confirm')) { confirms++; return j({ store_code: '001', confirmed: 1, confirmed_on: '2026-12-09' }); }
     return j({ rows: [] }); });
-  await pg.addInitScript(() => localStorage.setItem('actingName:u@x.co', JSON.stringify({ name: 'Test User' })));
   await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label]');
   // store confirmation UI is gone (item 3): no button, no date
   check('no store-confirmation button or last-confirmed date', await pg.getByRole('button', { name: 'ยืนยันข้อมูลสาขาถูกต้อง' }).count() === 0 && !(await pg.locator('main').innerText()).includes('ยืนยันข้อมูลล่าสุด') && confirms === 0);

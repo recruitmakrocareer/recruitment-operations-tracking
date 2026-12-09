@@ -29,7 +29,6 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
         const all = [closedRow, openRow]; const rows = sp.get('open') === '1' ? all.filter(x => x.is_open) : all;
         return j({ rows: sp.get('include_filled') ? rows.map(x => ({ ...x, row_type: x.is_open ? 'open' : 'closed' })) : rows }); }
       return j({ rows: [] }); });
-    await pg.addInitScript(() => localStorage.setItem('actingName:u@x.co', JSON.stringify({ name: 'T' })));
     await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label]'); await pg.waitForTimeout(400);
     const heads = (await pg.locator('thead th').allInnerTexts()).map(t => t.trim()).join('|');
     check(`${role}: Thai column headers`, heads === 'สาขา|แผนก|ตำแหน่ง|ระดับตำแหน่ง|แผนการเติมอัตรา|สถานะ|ผู้รับผิดชอบ');
