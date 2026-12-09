@@ -2,7 +2,7 @@ import { levelRank } from './levelOrder';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type Me, type Row } from './api';
 import { clearLegacyActing, getActing, saveActing } from './acting';
-import { ACTION_TH, FIELD_TH, fmtDate, fmtDmy, fmtDt } from './format';
+import { ACTION_TH, FIELD_TH, fmtAsOf, fmtDate, fmtDmy, fmtDt } from './format';
 import { textProblem } from './validate';
 import { ConfirmDialog, type ConfirmOpts } from './components/ConfirmDialog';
 import { StatusBadge, WaitBadge, ClosedBadge } from './components/StatusBadge';
@@ -127,8 +127,8 @@ export default function App() {
         {devUsers.map(u => <button key={u.email} className="user" onClick={() => { localStorage.setItem('devUser', u.email); location.reload(); }}><span className={`pill ${u.role}`} style={{ marginLeft: 0 }}>{u.role}</span>{u.email}</button>)}
       </div>
     </div></main>);
-  if (err) return <main><div className="err">{err}</div></main>;
-  if (!me) return <main>กำลังโหลด…</main>;
+  if (err) return <main><EmptyState kind="error" message={err} onRetry={() => location.reload()} /></main>;
+  if (!me) return <main><SkeletonCards n={3} /></main>;
   const stored = getActing(me.email);
   const ensure = () => (!textProblem(stored, 'ชื่อผู้ดำเนินการ') ? Promise.resolve(stored) : new Promise<string | null>(resolve => setAsk({ initial: stored, resolve })));
   const change = () => setAsk({ initial: stored, resolve: () => undefined });
@@ -205,7 +205,7 @@ function Owners({ me }: { me: Me }) {
     setBusy(key); setMsg(''); setErr('');
     try { setMsg(await fn(name)); load(); } catch (e) { fail(e); } finally { setBusy(''); }
   };
-  if (!data || !master) return <>{err ? <div className="err">{err}</div> : 'กำลังโหลด…'}</>;
+  if (!data || !master) return err ? <EmptyState kind="error" message={err} onRetry={() => { setErr(''); load(); }} /> : <SkeletonTable cols={5} rows={6} />;
   return (
     <>
       {msg && <div className="ok" onClick={() => setMsg('')}>{msg}</div>}{err && <div className="err" onClick={() => setErr('')}>{err}</div>}
@@ -248,11 +248,18 @@ function Owners({ me }: { me: Me }) {
 
 function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: string) => void }) {
   const [k, setK] = useState<Row | null>(null);
-  const [bud, setBud] = useState<Row | null>(null);
+  const [bud, setBud] = useState<Row | null | undefined>(undefined); // undefined = loading, null = not available for this role
+  const [loadErr, setLoadErr] = useState(''); const [asOf, setAsOf] = useState<Date | null>(null); const [reload, setReload] = useState(0);
   const [nb, setNb] = useState<{ rows: Row[]; groups: number; open_vacancy_hc: number } | null>(null);
   const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null);
-  useEffect(() => { api.kpi().then(setK); api.lookups().then(setLk); api.budgetSummary().then(setBud).catch(() => setBud(null)); if (me.role === 'ADMIN' || me.role === 'TA') api.budgetNoBudget().then(setNb).catch(() => setNb(null)); }, [tick, me.role]);
-  if (!k) return <>กำลังโหลด…</>;
+  useEffect(() => {
+    setLoadErr('');
+    api.kpi().then(r => { setK(r); setAsOf(new Date()); }).catch(e => setLoadErr(e instanceof ApiError ? e.message : String(e)));
+    api.lookups().then(setLk).catch(() => undefined); api.budgetSummary().then(setBud).catch(() => setBud(null));
+    if (me.role === 'ADMIN' || me.role === 'TA') api.budgetNoBudget().then(setNb).catch(() => setNb(null));
+  }, [tick, me.role, reload]);
+  if (loadErr) return <EmptyState kind="error" message={T.dash.loadError} onRetry={() => setReload(n => n + 1)} />;
+  if (!k) return <><div className="pagehead"><h2>{T.nav.dash}</h2></div><SkeletonCards n={5} /><SkeletonCards n={4} /></>;
   const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
   /** every bar / card opens the list with the filter that yields exactly the same rows */
   const bars = (title: string, m: Record<string, number>, color: string, keepOrder: boolean, drill: (key: string) => string, label: (key: string) => string = x => x) => {
@@ -267,23 +274,27 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   const wl: Row[] = k.workload ?? []; const wmax = Math.max(1, ...wl.map(w => w.open));
   return (
     <>
+      <div className="pagehead"><h2>{T.nav.dash}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}
+        {asOf && <span className="asof">{T.dash.asOf(fmtAsOf(asOf))}</span>}</div>
       <div className="tiles">
-        <div className="tile click" onClick={() => onDrill('')}><b>{k.total}</b><span>{T.dash.total}</span></div>
-        <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{k.open}</b><span>{T.dash.open}</span><small className="hint" title={T.dash.openHcHint}>{T.dash.openHcHint}</small></div>
-        <div className="tile yellow"><b>{(k.dq_rate * 100).toFixed(1)}%</b><span>{T.dash.dq(k.dq_rows)}</span></div>
-        <div className="tile"><b>{(k.confirmed_7d * 100).toFixed(0)}%</b><span>ยืนยันภายใน 7 วัน</span></div>
-        <div className="tile green"><b>{k.time_to_fill.avg_days === null ? '-' : k.time_to_fill.avg_days}</b><span>{T.dash.timeToFill(k.time_to_fill.cycles)}</span></div>
+        <KpiCard label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => onDrill('')} />
+        <KpiCard tone="green" label={T.dash.open} value={k.open} unit={T.units.item} onClick={() => onDrill(q({ open: '1' }))} basis={T.dash.openHcHint} />
+        <KpiCard tone="yellow" label={T.dash.dq(k.dq_rows)} value={`${(k.dq_rate * 100).toFixed(1)}%`} basis={T.dash.dqBasis} />
+        <KpiCard label={T.dash.confirmed} value={`${(k.confirmed_7d * 100).toFixed(0)}%`} basis={T.dash.confirmedBasis} />
+        <KpiCard tone="green" label={T.dash.timeToFill} value={k.time_to_fill.avg_days} unit={T.units.day} basis={T.dash.timeToFillBasis(k.time_to_fill.cycles)} />
       </div>
+      {bud === undefined && <SkeletonCards n={4} />}
       {bud && <>
         <div className="tiles">
-          <div className="tile"><b>{bud.budget_hc.toLocaleString('th-TH')}</b><span>{T.dash.budgetHc}</span></div>
-          <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{bud.open_vacancy_hc.toLocaleString('th-TH')}</b><span>{T.dash.openHc}</span>{bud.no_budget_hc > 0 && <small className="hint red">{T.dash.noBudgetHc(bud.no_budget_hc)}</small>}<small className="hint" title={T.dash.openHcHint}>{T.dash.openHcHint}</small></div>
-          <div className="tile yellow"><b>{bud.vacancy_rate === null ? '-' : `${(bud.vacancy_rate * 100).toFixed(1)}%`}</b><span>{T.dash.rate}</span></div>
-          <div className={`tile ${bud.over_budget_groups > 0 ? 'red' : ''}`}><b>{bud.over_budget_groups}</b><span>{T.dash.overBudget}</span></div>
+          <KpiCard label={T.dash.budgetHc} value={bud.budget_hc.toLocaleString('th-TH')} unit={T.units.person} />
+          <KpiCard tone="green" label={T.dash.openHc} value={bud.open_vacancy_hc.toLocaleString('th-TH')} unit={T.units.person} onClick={() => onDrill(q({ open: '1' }))}
+            hints={<>{bud.no_budget_hc > 0 && <small className="hint red">{T.dash.noBudgetHc(bud.no_budget_hc)}</small>}<small className="hint" title={T.dash.openHcHint}>{T.dash.openHcHint}</small></>} />
+          <KpiCard tone="yellow" label={T.dash.rate} value={bud.vacancy_rate === null ? null : `${(bud.vacancy_rate * 100).toFixed(1)}%`} basis={T.dash.rateBasis} />
+          <KpiCard tone={bud.over_budget_groups > 0 ? 'red' : undefined} label={T.dash.overBudget} value={bud.over_budget_groups} unit={T.units.group} />
         </div>
-        <div className="card"><h3>{T.dash.byLevel}</h3>
+        <div className="card"><h3>{T.dash.byLevel} <small className="cta-inline">{T.dash.drillHint}</small></h3>
           <div className="tablewrap" style={{ maxHeight: 'none' }}><table><thead><tr><th>{T.dash.colLevel}</th><th>{T.dash.colBudget}</th><th>{T.dash.colOpenHc}</th><th>{T.dash.colRate}</th><th></th></tr></thead>
-            <tbody>{(bud.by_level as Row[]).map(l => <tr key={l.key} className="row" onClick={() => onDrill(q({ level: l.key, open: '1' }))}><td>{l.key}</td><td>{l.budget_hc}</td><td>{l.vacancy_hc}{l.no_budget_hc > 0 && <small className="nb">{T.dash.noBudgetOfLevel(l.no_budget_hc)}</small>}</td>
+            <tbody>{(bud.by_level as Row[]).map(l => <tr key={l.key} className="row" tabIndex={0} onClick={() => onDrill(q({ level: l.key, open: '1' }))} onKeyDown={e => { if (e.key === 'Enter') onDrill(q({ level: l.key, open: '1' })); }}><td>{l.key}</td><td>{l.budget_hc}</td><td>{l.vacancy_hc}{l.no_budget_hc > 0 && <small className="nb">{T.dash.noBudgetOfLevel(l.no_budget_hc)}</small>}</td>
               <td>{l.vacancy_rate === null ? '-' : `${(l.vacancy_rate * 100).toFixed(1)}%`}</td>
               <td className="ratebar"><i style={{ width: `${Math.min(100, (l.vacancy_rate ?? 0) * 100)}%` }} /></td></tr>)}</tbody></table></div></div>
       </>}
@@ -326,9 +337,17 @@ const SORT_COLS: { key: string; get: (r: Row) => string }[] = [
   { key: 'plan', get: r => r.fulfillment_plan ?? '' }, { key: 'status', get: r => (allowedStatuses(r.fulfillment_plan).includes(r.recruitment_status) ? r.recruitment_status : '') ?? '' }, { key: 'recruiter', get: r => r.recruiter ?? '' },
 ];
 
+/** TA quick filters: what needs action next (filters only; no new rule) */
+const QUICK: { label: string; set: Record<string, string> }[] = [
+  { label: 'รอ TA', set: { plan: 'External Recruit', status: NONE, open: '1' } },
+  { label: 'ยังไม่มี Recruiter', set: { recruiter: NONE, open: '1' } },
+  { label: 'กำลังสรรหา', set: { status: 'Recruiting' } }, { label: 'คัดกรองใบสมัคร', set: { status: 'Review CV' } },
+  { label: 'สัมภาษณ์', set: { status: 'Interview' } }, { label: 'เสนอจ้าง', set: { status: 'Hiring' } }, { label: 'เตรียมเริ่มงาน', set: { status: 'Onboarding' } },
+];
 function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> }) {
   const confirm = useConfirm();
   const [rows, setRows] = useState<Row[]>([]);
+  const [loaded, setLoaded] = useState(false); const [loadErr, setLoadErr] = useState('');
   const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null);
   // filters + sort live in the URL (?plan=...&sort=store&dir=desc) so a link restores the same view
   const [f, setF] = useState(readFilters);
@@ -347,7 +366,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const load = useCallback(() => {
     const p = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== 'filled') as [string, string][]);
     if (showFilled) p.set('include_filled', '1');
-    api.list(p.toString()).then(r => setRows(r.rows));
+    api.list(p.toString()).then(r => { setRows(r.rows); setLoadErr(''); setLoaded(true); }).catch(e => { setLoadErr(e instanceof ApiError ? e.message : String(e)); setLoaded(true); });
   }, [f, showFilled]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
   // size of the unfiltered Budget view of the same store, so the counter can say "N of M"
@@ -361,8 +380,9 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterSig]);
-  const [toast, setToast] = useState('');
-  const [ok, setOk] = useState('');
+  const [fb, setFb] = useState<{ kind: 'success' | 'error'; text: string } | null>(null); // feedback after an action
+  const setToast = useCallback((t: string) => setFb(t ? { kind: 'error', text: t } : null), []);
+  const setOk = useCallback((t: string) => setFb(t ? { kind: 'success', text: t } : null), []);
   const [saving, setSaving] = useState<string | null>(null);
   const { ensure } = useActing();
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
@@ -439,11 +459,12 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const toggleSort = (key: string) => setSort(s => (s.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : { key: '', dir: 'asc' }));
   const th = (key: string, label: string) => <th className="sortable" onClick={() => toggleSort(key)} aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>{label}<span className="arrow">{sort.key === key ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}</span></th>;
   const [exporting, setExporting] = useState(false);
+  const busyNow = saving !== null || exporting;
   const doExport = async () => {
-    setExporting(true); setToast('');
+    setExporting(true); setFb(null);
     try {
       const { blob, name } = await api.exportXlsx(new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== 'filled') as [string, string][]).toString());
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); setOk(T.list.exported);
     } catch (e) { setToast(e instanceof ApiError ? (e.body?.message ?? e.message) : String(e)); } finally { setExporting(false); }
   };
   const withCur = (opts: string[], cur: string) => (cur && !opts.includes(cur) ? [cur, ...opts] : opts);
@@ -451,7 +472,15 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const lbl = (_dom: string, code: string) => optLabel(code);
   return (
     <>
-      <div className="filters">
+      <div className="pagehead"><h2>{T.nav.list}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}</div>
+      {canConfirm && <div className="storebox"><div><div><small>{T.list.storeTasks}</small></div><b>{confirmStore ? `สาขา ${confirmStore}${confirmInfo?.name ? ` ${confirmInfo.name}` : ''}` : 'เลือกสาขาก่อน'}</b></div>
+        <span>{T.list.budgetSummary(rows.filter(r => r.row_type === 'open').length, rows.filter(r => r.row_type === 'filled').length)}</span>
+        <span style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><small>{confirmStore ? `ยืนยันข้อมูลล่าสุด: ${confirmInfo?.last_confirmed_on ? fmtDate(confirmInfo.last_confirmed_on) : 'ยังไม่เคยยืนยัน'}` : 'เลือกสาขาก่อนจึงจะยืนยันได้'}</small>
+          <button className="pri conf" disabled={!confirmStore || saving === 'confirm'} onClick={doConfirm}>{saving === 'confirm' && <span className="spin" aria-hidden="true" />}ยืนยันข้อมูลสาขาถูกต้อง</button></span></div>}
+      {me.role === 'TA' && <div className="quick" role="group" aria-label="รายการที่ต้องดำเนินการ">{QUICK.map(q => { const on = Object.entries(q.set).every(([k, v]) => f[k as keyof typeof f] === v); return <button key={q.label} aria-pressed={on} onClick={() => setF(on ? { ...f, ...Object.fromEntries(Object.keys(q.set).map(k => [k, ''])) } : { ...f, status: '', recruiter: '', plan: '', ...q.set })}>{q.label}</button>; })}</div>}
+      <FilterBar hasFilter={hasFilter} alert={baseTotal !== null && posTotal < baseTotal} onClear={() => setF({ ...EMPTY_FILTERS })}
+        chips={Object.entries(CHIPS).filter(([k]) => f[k as keyof typeof f]).map(([k, fmt]) => ({ key: k, text: fmt(f[k as keyof typeof f]), onRemove: () => setF({ ...f, [k]: '' }) }))}
+        count={loaded ? (showFilled && baseTotal !== null && posTotal < baseTotal ? <b className="hidden-rows">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : showFilled ? T.list.count(rows.filter(r => r.row_type === 'open').length, posTotal) : T.list.rows(rows.length)) : <span className="skeleton" style={{ width: 120 }} aria-hidden="true" />}>
         <input placeholder="ค้นหา ตำแหน่ง/แผนก/สาขา" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} />
         {(me.stores === null || me.stores.length > 1) && <select value={f.store} onChange={e => setF({ ...f, store: e.target.value })}><option value="">ทุกสาขา</option>{lk?.stores.map(s => <option key={s.code} value={s.code}>{s.code} {s.name}</option>)}</select>}
         <select value={f.plan} onChange={e => setF({ ...f, plan: e.target.value })} title="Fulfillment Plan"><option value="">ทุก Plan</option>{withCur((lk?.domains.fulfillment_plan ?? []).map(o => o.code), f.plan).map(c => <option key={c} value={c}>{optLabel(c)}</option>)}</select>
@@ -459,39 +488,35 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         <select value={f.recruiter} onChange={e => setF({ ...f, recruiter: e.target.value })} title="Recruiter"><option value="">ทุก Recruiter</option><option value={NONE}>ยังไม่มี Recruiter</option>{withCur(lk?.facets.recruiters ?? [], f.recruiter === NONE ? '' : f.recruiter).map(c => <option key={c}>{c}</option>)}</select>
         <select value={f.level} onChange={e => setF({ ...f, level: e.target.value })} title="Position Level"><option value="">ทุก Level</option>{withCur(lk?.facets.levels ?? [], f.level).map(c => <option key={c}>{c}</option>)}</select>
         <select value={f.region} onChange={e => setF({ ...f, region: e.target.value })} title="Region"><option value="">ทุก Region</option>{withCur(lk?.facets.regions ?? [], f.region).map(c => <option key={c}>{c}</option>)}</select>
-        {hasFilter && <button className={`sec${baseTotal !== null && posTotal < baseTotal ? ' alert' : ''}`} onClick={() => setF({ ...EMPTY_FILTERS })}>ล้างตัวกรอง</button>}
-        <button className="sec" onClick={doExport} disabled={exporting}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11" /></svg>{exporting ? 'กำลังส่งออก…' : 'Export Excel'}</button>
-        <span className="count">{showFilled && baseTotal !== null && posTotal < baseTotal ? <b className="hidden-rows">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : showFilled ? T.list.count(rows.filter(r => r.row_type === 'open').length, posTotal) : T.list.rows(rows.length)}</span>
-      </div>
+        <button className="sec" onClick={doExport} disabled={exporting}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11" /></svg>{exporting ? 'กำลัง Export…' : 'Export Excel'}</button>
+      </FilterBar>
       <div className="actions">
-        {Object.entries(CHIPS).filter(([k]) => f[k as keyof typeof f]).map(([k, fmt]) => <span className="chip" key={k}>{fmt(f[k as keyof typeof f])}<button aria-label="ลบตัวกรองนี้" onClick={() => setF({ ...f, [k]: '' })}>×</button></span>)}
-        <label className="toggle" title={T.list.filledToggle}><input type="checkbox" checked={showFilled} onChange={e => setF({ ...f, filled: e.target.checked ? '1' : '0' })} /> แสดงตำแหน่งที่ไม่ว่าง</label>
+        <label className="toggle" title={T.list.filledToggle}><input type="checkbox" aria-describedby="filled-help" checked={showFilled} onChange={e => setF({ ...f, filled: e.target.checked ? '1' : '0' })} /> {T.list.filledLabel}</label><small id="filled-help" className="sr-only">{T.list.filledToggle}</small>
         {me.can_add_position && <button className="pri" onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</button>}
-        {canConfirm && <><button className="pri conf" disabled={!confirmStore || saving === 'confirm'} onClick={doConfirm}>ยืนยันข้อมูลสาขาถูกต้อง</button>
-          <small>{confirmStore ? `สาขา ${confirmStore}: ยืนยันล่าสุด ${confirmInfo?.last_confirmed_on ? fmtDate(confirmInfo.last_confirmed_on) : 'ยังไม่เคยยืนยัน'}` : 'เลือกสาขาก่อนจึงจะยืนยันได้'}</small></>}
       </div>
-      {toast && <div className="err" onClick={() => setToast('')}>{toast}</div>}
-      {ok && <div className="ok" onClick={() => setOk('')}>{ok}</div>}
-      <div className="tablewrap"><table><thead><tr>{th('store', 'Store Name')}{th('department', 'Department')}{th('position', 'Position')}{th('level', 'Position Level')}{th('plan', 'Fulfillment Plan')}{th('status', T.progress)}{th('recruiter', 'Recruiter')}</tr></thead>
-        <tbody>{sortedRows.map(r => {
+      {busyNow && <Toast kind="saving" text={T.list.saving} onClose={() => undefined} />}
+      {!busyNow && fb && <Toast kind={fb.kind} text={fb.text} onClose={() => setFb(null)} />}
+      {!loaded ? <SkeletonTable cols={7} /> : loadErr ? <EmptyState kind="error" message={T.list.loadError} onRetry={load} /> : sortedRows.length === 0 ? <EmptyState kind={hasFilter ? 'filtered' : 'empty'} message={hasFilter ? undefined : T.list.empty} onClear={() => setF({ ...EMPTY_FILTERS })} /> :
+      <DataTable label="รายการตำแหน่ง" head={<>{th('store', 'Store Name')}{th('department', 'Department')}{th('position', 'Position')}{th('level', 'Position Level')}{th('plan', 'Fulfillment Plan')}{th('status', T.progress)}{th('recruiter', 'Recruiter')}</>}>
+        {sortedRows.map(r => {
           const filled = r.row_type === 'filled', closed = r.row_type === 'closed' || r.is_open === false;
           return (
           <tr key={r.row_key ?? r.vacancy_id} className={`row ${filled ? `filled${r.closed_vacancy_id ? ' hasclosed' : ''}` : closed ? 'closedrow' : ''} ${flash.has(r.vacancy_id) ? 'flash' : ''}`} onClick={() => { if (!filled) setSel(r); else if (r.closed_vacancy_id) api.vacancy(r.closed_vacancy_id).then(setViewing).catch(() => setToast('เปิดประวัติตำแหน่งไม่ได้')); }}>
-            <td>{r.store_name}<br /><small>{r.store_code}</small></td>
-            <td>{r.department}</td>
-            <td>{r.position_title}{r.row_type === 'open' && r.vacancy_reason && <div className="opened-info">{SHORT_REASON[r.vacancy_reason] ?? r.vacancy_reason}{r.requested_start_date ? ` · เริ่มสรรหา ${fmtDmy(r.requested_start_date)}` : ''}</div>}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</td>
-            <td>{r.level}</td>
+            <td data-label="สาขา">{r.store_name}<br /><small>{r.store_code}</small></td>
+            <td data-label="แผนก">{r.department}</td>
+            <td data-label="ตำแหน่ง">{r.position_title}{r.row_type === 'open' && r.vacancy_reason && <div className="opened-info">{SHORT_REASON[r.vacancy_reason] ?? r.vacancy_reason}{r.requested_start_date ? ` · เริ่มสรรหา ${fmtDmy(r.requested_start_date)}` : ''}</div>}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => d.message_th).join(' · ')}</div>}</td>
+            <td data-label="ระดับตำแหน่ง">{r.level}</td>
             {filled
-              ? <><td>-</td><td><span className="pill grey">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</span></td>
-                  <td onClick={stop}>{me.can_report_vacancy && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title, ...(r.closed_vacancy_id ? { closed_vacancy_id: r.closed_vacancy_id } : {}) })}>แจ้งตำแหน่งว่าง</button>}</td></>
-              : <><td onClick={stop}>{closed ? (r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-') : quickSelect(r, 'fulfillment_plan')}</td>
-                  <td onClick={stop}>{closed ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <ClosedBadge /></> : <ClosedBadge />) : quickSelect(r, 'recruitment_status')}</td>
-                  <td onClick={stop}>{quickRecruiter(r)}</td></>}
+              ? <><td data-label="แผนการเติมอัตรา">-</td><td data-label="สถานะ"><span className="pill grey">ไม่ว่าง · มีคน {r.filled_hc}/{r.budget_hc}</span></td>
+                  <td data-label="ดำเนินการ" onClick={stop}>{me.can_report_vacancy && <button className="sec" onClick={() => setAdding({ store_code: r.store_code, department: r.department, level: r.level, position_title: r.position_title, ...(r.closed_vacancy_id ? { closed_vacancy_id: r.closed_vacancy_id } : {}) })}>แจ้งตำแหน่งว่าง</button>}</td></>
+              : <><td data-label="แผนการเติมอัตรา" title={closed ? T.list.closedNoEdit : undefined} onClick={stop}>{closed ? (r.fulfillment_plan ? lbl('fulfillment_plan', r.fulfillment_plan) : '-') : quickSelect(r, 'fulfillment_plan')}</td>
+                  <td data-label="สถานะความคืบหน้า" title={closed ? T.list.closedNoEdit : undefined} onClick={stop}>{closed ? (r.recruitment_status ? <>{statusPill(r.recruitment_status)} <ClosedBadge /></> : <ClosedBadge />) : quickSelect(r, 'recruitment_status')}</td>
+                  <td data-label="Recruiter" title={closed ? T.list.closedNoEdit : undefined} onClick={stop}>{closed ? (r.recruiter ?? '-') : quickRecruiter(r)}</td></>}
           </tr>); })}
-        </tbody></table></div>
-      {sel && lk && <Drawer me={me} lk={lk} row={sel} onClose={() => { setSel(null); load(); }} />}
+      </DataTable>}
+      {sel && lk && <Drawer me={me} lk={lk} row={sel} onDone={setOk} onClose={() => { setSel(null); load(); }} />}
       {viewing && lk && <Drawer me={me} lk={lk} row={viewing} readonly onClose={() => setViewing(null)} />}
-      {adding && lk && <Drawer me={me} lk={lk} row={null} prefill={adding} onClose={() => { setAdding(false); load(); }} />}
+      {adding && lk && <Drawer me={me} lk={lk} row={null} prefill={adding} onDone={setOk} onClose={() => { setAdding(false); load(); }} />}
     </>
   );
 }
@@ -529,7 +554,7 @@ function positionTotal(rows: Row[]): number {
   return n + groups.size;
 }
 
-function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Awaited<ReturnType<typeof api.lookups>>; row: Row | null; onClose: () => void; prefill?: Row; readonly?: boolean }) {
+function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; lk: Awaited<ReturnType<typeof api.lookups>>; row: Row | null; onClose: () => void; prefill?: Row; readonly?: boolean; onDone?: (msg: string) => void }) {
   const isNew = row === null;
   const [cur, setCur] = useState<Row>(row ?? { headcount: 1 });
   const [draft, setDraft] = useState<Row>(prefill ?? {});
@@ -581,6 +606,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Await
         await api.create({ ...draft, ...(!me.can_add_position || locked || makeVacancy ? {} : Object.fromEntries(INFO_KEYS.map(k => [k, undefined]))), store_code: draft.store_code, department: draft.department, level: draft.level, position_title: draft.position_title, acting_name: name, ...extra, ...adminExtra });
       }
       else { const r = await api.patch(cur.vacancy_id, cur.row_version, name, changes, extra); setCur(r); setDraft({}); loadHistory(cur.vacancy_id); }
+      onDone?.(isNew ? T.titles.reportDone : T.list.saved);
       onClose();
     } catch (e) {
       if (e instanceof ApiError) {
@@ -593,7 +619,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Await
     if (!reopening) return;
     const name = await ensure(); if (!name) return;
     setBusy(true); setErr([]);
-    try { const r = await api.reopen(cur.vacancy_id, cur.row_version, name, reopening); setCur(r); setDraft({}); setReopening(null); loadHistory(cur.vacancy_id); }
+    try { const r = await api.reopen(cur.vacancy_id, cur.row_version, name, reopening); setCur(r); setDraft({}); setReopening(null); loadHistory(cur.vacancy_id); onDone?.(T.titles.reopenDone); }
     catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.body?.current) { setCur(e.body.current); setErr([T.list.staleReopen]); }
       else setErr(e instanceof ApiError ? (e.body?.errors ?? [e.message]) : [String(e)]);
@@ -677,7 +703,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly }: { me: Me; lk: Await
       {(locked ? fields.filter(k => k === 'fulfillment_plan') : fields).map(k => <div key={k}><label>{k === 'recruitment_status' ? statusLabel : (FIELD_LABEL[k] ?? k)}</label>{input(k)}</div>)}
       {!isNew && cur.start_date && !fields.includes('start_date') && cur.recruitment_status === 'Onboarding' && <p>วันเริ่มงาน: <b>{fmtDate(cur.start_date)}</b></p>}
       {err.map((e, i) => <div className="err" key={i}>{e}</div>)}
-      {!readonly && (isNew || canSave) && <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button></p>}
+      {!readonly && (isNew || canSave) && <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? <><span className="spin" aria-hidden="true" />กำลังบันทึก…</> : 'บันทึก'}</button></p>}
       {!isNew && !readonly && me.can_reopen && cur.cycle_closed_at && (reopening
         ? <div className="reopenbox"><b>เปิดหาทดแทน (รอบที่ {(cur.cycle_no ?? 1) + 1})</b>
             <OpenInfoForm lk={lk} value={reopening} onChange={setReopening} />

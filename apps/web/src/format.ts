@@ -38,3 +38,8 @@ export const FIELD_TH: Record<string, string> = {
   hiring_priority: 'ความเร่งด่วน (เดิม)',
 };
 export const ACTION_TH: Record<string, string> = { CREATE: 'สร้างตำแหน่ง', UPDATE: 'แก้ไข', CONFIRM: 'ยืนยันข้อมูลสาขา', REOPEN: 'เปิดหาทดแทน' };
+/** "dd/mm/พ.ศ. HH:mm น." in Bangkok time, for "ข้อมูล ณ ..." */
+export function fmtAsOf(d: Date): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d).map(x => [x.type, x.value]));
+  return `${p.day}/${p.month}/${Number(p.year) + 543} ${p.hour}:${p.minute} น.`;
+}
