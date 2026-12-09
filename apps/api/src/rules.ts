@@ -15,7 +15,7 @@ export const FULFILLMENT_PLANS = ['External Recruit', 'Internal Promote', 'Inter
 export const EXTERNAL_STATUSES = ['Recruiting', 'Review CV', 'Interview', 'Hiring', 'Onboarding', 'Closed'] as const;
 export const INTERNAL_STATUSES = ['In Progress', 'Promote Done', 'Transfer Done'] as const;
 export const HOLD_STATUS = 'Hold';
-/** external = TA/ADMIN edit | internal = HR edits (In Progress / Done) | hold = set automatically | none = no status */
+/** external = TA/ADMIN edit (default Recruiting) | internal = HR edits (In Progress / Done) | hold = set automatically | none = no status */
 export type StatusGroup = 'external' | 'internal' | 'hold' | 'none';
 
 export function statusGroup(plan: string | null | undefined): StatusGroup {
@@ -33,10 +33,10 @@ export function allowedStatuses(plan: string | null | undefined): readonly strin
     default: return [];
   }
 }
-/** status a vacancy gets when the plan is chosen / changed: Internal -> In Progress, Hold -> Hold, External -> none (waits for TA) */
+/** status a vacancy gets when the plan is chosen / changed: External -> Recruiting, Internal -> In Progress, Hold -> Hold (TA can move External on from Recruiting) */
 export function defaultStatus(plan: string | null | undefined): string | null {
   const g = statusGroup(plan);
-  return g === 'internal' ? 'In Progress' : g === 'hold' ? HOLD_STATUS : null;
+  return g === 'external' ? 'Recruiting' : g === 'internal' ? 'In Progress' : g === 'hold' ? HOLD_STATUS : null;
 }
 /** statuses that end a recruitment cycle (Promote / Transfer Done end it on their effective date) */
 export const isDoneStatus = (s: string | null | undefined) => s === 'Closed' || s === 'Promote Done' || s === 'Transfer Done';
@@ -58,6 +58,8 @@ export function dqIssues(v: VacancyRules): DqIssue[] {
   if (blank(v.fulfillment_plan)) add('NO_PLAN', 'ยังไม่ระบุแผนการเติมอัตรา');
   // Internal plan must carry a status (In Progress / Promote Done / Transfer Done); the old internal_status field is no longer used
   if (isInternalPlan(v.fulfillment_plan) && blank(v.recruitment_status)) add('INT_STATUS', 'Internal plan ต้องระบุสถานะ Promote/Transfer');
+  // External plan must carry a status too (the old "waiting for TA" state no longer exists; V017 backfilled Recruiting)
+  if (v.fulfillment_plan === 'External Recruit' && blank(v.recruitment_status)) add('EXT_STATUS', 'External Recruit ต้องระบุสถานะ');
   if (!blank(v.recruitment_status) && !allowedStatuses(v.fulfillment_plan).includes(v.recruitment_status as string))
     add('STATUS_MISMATCH', 'สถานะไม่ตรงกับ Plan');
   return out;
@@ -72,6 +74,7 @@ export function normalizeLegacyVacancy(plan: string | null, status: string | nul
   if (p === 'Parallel Search') p = 'External Recruit';
   if (p === 'Cancel / No Replacement') { p = null; s = null; closed = true; }
   if ((p === 'Internal Promote' || p === 'Internal Transfer') && !s) s = 'In Progress';
+  if (p === 'External Recruit' && !s) s = 'Recruiting'; // same as migration V017: an open External Recruit always has a status
   if (p === 'Hold') s = HOLD_STATUS;
   if (isDoneStatus(s)) closed = true;
   return { plan: p, status: s, closed };

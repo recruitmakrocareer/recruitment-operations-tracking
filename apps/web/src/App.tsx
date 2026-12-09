@@ -4,7 +4,7 @@ import { clearActing } from './acting';
 import { ACTION_TH, FIELD_TH, fmtAsOf, fmtDate, fmtDmy, fmtDt } from './format';
 import { textProblem } from './validate';
 import { ConfirmDialog, type ConfirmOpts } from './components/ConfirmDialog';
-import { StatusBadge, WaitBadge, ClosedBadge } from './components/StatusBadge';
+import { StatusBadge, ClosedBadge } from './components/StatusBadge';
 import { KpiCard } from './components/KpiCard';
 import { BarCard } from './components/BarCard';
 import { SkeletonCards, SkeletonTable } from './components/Skeleton';
@@ -20,7 +20,7 @@ import { toast } from 'sonner';
 import { DataGrid, type GridColumn } from './components/DataGrid';
 import { InlineSelect, type CellState } from './components/InlineSelect';
 import { sortRows, type SortState } from './gridSort';
-import { ROLE_TH, scopeText, codeParts, optLabel, cellLabel, APP, setViewerRole, T, WAIT_TA, WAIT_TA_OPT } from './labels';
+import { ROLE_TH, scopeText, codeParts, optLabel, cellLabel, APP, setViewerRole, T } from './labels';
 import { allowedStatuses, defaultStatus, isInternalDone, OTHER_REASON, SHORT_REASON, statusGroup } from './plans';
 
 const FIELD_LABEL: Record<string, string> = {
@@ -39,8 +39,8 @@ const canEditStatus = (me: Me, plan?: string | null) => { const g = statusGroup(
 const statusPill = (v?: string | null) => (v ? <StatusBadge code={v} /> : '-');
 /** Done (Promote / Transfer) that has not reached its effective date yet: the position still counts as vacant */
 const pendingBadge = (r: Row) => (isInternalDone(r.recruitment_status) && r.effective_date && r.is_open !== false ? <Badge variant="success-light" className="mt-1">{codeParts(r.recruitment_status).main} · มีผล {fmtDmy(r.effective_date)}</Badge> : null);
-/** External status of a vacancy HR cannot edit: read-only, "รอ TA" until TA sets one */
-const externalReadOnly = (r: Row) => (r.recruitment_status ? statusPill(r.recruitment_status) : <WaitBadge en={WAIT_TA.en} th={WAIT_TA.th} />);
+/** External status of a vacancy HR cannot edit: read-only (it starts as Recruiting; only TA / ADMIN move it on) */
+const externalReadOnly = (r: Row) => statusPill(r.recruitment_status);
 
 /** modal that asks for a required Note (and optionally the effective date) -- used by Promote/Transfer Done and by the Hold plan */
 interface NoteOpts { title: string; message: string; withDate?: boolean; submitLabel: string }
@@ -277,7 +277,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
             <td>{r.store_code} {r.store_name}</td><td>{r.department}</td><td>{r.level}</td><td>{r.vacancy_hc}</td><td>{r.vacancy_rows}</td></tr>)}</tbody></table></div></div>}
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
         {bars(T.dash.aging, k.aging, 'var(--yellow)', true, key => q({ aging: key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : key }))}
-        {bars(T.dash.pipeline, k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }), key => (key === NONE_ST ? WAIT_TA_OPT : optLabel(key)))}
+        {bars(T.dash.pipeline, k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }), key => (key === NONE_ST ? NONE_ST : optLabel(key)))}
         {bars(T.dash.internal, k.pipeline_internal, 'var(--green)', true, key => (key === 'In Progress' ? q({ group: 'internal', status: 'In Progress' }) : key === 'Done' ? q({ group: 'internal', status: '__done__', open: '0' }) : q({ group: 'internal', status: '__done__', cycle: 'open' })))}
         {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }), key => (key === '-' ? T.dash.noRegion : key))}
         {bars(T.dash.byPlan, k.by_plan, 'var(--blue)', true, planDrill, planLabel)}
@@ -302,7 +302,6 @@ const readSort = (): SortState => { const p = new URLSearchParams(location.searc
 
 /** TA quick filters: what needs action next (filters only; no new rule) */
 const QUICK: { label: string; set: Record<string, string> }[] = [
-  { label: 'รอ TA', set: { plan: 'External Recruit', status: NONE, open: '1' } },
   { label: 'ยังไม่มี Recruiter', set: { recruiter: NONE, open: '1' } },
   { label: 'กำลังสรรหา', set: { status: 'Recruiting' } }, { label: 'คัดกรองใบสมัคร', set: { status: 'Review CV' } },
   { label: 'สัมภาษณ์', set: { status: 'Interview' } }, { label: 'เสนอจ้าง', set: { status: 'Hiring' } }, { label: 'เตรียมเริ่มงาน', set: { status: 'Onboarding' } },
@@ -392,14 +391,14 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
       return <InlineSelect ariaLabel={T.plan} value={r[field] ?? ''} emptyLabel="- เลือก -" state={cs(r, field)} onChange={v => quickSave(r, field, v)}
         options={(lk.domains.fulfillment_plan ?? []).map(o => ({ value: o.code, label: optLabel(o.code), short: cellLabel(o.code) }))} />;
     }
-    // status depends on the plan: External -> TA/ADMIN only ("รอ TA" for HR), Internal -> HR (In Progress / Done), Hold -> automatic, no plan -> "-"
+    // status depends on the plan: External -> TA/ADMIN only (HR read-only), Internal -> HR (In Progress / Done), Hold -> automatic, no plan -> "-"
     const g = statusGroup(r.fulfillment_plan);
     if (g === 'none') return '-';
     if (g === 'hold') return statusPill('Hold');
     if (!canEditStatus(me, r.fulfillment_plan)) return g === 'external' ? externalReadOnly(r) : <>{statusPill(r.recruitment_status)}{pendingBadge(r)}</>;
     const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
     const ok = allowedStatuses(r.fulfillment_plan);
-    return <><InlineSelect ariaLabel={T.progress} value={r.recruitment_status ?? ''} emptyLabel={g === 'external' ? WAIT_TA_OPT : '- เลือก -'} emptyShort={g === 'external' ? WAIT_TA.en : undefined} state={cs(r, field)} onChange={v => quickSave(r, field, v)}
+    return <><InlineSelect ariaLabel={T.progress} value={r.recruitment_status ?? ''} emptyLabel="- เลือก -" state={cs(r, field)} onChange={v => quickSave(r, field, v)}
       options={dom.filter(o => ok.includes(o.code)).map(o => ({ value: o.code, label: optLabel(o.code), short: cellLabel(o.code) }))} />{pendingBadge(r)}</>;
   };
   const quickRecruiter = (r: Row) => (me.editable.includes('recruiter')
@@ -602,8 +601,8 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
       const g = statusGroup(plan);
       if (g === 'none') return <input value="-" disabled title="แผนการเติมอัตรานี้ไม่มีสถานะ" />;
       if (g === 'hold') return <input value="Hold" disabled title="ตั้งอัตโนมัติเมื่อเลือกแผนการเติมอัตรา Hold" />;
-      if (planPicked) return <input value={effStatus ? optLabel(effStatus) : (g === 'external' ? WAIT_TA_OPT : '-')} disabled title="ระบบตั้งสถานะเริ่มต้นตาม แผนการเติมอัตรา เมื่อบันทึก" />;
-      if (!canEditStatus(me, plan)) return <input value={effStatus ? optLabel(effStatus) : (g === 'external' ? WAIT_TA_OPT : '-')} disabled title={g === 'external' ? 'สถานะ External จัดการโดย TA / ADMIN' : undefined} />;
+      if (planPicked) return <input value={effStatus ? optLabel(effStatus) : '-'} disabled title="ระบบตั้งสถานะเริ่มต้นตาม แผนการเติมอัตรา เมื่อบันทึก" />;
+      if (!canEditStatus(me, plan)) return <input value={effStatus ? optLabel(effStatus) : '-'} disabled title={g === 'external' ? 'สถานะ External จัดการโดย TA / ADMIN' : undefined} />;
       const dom = lk.domains[g === 'external' ? 'recruitment_status' : 'internal_progress'] ?? [];
       return <select value={effStatus} onChange={e => setDraft({ ...draft, recruitment_status: e.target.value || null })}><option value="" />{dom.filter(o => planStatuses.includes(o.code)).map(o => <option key={o.code} value={o.code}>{optLabel(o.code)}</option>)}</select>;
     }
@@ -645,7 +644,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
       <h3>{isNew ? (locked ? (prefill?.closed_vacancy_id ? T.titles.reopen : T.titles.reportVacancy) : T.titles.newPosition) : `${cur.vacancy_no} · ${cur.store_code} ${cur.store_name}`}</h3>
       {!isNew && <p>{cur.department} · {cur.position_title} ({cur.level}) · {cur.is_open === false ? <b>ไม่ว่าง (ปิดแล้ว)</b> : <b>ว่าง</b>}</p>}
       {!isNew && group !== 'none' && <div className="statusbox">
-        <span>{statusLabel}</span><b>{effStatus ? optLabel(effStatus) : group === 'external' ? WAIT_TA_OPT : '-'}</b>{pendingBadge(cur)}
+        <span>{statusLabel}</span><b>{effStatus ? optLabel(effStatus) : '-'}</b>{pendingBadge(cur)}
         <small>{cur.recruitment_status_changed_at ? `เปลี่ยนล่าสุด ${fmtDt(cur.recruitment_status_changed_at)} โดย ${cur.recruitment_status_changed_by ?? '-'}` : 'ยังไม่เคยบันทึกการเปลี่ยนสถานะ'}</small>
       </div>}
       {isNew && <>

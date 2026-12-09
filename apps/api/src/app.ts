@@ -47,8 +47,6 @@ const EXTERNAL_PLAN_SQL = `v.fulfillment_plan = N'External Recruit'`;
 const INTERNAL_PLAN_SQL = `v.fulfillment_plan IN (N'Internal Promote', N'Internal Transfer')`;
 const OUT_OF_BUDGET = 'ตำแหน่งนี้ไม่อยู่ใน Budget หรือว่างครบตาม Budget แล้ว กรุณาติดต่อ Admin';
 const OTHER_REASON = 'Other';
-/** External plan without a status yet (waiting for TA) */
-const WAIT_TA = 'รอ TA · รอทีมสรรหาอัปเดต';
 /** the three mandatory facts captured every time a position is opened (new vacancy, "เปิดหาทดแทน", ADMIN add) */
 interface OpenInfo { reason: string; note: string | null; incumbent: string; start: string }
 function openInfoFrom(b: Row, lk: { map: Record<string, Set<string>> }): [OpenInfo | null, string[]] {
@@ -93,7 +91,7 @@ async function startNewCycle(tx: sql.Transaction, id: number, o: { info: OpenInf
   const au = (action: string, field: string, oldV: string | null, newV: string) => new sql.Request(tx).input('id', sql.Int, id).input('e', sql.NVarChar(256), o.p.email).input('n', sql.NVarChar(200), o.name)
     .input('r', sql.VarChar(20), o.p.role).input('ip', sql.VarChar(64), o.ip).input('o', sql.NVarChar(1000), oldV).input('nv', sql.NVarChar(1000), newV.slice(0, 1000))
     .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, old_value, new_value) VALUES (@e, @n, @r, @ip, @id, '${action}', '${field}', @o, @nv)`);
-  await au('REOPEN', 'cycle', `Plan=${cur.fulfillment_plan ?? '-'}; สถานะ=${cur.recruitment_status ?? '-'}; Recruiter=${cur.recruiter ?? '-'}`, `รอบที่ ${no}: ${reason}`);
+  await au('REOPEN', 'cycle', `แผนการเติมอัตรา=${cur.fulfillment_plan ?? '-'}; สถานะ=${cur.recruitment_status ?? '-'}; Recruiter=${cur.recruiter ?? '-'}`, `รอบที่ ${no}: ${reason}`);
   await au('UPDATE', 'vacancy_info', null, infoText(o.info, o.label));
   return { no };
 }
@@ -339,7 +337,7 @@ export async function createApp(): Promise<FastifyInstance> {
       ws.addRow({
         vacancy_no: r.vacancy_no, store_code: String(r.store_code).trim(), store_name: r.store_name, region: r.regional_group, department: r.department, position_title: r.position_title, level: r.level,
         fulfillment_plan: r.fulfillment_plan ? (txt.get(r.fulfillment_plan) ?? r.fulfillment_plan) : null,
-        status: allowedStatuses(r.fulfillment_plan).includes(r.recruitment_status) ? (txt.get(r.recruitment_status) ?? r.recruitment_status) : (r.is_open && statusGroup(r.fulfillment_plan) === 'external' ? WAIT_TA : null), recruiter: r.recruiter,
+        status: allowedStatuses(r.fulfillment_plan).includes(r.recruitment_status) ? (txt.get(r.recruitment_status) ?? r.recruitment_status) : null, recruiter: r.recruiter,
         opened: dt(r.cycle_opened_at), started: dt(r.recruiting_started_at), aging: r.aging_days, updated: dt(r.updated_at), updated_by: r.updated_by_name,
         vreason: r.vacancy_reason ? (reasonLabel(lkx, r.vacancy_reason)) : null, veff: dayCell(r.incumbent_effective_date), vstart: dayCell(r.requested_start_date),
       });
@@ -384,7 +382,7 @@ export async function createApp(): Promise<FastifyInstance> {
       clean.recruitment_status = defaultStatus(clean.fulfillment_plan);
       if (statusGroup(clean.fulfillment_plan) === 'hold') {
         const m = textProblem(newNote, 'Note') ?? (newNote.length > 1800 ? 'Note ยาวเกิน 1800 ตัวอักษร' : null);
-        if (m) errors.push(`Plan Hold ต้องกรอก Note/Comment: ${m}`); else newComment = `Hold: ${newNote}`;
+        if (m) errors.push(`แผนการเติมอัตรา Hold ต้องกรอก Note/Comment: ${m}`); else newComment = `Hold: ${newNote}`;
       }
     }
     // every way of opening a position carries the reason + the two dates (not needed for an ADMIN Budget-only add)
@@ -467,7 +465,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const [clean, errors] = await cleanFields(changes, allowed);
     if (errors.length) return reply.code(422).send({ error: 'validation', errors });
     const fail = (m: string, code = 422) => reply.code(code).send({ error: 'validation', message: m, errors: [m] });
-    const notes: Record<string, string> = {}; const CLEARED = 'ล้างเพราะเปลี่ยน Plan';
+    const notes: Record<string, string> = {}; const CLEARED = 'ล้างเพราะเปลี่ยนแผนการเติมอัตรา';
     const planChanged = 'fulfillment_plan' in clean && clean.fulfillment_plan !== cur.fulfillment_plan;
     const finalPlan: string | null = 'fulfillment_plan' in clean ? clean.fulfillment_plan : cur.fulfillment_plan;
     const cycleClosed = !!cur.cycle_closed_at;
@@ -482,25 +480,25 @@ export async function createApp(): Promise<FastifyInstance> {
     const note = typeof b.note === 'string' ? b.note.trim() : '';
     const noteProblem = () => textProblem(note, 'Note') ?? (note.length > 1800 ? 'Note ยาวเกิน 1800 ตัวอักษร' : null);
     if (planChanged) {
-      if (hasStatus) return fail('เปลี่ยน Plan แล้วระบบตั้งสถานะเริ่มต้นให้อัตโนมัติ ส่งสถานะมาพร้อมกันไม่ได้');
-      if (cycleClosed) return fail('ตำแหน่งนี้ปิดแล้ว เปลี่ยน Plan ไม่ได้ — ใช้ "เปิดหาทดแทน"');
-      if (statusGroup(finalPlan) === 'hold') { const m = noteProblem(); if (m) return fail(`Plan Hold ต้องกรอก Note/Comment: ${m}`); comment = `Hold: ${note}`; }
+      if (hasStatus) return fail('เปลี่ยนแผนการเติมอัตราแล้วระบบตั้งสถานะเริ่มต้นให้อัตโนมัติ ส่งสถานะมาพร้อมกันไม่ได้');
+      if (cycleClosed) return fail('ตำแหน่งนี้ปิดแล้ว เปลี่ยนแผนการเติมอัตราไม่ได้ — ใช้ "เปิดหาทดแทน"');
+      if (statusGroup(finalPlan) === 'hold') { const m = noteProblem(); if (m) return fail(`แผนการเติมอัตรา Hold ต้องกรอก Note/Comment: ${m}`); comment = `Hold: ${note}`; }
       const def = defaultStatus(finalPlan);
-      clean.recruitment_status = def; notes.recruitment_status = def ? `ตั้งสถานะเริ่มต้นตาม Plan (${finalPlan})` : CLEARED;
+      clean.recruitment_status = def; notes.recruitment_status = def ? `ตั้งสถานะเริ่มต้นตามแผนการเติมอัตรา (${finalPlan})` : CLEARED;
       effective = null;
     } else if (hasStatus) {
       if (rawStatus !== null && typeof rawStatus !== 'string') return fail('สถานะต้องเป็นข้อความ');
       const value = rawStatus === null || rawStatus.trim() === '' ? null : rawStatus.trim();
-      if (group === 'none') { if (value !== null) return fail(`Plan "${finalPlan ?? '-'}" ไม่มีสถานะ (ต้องเว้นว่าง)`); }
-      else if (group === 'hold') return fail('สถานะ Hold ตั้งอัตโนมัติตาม Plan (เปลี่ยน Plan เพื่อเปลี่ยนสถานะ)');
+      if (group === 'none') { if (value !== null) return fail(`แผนการเติมอัตรา "${finalPlan ?? '-'}" ไม่มีสถานะ (ต้องเว้นว่าง)`); }
+      else if (group === 'hold') return fail('สถานะ Hold ตั้งอัตโนมัติตามแผนการเติมอัตรา (เปลี่ยนแผนการเติมอัตราเพื่อเปลี่ยนสถานะ)');
       else {
         if (value !== null) {
           const lk = await lookups(); const dom = group === 'external' ? 'recruitment_status' : 'internal_progress';
-          if (!allowedStatuses(finalPlan).includes(value) || !lk.map[dom]?.has(value)) return fail(`สถานะ "${value}" ไม่ตรงกับ Plan "${finalPlan}"`);
+          if (!allowedStatuses(finalPlan).includes(value) || !lk.map[dom]?.has(value)) return fail(`สถานะ "${value}" ไม่ตรงกับแผนการเติมอัตรา "${finalPlan}"`);
         }
-        if (!canEditStatus(p.role, group)) return reply.code(403).send({ error: 'forbidden_fields', fields: ['recruitment_status'], message: group === 'external' ? 'สถานะ External จัดการโดย TA / ADMIN เท่านั้น' : `role ${p.role} แก้สถานะของ Plan นี้ไม่ได้` });
+        if (!canEditStatus(p.role, group)) return reply.code(403).send({ error: 'forbidden_fields', fields: ['recruitment_status'], message: group === 'external' ? 'สถานะ External จัดการโดย TA / ADMIN เท่านั้น' : `role ${p.role} แก้สถานะของแผนการเติมอัตรานี้ไม่ได้` });
         if (group === 'internal') {
-          if (value === null) return fail('Internal Plan ต้องมีสถานะ (In Progress / Done)');
+          if (value === null) return fail('Internal แผนการเติมอัตราต้องมีสถานะ (In Progress / Done)');
           if (cycleClosed) return fail('ตำแหน่งนี้ปิดแล้ว (ถึงวันที่มีผลแล้ว) เปลี่ยนสถานะไม่ได้ — ใช้ "เปิดหาทดแทน"');
           if (isInternalDone(value) && cur.recruitment_status !== value) {
             if (!validDay(b.effective_date)) return fail(`${value} ต้องระบุ "วันที่มีผล" (YYYY-MM-DD)`);

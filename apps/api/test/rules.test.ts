@@ -42,6 +42,10 @@ test('dq: blank plan (open only), internal without Promote/Transfer status', () 
     assert.deepEqual(dqIssues({ ...base, fulfillment_plan: plan, recruitment_status: st }), [], `${plan}/${st}`);
   assert.deepEqual(dqIssues({ ...base, fulfillment_plan: 'Internal Transfer', recruitment_status: 'Transfer Done', is_open: false }), []);
   assert.deepEqual(dqIssues({ ...base, fulfillment_plan: 'Internal Transfer', is_open: false }), [], 'closed Internal row: no INT_STATUS');
+  // External Recruit without a status is a DQ issue (open only); with any allowed status it is fine
+  assert.deepEqual(dqIssues({ ...base, fulfillment_plan: 'External Recruit' }).map(i => i.code), ['EXT_STATUS']);
+  assert.deepEqual(dqIssues({ ...base, fulfillment_plan: 'External Recruit', is_open: false }), [], 'closed External row: no warning');
+  assert.deepEqual(dqIssues({ ...base, fulfillment_plan: 'External Recruit', recruitment_status: 'Recruiting' }), []);
   assert.deepEqual(dqIssues({ ...base, headcount: 0, fulfillment_plan: 'Hold', recruitment_status: 'Hiring', is_open: false }), [], 'closed: no warnings at all');
   assert.ok(dqIssues({ ...base, headcount: 0, fulfillment_plan: 'Hold' }).some(i => i.code === 'HEADCOUNT'));
 });
@@ -55,7 +59,7 @@ test('status groups, allowed statuses and defaults follow the plan', () => {
   assert.deepEqual(allowedStatuses('Internal Promote'), ['In Progress', 'Promote Done']);
   assert.deepEqual(allowedStatuses('Internal Transfer'), ['In Progress', 'Transfer Done']);
   assert.ok(allowedStatuses('External Recruit').includes('Review CV'));
-  assert.deepEqual(['External Recruit', 'Internal Promote', 'Internal Transfer', 'Hold', null].map(defaultStatus), [null, 'In Progress', 'In Progress', 'Hold', null]);
+  assert.deepEqual(['External Recruit', 'Internal Promote', 'Internal Transfer', 'Hold', null].map(defaultStatus), ['Recruiting', 'In Progress', 'In Progress', 'Hold', null]);
   assert.ok(isDoneStatus('Closed') && isDoneStatus('Promote Done') && isDoneStatus('Transfer Done') && !isDoneStatus('Hiring'));
   assert.ok(isInternalDone('Promote Done') && isInternalDone('Transfer Done') && !isInternalDone('Closed') && !isInternalDone('In Progress'));
   assert.ok(isActiveStatus('In Progress') && isActiveStatus('Recruiting') && !isActiveStatus('Hold') && !isActiveStatus('Closed') && !isActiveStatus(null));

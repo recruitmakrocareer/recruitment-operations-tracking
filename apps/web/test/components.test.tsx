@@ -2,7 +2,7 @@ import React from 'react'; void React;
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderToStaticMarkup as html } from 'react-dom/server';
-import { StatusBadge, WaitBadge, ClosedBadge } from '../src/components/StatusBadge';
+import { StatusBadge, ClosedBadge } from '../src/components/StatusBadge';
 import { KpiCard } from '../src/components/KpiCard';
 import { EmptyState } from '../src/components/EmptyState';
 import { SkeletonTable } from '../src/components/Skeleton';
@@ -24,7 +24,6 @@ test('StatusBadge always carries text (never colour only), in both viewer langua
   const hr = text(html(<StatusBadge code="Interview" role="HR_STORE" />)); assert.ok(hr.indexOf('สัมภาษณ์') < hr.indexOf('Interview'), hr);
   const ta = text(html(<StatusBadge code="Interview" role="TA" />)); assert.ok(ta.indexOf('Interview') < ta.indexOf('สัมภาษณ์'), ta);
   assert.ok(text(html(<StatusBadge code={null} />)).trim() === '-' && html(<StatusBadge code={null} />).includes('aria-label'));
-  assert.ok(text(html(<WaitBadge en="รอ TA" th="รอทีมสรรหาอัปเดต" />)).includes('รอ TA'));
   assert.ok(text(html(<ClosedBadge />)).includes('ไม่ว่าง'));
 });
 
@@ -57,7 +56,7 @@ test('StatusBadge: every plan / status value from the spec renders text and an i
     const h = html(<StatusBadge code={code} />);
     assert.ok(h.includes('<svg') && text(h).trim().length > 0, code);
   }
-  assert.ok(html(<WaitBadge en="รอ TA" th="รอทีมสรรหาอัปเดต" />).includes('<svg') && html(<ClosedBadge />).includes('<svg'));
+  assert.ok(html(<ClosedBadge />).includes('<svg'));
 });
 
 test('EmptyState: filtered text names positions + hint; no-data text differs', () => {

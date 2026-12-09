@@ -45,6 +45,7 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
       check(`${role}/${sz}: header brand = TA Connect logo (alt) + page title`, (await pg.locator('header img[alt="TA Connect"]').count()) === 1 && (await pg.title()).startsWith('TA Connect') && !(await pg.locator('body').innerText()).includes('Vacancy Management'));
       check(`${role}/${sz}: no show-filled checkbox, no store-confirm button/date, no acting name`, (await pg.getByRole('checkbox').count()) === 0 && !body.includes('ยืนยันข้อมูลสาขา') && !body.includes('ยืนยันข้อมูลล่าสุด') && !body.includes('ผู้ดำเนินการ') && !body.includes('งานของสาขา') && !body.includes('มีคนครบตาม Budget'));
       check(`${role}/${sz}: Dashboard menu ${role === 'HR_STORE' ? 'hidden' : 'present'}`, (await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).count() > 0) === (role !== 'HR_STORE'));
+      check(`${role}/${sz}: no "รอ TA" status anywhere`, !(await pg.locator('body').innerText()).includes('รอ TA'));
       if (sz === 'mobile') check(`${role}: mobile header shows icon + TA Connect text`, await pg.locator('header .brandname').isVisible());
       if (sz === 'desktop') {
         check(`${role}: header shows role`, /ADMIN|TA|EXEC|AREA_HR|HR_STORE/.test(body));
@@ -60,7 +61,7 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
         if (role === 'TA') { // TA can set Progress Status / Recruiter on an open External row
           const st = pg.locator('tbody tr', { hasText: 'Butchery Manager' }).locator('.qe');
           check('TA: Progress Status + Recruiter editable on External row', (await st.count()) === 2);
-          await pg.getByRole('button', { name: 'รอ TA' }).click(); await pg.waitForTimeout(150);
+          check('TA: no "รอ TA" quick chip', (await pg.getByRole('button', { name: 'รอ TA' }).count()) === 0); await pg.getByRole('button', { name: 'ยังไม่มี Recruiter' }).click(); await pg.waitForTimeout(150);
         }
         // mobile-style labels exist for the card view
         check(`${role}: cells carry data-label for card view`, (await pg.locator('td[data-label]').count()) > 0);

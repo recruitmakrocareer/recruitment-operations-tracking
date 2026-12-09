@@ -65,8 +65,8 @@ describe('api', () => {
     const patch = (row_version: string, changes: Record<string, unknown>) => app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version, changes } });
     const ok = await patch(r.row_version, { fulfillment_plan: next });
     assert.equal(ok.statusCode, 200, ok.body);
-    // new rule: the plan change sets the default status in the same transaction (Internal Promote -> In Progress, External Recruit -> none)
-    const expectedStatus = next === 'Internal Promote' ? 'In Progress' : null;
+    // new rule: the plan change sets the default status in the same transaction (Internal Promote -> In Progress, External Recruit -> Recruiting)
+    const expectedStatus = next === 'Internal Promote' ? 'In Progress' : next === 'External Recruit' ? 'Recruiting' : null;
     assert.equal(ok.json().recruitment_status, expectedStatus);
     assert.deepEqual(ok.json().changed, ['fulfillment_plan', ...((r.recruitment_status ?? null) !== expectedStatus ? ['recruitment_status'] : [])]);
     const fresh = ok.json().row_version as string;
@@ -219,16 +219,16 @@ describe('api', () => {
   it('plan change sets the default status in the same transaction and audits it', async () => {
     const id = await newVacancy();
     await patchAs(ADMIN, id, { fulfillment_plan: 'External Recruit' });
-    assert.equal((await getRow(id)).recruitment_status, null, 'External waits for TA');
+    assert.equal((await getRow(id)).recruitment_status, 'Recruiting', 'External defaults to Recruiting');
     assert.equal((await patchAs(TA, id, { recruitment_status: 'Interview' })).statusCode, 200);
     const toInt = await patchAs(hrEmail, id, { fulfillment_plan: 'Internal Transfer' });
     assert.equal(toInt.statusCode, 200, toInt.body); assert.equal(toInt.json().recruitment_status, 'In Progress');
     const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })).json().rows as any[];
     const row = audit.find(a => a.field === 'recruitment_status' && a.old_value === 'Interview' && a.new_value === 'In Progress');
-    assert.ok(row, 'audit row'); assert.match(row.note, /ตั้งสถานะเริ่มต้นตาม Plan/);
+    assert.ok(row, 'audit row'); assert.match(row.note, /ตั้งสถานะเริ่มต้นตามแผนการเติมอัตรา/);
     assert.ok((await cyclesOf(id))[0].recruiting_started_at, 'In Progress starts the cycle');
     const toPromote = await patchAs(hrEmail, id, { fulfillment_plan: 'Internal Promote' }); assert.equal(toPromote.json().recruitment_status, 'In Progress');
-    const toExt = await patchAs(hrEmail, id, { fulfillment_plan: 'External Recruit' }); assert.equal(toExt.statusCode, 200); assert.equal(toExt.json().recruitment_status, null, 'back to External: waits for TA');
+    const toExt = await patchAs(hrEmail, id, { fulfillment_plan: 'External Recruit' }); assert.equal(toExt.statusCode, 200); assert.equal(toExt.json().recruitment_status, 'Recruiting', 'back to External: default Recruiting');
     const toHold = await patchAs(hrEmail, id, { fulfillment_plan: 'Hold' }, { note: 'รอพิจารณางบประมาณ' }); assert.equal(toHold.statusCode, 200, toHold.body); assert.equal(toHold.json().recruitment_status, 'Hold');
     const cleared = await patchAs(hrEmail, id, { fulfillment_plan: null }); assert.equal(cleared.statusCode, 200); assert.equal(cleared.json().recruitment_status, null);
   });
@@ -840,9 +840,22 @@ describe('Plan / Status v2: 4 plans, Done with effective date, Hold note, no Que
     assert.equal((await row(id)).fulfillment_plan, null);
   });
 
+  it('V017 / rule: no open External Recruit without a status; new External, plan change and reopen all default to Recruiting', async () => {
+    const left = await q(`SELECT COUNT(*) AS n FROM vm.vacancy WHERE is_open = 1 AND fulfillment_plan = N'External Recruit' AND (recruitment_status IS NULL OR recruitment_status = N'')`);
+    assert.equal(left[0].n, 0, 'V017 backfilled every open External Recruit without a status');
+    const id = await newVac('External Recruit'); assert.equal((await row(id)).recruitment_status, 'Recruiting');
+    assert.equal((await patch(TA, id, { recruitment_status: 'Closed' })).statusCode, 200);
+    const re = await app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(hrEmail), payload: { ...INFO } }); assert.equal(re.statusCode, 200, re.body);
+    assert.equal((await row(id)).recruitment_status, null, 'reopen clears plan and status; the plan chosen next sets the default');
+    assert.equal((await patch(hrEmail, id, { fulfillment_plan: 'External Recruit' })).statusCode, 200);
+    const again = await row(id); assert.equal(again.recruitment_status, 'Recruiting'); assert.ok(again.recruiting_started_at);
+    assert.equal((await patch(hrEmail, id, { recruitment_status: 'Interview' })).statusCode, 403, 'HR still cannot edit the External status');
+    assert.equal((await patch(TA, id, { recruitment_status: 'Interview' })).statusCode, 200, 'TA moves it on');
+  });
+
   it('a plan chosen at creation gets its default status; Hold needs a Note', async () => {
     const i = await row(await newVac('Internal Promote')); assert.equal(i.recruitment_status, 'In Progress'); assert.ok(i.recruiting_started_at, 'In Progress starts recruiting');
-    assert.equal((await row(await newVac('External Recruit'))).recruitment_status, null, 'External waits for TA');
+    { const e = await row(await newVac('External Recruit')); assert.equal(e.recruitment_status, 'Recruiting', 'External defaults to Recruiting'); assert.ok(e.recruiting_started_at, 'Recruiting starts the cycle'); }
     const noNote = await post({ fulfillment_plan: 'Hold' }); assert.equal(noNote.statusCode, 422, noNote.body);
     assert.equal((await post({ fulfillment_plan: 'Hold', note: 'sdasd' })).statusCode, 422, 'Note goes through the usual validation');
     const id = await newVac('Hold', { note: NOTE }); const h = await row(id);

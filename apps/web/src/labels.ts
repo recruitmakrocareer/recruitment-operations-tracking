@@ -19,9 +19,6 @@ export const TH: Record<string, string> = {
   'Promote Done': 'เลื่อนตำแหน่งเรียบร้อย',
   'Transfer Done': 'โยกย้ายเรียบร้อย',
 };
-/** External plan without a status yet */
-export const WAIT_TA = { en: 'รอ TA', th: 'รอทีมสรรหาอัปเดต' };
-
 let viewerRole = '';
 export const setViewerRole = (r: string) => { viewerRole = r; };
 /** store HR roles read Thai first: Thai is the main line, English the small one */
@@ -40,7 +37,6 @@ export function optLabel(code: string, role = viewerRole): string {
 /** short single-language name for table cells only (dropdown, filters, Drawer, Excel keep optLabel): Thai for store HR, English code otherwise */
 const TH_SHORT: Record<string, string> = { 'External Recruit': 'สรรหาภายนอก', 'Internal Promote': 'เลื่อนตำแหน่งภายใน', 'Internal Transfer': 'โยกย้ายภายใน', 'Hold': 'ชะลอ' };
 export function cellLabel(code: string, role = viewerRole): string { return thaiFirst(role) ? (TH_SHORT[code] ?? TH[code] ?? code) : code; }
-export const WAIT_TA_OPT = `${WAIT_TA.en} · ${WAIT_TA.th}`;
 
 export const ROLE_TH: Record<string, string> = {
   ADMIN: 'ผู้ดูแลระบบ (ADMIN)', TA: 'ทีมสรรหา (TA)', EXEC: 'ผู้บริหาร (EXEC)', AREA_HR: 'HR เขต (AREA_HR)', HR_STORE: 'HR สาขา (HR_STORE)',

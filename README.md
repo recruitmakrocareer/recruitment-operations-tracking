@@ -49,7 +49,7 @@ DQ codes and the Plan → Status rules live in `apps/api/src/rules.ts` and `rpt.
 ### Fulfillment Plan and Recruitment Status
 | Plan | Status | Who changes it |
 |---|---|---|
-| External Recruit | Recruiting … Closed ("รอ TA" until set) | TA / ADMIN only (HR read-only) |
+| External Recruit | Recruiting (default) … Closed | TA / ADMIN only (HR read-only) |
 | Internal Promote | In Progress (automatic) → Promote Done | HR; *Done* needs an effective date + Note |
 | Internal Transfer | In Progress (automatic) → Transfer Done | HR; *Done* needs an effective date + Note |
 | Hold | Hold (automatic) | choosing Hold needs a Note |
