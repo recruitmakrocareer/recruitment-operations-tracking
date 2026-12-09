@@ -58,7 +58,10 @@ describe('api', () => {
     const patch = (row_version: string, changes: Record<string, unknown>) => app.inject({ method: 'PATCH', url: `/api/vacancies/${r.vacancy_id}`, headers: as(hrEmail), payload: { acting_name: 'Test HR', row_version, changes } });
     const ok = await patch(r.row_version, { fulfillment_plan: next });
     assert.equal(ok.statusCode, 200, ok.body);
-    assert.deepEqual(ok.json().changed, ['fulfillment_plan']);
+    // new rule: the plan change sets the default status in the same transaction (Internal Promote -> In Progress, External Recruit -> none)
+    const expectedStatus = next === 'Internal Promote' ? 'In Progress' : null;
+    assert.equal(ok.json().recruitment_status, expectedStatus);
+    assert.deepEqual(ok.json().changed, ['fulfillment_plan', ...((r.recruitment_status ?? null) !== expectedStatus ? ['recruitment_status'] : [])]);
     const fresh = ok.json().row_version as string;
     assert.notEqual(fresh, r.row_version);
     // stale row_version -> 409 with current row, whether the change differs, equals the current value, or is empty
