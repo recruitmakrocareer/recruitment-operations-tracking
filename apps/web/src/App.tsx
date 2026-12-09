@@ -281,7 +281,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
       {bud && <>
         <div className="tiles">
           <div className="tile"><b>{bud.budget_hc.toLocaleString('th-TH')}</b><span>{T.dash.budgetHc}</span></div>
-          <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{bud.open_vacancy_hc.toLocaleString('th-TH')}</b><span>{T.dash.openHc}{bud.no_budget_hc > 0 ? T.dash.noBudgetHc(bud.no_budget_hc) : ''}</span><small className="hint" title={T.dash.openHcHint}>{T.dash.openHcHint}</small></div>
+          <div className="tile green click" onClick={() => onDrill(q({ open: '1' }))}><b>{bud.open_vacancy_hc.toLocaleString('th-TH')}</b><span>{T.dash.openHc}</span>{bud.no_budget_hc > 0 && <small className="hint red">{T.dash.noBudgetHc(bud.no_budget_hc)}</small>}<small className="hint" title={T.dash.openHcHint}>{T.dash.openHcHint}</small></div>
           <div className="tile yellow"><b>{bud.vacancy_rate === null ? '-' : `${(bud.vacancy_rate * 100).toFixed(1)}%`}</b><span>{T.dash.rate}</span></div>
           <div className={`tile ${bud.over_budget_groups > 0 ? 'red' : ''}`}><b>{bud.over_budget_groups}</b><span>{T.dash.overBudget}</span></div>
         </div>
@@ -299,7 +299,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
         {bars(T.dash.aging, k.aging, 'var(--yellow)', true, key => q({ aging: key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : key }))}
         {bars(T.dash.pipeline, k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }), key => (key === NONE_ST ? WAIT_TA_OPT : optLabel(key)))}
         {bars(T.dash.internal, k.pipeline_internal, 'var(--green)', true, key => (key === 'In Progress' ? q({ group: 'internal', status: 'In Progress' }) : key === 'Done' ? q({ group: 'internal', status: '__done__', open: '0' }) : q({ group: 'internal', status: '__done__', cycle: 'open' })))}
-        {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }))}
+        {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }), key => (key === '-' ? T.dash.noRegion : key))}
         {bars(T.dash.byPlan, k.by_plan, 'var(--blue)', true, planDrill, planLabel)}
         <div className="card"><h3>{T.dash.workload}</h3>
           {wl.length === 0 && <small>ไม่มีตำแหน่งที่ยังเปิด</small>}

@@ -117,3 +117,12 @@ test('labels.ts: every plan / status has a Thai text identical to the lookup.csv
   assert.ok(labels.includes("progress: 'สถานะความคืบหน้า (Progress Status)'"));
   assert.ok(!labels.includes('Recruitment Status'));
 });
+
+test('store.csv: every store has a regional_group; 175 / 176 fixed', () => {
+  const st = parseCsv(readFileSync(new URL('../../../db/seed/store.csv', import.meta.url), 'utf8'));
+  assert.ok(st.length > 100);
+  assert.deepEqual(st.filter(r => !r.regional_group?.trim()).map(r => r.store_code), []);
+  const by = (c: string) => st.find(r => r.store_code === c)!;
+  assert.equal(by('176').regional_group, 'South'); assert.equal(by('176').subregion, by('174').subregion);
+  assert.equal(by('175').regional_group, 'BKK and Greater'); assert.equal(by('175').subregion, 'Happitat (Forestias-Bangna)');
+});
