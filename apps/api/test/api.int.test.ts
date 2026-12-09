@@ -210,10 +210,16 @@ describe('api', () => {
     assert.equal((await reopen(hrEmail, { reason: 'other', reason_text: 'sdasd' })).statusCode, 422);
     assert.equal((await app.inject({ method: 'POST', url: `/api/vacancies/${id}/reopen`, headers: as(hrEmail), payload: { reason: 'resign' } })).statusCode, 400, 'acting_name required');
 
+    // expected recruiter after reopen = the department's Default Owner (null when none); restore the owner afterwards
+    const dept = (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json().department as string;
+    const ownerOf = async () => ((await app.inject({ url: '/api/admin/owners', headers: as(ADMIN) })).json().rows as any[]).find(o => o.department === dept)?.recruiter ?? null;
+    const originalOwner = await ownerOf();
+    try {
+    const expectedRecruiter = await ownerOf();
     const ok = await reopen(hrEmail, { reason: 'other', reason_text: 'ขยายทีมเพิ่มอัตรา' });
     assert.equal(ok.statusCode, 201, ok.body);
     const r = ok.json();
-    assert.equal(r.fulfillment_plan, null); assert.equal(r.recruitment_status, null); assert.equal(r.recruiter, null);
+    assert.equal(r.fulfillment_plan, null); assert.equal(r.recruitment_status, null); assert.equal(r.recruiter, expectedRecruiter, 'recruiter = department Default Owner (or null)');
     assert.equal(r.cycle_no, 2); assert.equal(r.cycle_closed_at, null);
     const cycles = await cyclesOf(id);
     assert.deepEqual(cycles.map(c => c.cycle_no), [2, 1]);
@@ -223,6 +229,9 @@ describe('api', () => {
     const audit = (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(hrEmail) })).json().rows as any[];
     assert.ok(audit.some(a => a.action === 'REOPEN'));
     assert.equal((await reopen(hrEmail, { reason: 'resign' })).statusCode, 409, 'new cycle is open again');
+    } finally {
+      if ((await ownerOf()) !== originalOwner) await app.inject({ method: 'PUT', url: '/api/admin/owners', headers: as(ADMIN), payload: { department: dept, recruiter: originalOwner ?? '', acting_name: 'Test User' } });
+    }
   });
 
   it('Cancel closes the cycle; Internal Promote Done closes it; dashboard KPI shape', async () => {

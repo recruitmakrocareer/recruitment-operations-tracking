@@ -58,7 +58,8 @@ for (const r of vac) {
     await pool.request().input('id', sql.Int, id).input('fp', sql.NVarChar(60), nz(r.fulfillment_plan)).input('rs', sql.NVarChar(60), nz(r.recruitment_status))
       .query(`INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at, recruiting_started_at, closed_at)
         VALUES (@id, 1, '2026-10-27',
-          CASE WHEN @rs IS NOT NULL AND @rs NOT IN (N'Closed', N'Promote Done', N'Transfer Done') THEN '2026-10-27' END,
+          CASE WHEN @fp IN (N'External Recruit', N'Parallel Search') AND @rs IS NOT NULL THEN (SELECT CAST(opened_on AS datetime2) FROM vm.vacancy WHERE vacancy_id = @id) -- already recruiting before go-live: start = opened_on
+               WHEN @rs IS NOT NULL AND @rs NOT IN (N'Closed', N'Promote Done', N'Transfer Done') THEN '2026-10-27' END,
           CASE WHEN @fp = N'Cancel / No Replacement' OR @rs IN (N'Closed', N'Promote Done', N'Transfer Done') THEN '2026-10-27' END)`);
     // legacy HR / TA remarks become the first notes (author recorded as imported)
     for (const [body, who] of [[nz(r.hr_remark), 'HR (นำเข้า)'], [nz(r.recruit_remark), 'TA (นำเข้า)']] as const)

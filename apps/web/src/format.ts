@@ -8,7 +8,9 @@ const parts = (d: Date, withTime: boolean) => {
 /** timestamp from the API (UTC, with or without trailing Z) */
 export function fmtDt(iso?: string | null): string {
   if (!iso) return '';
-  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + 'Z');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return fmtDate(iso); // a plain date never gets a time or a time-zone shift
+  const s = iso.replace(' ', 'T');
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z'); // no time zone = UTC
   if (isNaN(d.getTime())) return iso;
   const m = parts(d, true);
   return `${m.day} ${m.month} ${m.year} ${m.hour}:${m.minute}`;

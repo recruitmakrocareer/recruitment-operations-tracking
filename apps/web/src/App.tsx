@@ -12,7 +12,6 @@ const FIELD_LABEL: Record<string, string> = {
 };
 const DOMAIN: Record<string, string> = { fulfillment_plan: 'fulfillment_plan', internal_status: 'internal_status' };
 const DATES = new Set(['start_date']);
-const INTERNAL_PLANS = new Set(['Internal Promote', 'Internal Transfer']);
 /** display order in the detail drawer: Recruitment Status first */
 const ORDER = ['recruitment_status', 'fulfillment_plan', 'internal_status', 'recruiter', 'start_date'];
 
@@ -274,7 +273,10 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
   const val = (k: string) => (k === 'recruitment_status' ? effStatus : ((k in draft ? draft[k] : cur[k]) ?? ''));
   const editable = (k: string) => (k === 'recruitment_status' ? !isNew : me.editable.includes(k) && (!isNew || k in FIELD_LABEL));
   // conditional fields: Promote/Transfer status only for Internal plans; start date only when Onboarding
-  const visible = (k: string) => (k === 'internal_status' ? INTERNAL_PLANS.has(val('fulfillment_plan')) : k === 'start_date' ? val('recruitment_status') === 'Onboarding' : true);
+  // one status field only, by plan: External/Parallel = Recruitment Status, Internal = Promote/Transfer status, Hold/Cancel/none = hidden
+  const group = statusGroup(plan);
+  const visible = (k: string) => (k === 'internal_status' ? false : k === 'recruitment_status' ? group !== 'none' : k === 'start_date' ? val('recruitment_status') === 'Onboarding' : true);
+  const statusLabel = group === 'internal' ? 'สถานะ Promote/Transfer' : 'สถานะสรรหา (Recruitment Status)';
   const fields = ORDER.filter(k => editable(k) && visible(k));
   const canSave = isNew || fields.some(k => k !== 'recruitment_status' || canEditStatus(me, plan));
   const save = async () => {
@@ -328,8 +330,8 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
       <button onClick={onClose} style={{ float: 'right' }}>ปิด</button>
       <h3>{isNew ? 'เพิ่มตำแหน่งใหม่' : `${cur.vacancy_no} · ${cur.store_code} ${cur.store_name}`}</h3>
       {!isNew && <p>{cur.department} · {cur.position_title} ({cur.level}) · Queue <b>{cur.queue_group}</b></p>}
-      {!isNew && <div className="statusbox">
-        <span>สถานะสรรหา</span><b>{cur.recruitment_status ?? '-'}</b>
+      {!isNew && group !== 'none' && <div className="statusbox">
+        <span>{statusLabel}</span><b>{effStatus || '-'}</b>
         <small>{cur.recruitment_status_changed_at ? `เปลี่ยนล่าสุด ${fmtDt(cur.recruitment_status_changed_at)} โดย ${cur.recruitment_status_changed_by ?? '-'}` : 'ยังไม่เคยบันทึกการเปลี่ยนสถานะ'}</small>
       </div>}
       {isNew && <>
@@ -338,7 +340,7 @@ function Drawer({ me, lk, row, onClose }: { me: Me; lk: Awaited<ReturnType<typeo
         <label>Level</label><input list="lvl" value={draft.level ?? ''} onChange={e => setDraft({ ...draft, level: e.target.value })} /><datalist id="lvl">{lk.levels.map(d => <option key={d} value={d} />)}</datalist>
         <label>ชื่อตำแหน่ง</label><input value={draft.position_title ?? ''} onChange={e => setDraft({ ...draft, position_title: e.target.value })} />
       </>}
-      {fields.map(k => <div key={k}><label>{FIELD_LABEL[k] ?? k}</label>{input(k)}</div>)}
+      {fields.map(k => <div key={k}><label>{k === 'recruitment_status' ? statusLabel : (FIELD_LABEL[k] ?? k)}</label>{input(k)}</div>)}
       {!isNew && cur.start_date && !fields.includes('start_date') && cur.recruitment_status === 'Onboarding' && <p>วันเริ่มงาน: <b>{fmtDate(cur.start_date)}</b></p>}
       {err.map((e, i) => <div className="err" key={i}>{e}</div>)}
       {(isNew || canSave) && <p><button className="pri" disabled={!dirty || busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button></p>}
