@@ -41,6 +41,11 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
         return j({ rows: [] }); });
       await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label], .empty', { timeout: 5000 });
       const body = await pg.locator('body').innerText();
+      // TA Connect clean-up: brand, no checkbox, no store confirmation, no acting name, Dashboard menu per role
+      check(`${role}/${sz}: header brand = TA Connect logo (alt) + page title`, (await pg.locator('header img[alt="TA Connect"]').count()) === 1 && (await pg.title()).startsWith('TA Connect') && !(await pg.locator('body').innerText()).includes('Vacancy Management'));
+      check(`${role}/${sz}: no show-filled checkbox, no store-confirm button/date, no acting name`, (await pg.getByRole('checkbox').count()) === 0 && !body.includes('ยืนยันข้อมูลสาขา') && !body.includes('ยืนยันข้อมูลล่าสุด') && !body.includes('ผู้ดำเนินการ') && !body.includes('งานของสาขา') && !body.includes('มีคนครบตาม Budget'));
+      check(`${role}/${sz}: Dashboard menu ${role === 'HR_STORE' ? 'hidden' : 'present'}`, (await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).count() > 0) === (role !== 'HR_STORE'));
+      if (sz === 'mobile') check(`${role}: mobile header shows icon + TA Connect text`, await pg.locator('header .brandname').isVisible());
       if (sz === 'desktop') {
         check(`${role}: header shows role`, /ADMIN|TA|EXEC|AREA_HR|HR_STORE/.test(body));
         check(`${role}: + เพิ่มตำแหน่ง only for ADMIN`, (await pg.getByText('+ เพิ่มตำแหน่ง').count() > 0) === (role === 'ADMIN'));
@@ -49,7 +54,7 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
         const sels = await pg.locator('.qe').count();
         check(`${role}: quick-edit selects ${sels > 0 ? 'present' : 'absent'}`, role === 'EXEC' ? sels === 0 : sels > 0);
         check(`${role}: TA quick chips only for TA`, (await pg.getByRole('group', { name: 'รายการที่ต้องดำเนินการ' }).count() > 0) === (role === 'TA'));
-        check(`${role}: store box + confirm only for HR roles`, (await pg.locator('.storebox').count() > 0) === (role === 'HR_STORE' || role === 'AREA_HR'));
+        check(`${role}: store box only for HR roles`, (await pg.locator('.storebox').count() > 0) === (role === 'HR_STORE' || role === 'AREA_HR'));
         check(`${role}: Owners menu only for ADMIN`, (await pg.getByRole('button', { name: 'ตั้งค่า Owner / Recruiter' }).count() > 0) === (role === 'ADMIN'));
         if (role === 'HR_STORE') check('HR_STORE: no store selector (own store only)', !body.includes('ทุกสาขา') && body.includes('สาขา 001 ลาดพร้าว'));
         if (role === 'TA') { // TA can set Progress Status / Recruiter on an open External row
@@ -59,7 +64,7 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
         }
         // mobile-style labels exist for the card view
         check(`${role}: cells carry data-label for card view`, (await pg.locator('td[data-label]').count()) > 0);
-        if (out) { await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).click(); await pg.waitForSelector('.tile'); await pg.waitForTimeout(250);
+        if (out && role !== 'HR_STORE') { await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).click(); await pg.waitForSelector('.tile'); await pg.waitForTimeout(250);
           const dbody = await pg.locator('body').innerText();
           check(`${role}: dashboard has as-of time, units and "ข้อมูลไม่เพียงพอ" for Time to Fill`, dbody.includes('ข้อมูล ณ') && dbody.includes('ข้อมูลไม่เพียงพอ') && dbody.includes('รายการ') && !dbody.includes('แถว'));
           await pg.screenshot({ path: `${out}/${role}-dashboard-${sz}.png` }); await pg.getByRole('button', { name: 'รายการตำแหน่ง' }).click(); await pg.waitForSelector('td[data-label]'); }

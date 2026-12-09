@@ -130,20 +130,22 @@ export default function App() {
     </div></main>);
   if (err) return <main><EmptyState kind="error" message={err} onRetry={() => location.reload()} /></main>;
   if (!me) return <main><SkeletonCards n={3} /></main>;
+  const hasDash = me.role !== 'HR_STORE'; // store HR works from the list only
+  const view = tab === 'dash' && !hasDash ? 'list' : tab; // a Dashboard request from HR_STORE falls back to the list
   return (
     <ConfirmCtx.Provider value={opts => new Promise<boolean>(resolve => setConfirmAsk({ opts, resolve }))}>
     <NoteCtx.Provider value={opts => new Promise(resolve => setNoteAsk({ opts, resolve }))}>
       <header>
         <div className="brand"><h1><picture><source media="(max-width:760px)" srcSet="/brand/ta-connect-icon-white.png" /><img src="/brand/ta-connect-logo-white.png" alt={APP.name} className="logo" /></picture><span className="brandname" aria-hidden="true">{APP.name}</span></h1><small><span className="tagline">{APP.tagline} · </span>{ROLE_TH[me.role] ?? me.role}{me.role === 'EXEC' && <span className="rolebadge">{T.readOnly}</span>}</small></div>
         <nav aria-label="เมนูหลัก">
-          <button aria-current={tab === 'list' ? 'page' : undefined} className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>{T.nav.list}</button>
-          <button aria-current={tab === 'dash' ? 'page' : undefined} className={tab === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>{T.nav.dash}</button>
-          {me.can_config_owners && <button aria-current={tab === 'owners' ? 'page' : undefined} className={tab === 'owners' ? 'on' : ''} onClick={() => setTab('owners')}>{T.nav.owners}</button>}</nav>
+          <button aria-current={view === 'list' ? 'page' : undefined} className={view === 'list' ? 'on' : ''} onClick={() => setTab('list')}>{T.nav.list}</button>
+          {hasDash && <button aria-current={view === 'dash' ? 'page' : undefined} className={view === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>{T.nav.dash}</button>}
+          {me.can_config_owners && <button aria-current={view === 'owners' ? 'page' : undefined} className={view === 'owners' ? 'on' : ''} onClick={() => setTab('owners')}>{T.nav.owners}</button>}</nav>
         <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>สลับผู้ใช้</button>}<i className={`live ${live ? 'ok' : ''}`} role="img" aria-label={live ? 'เชื่อมต่อข้อมูลสดอยู่' : 'ไม่ได้เชื่อมต่อข้อมูลสด'} />
           <span><b>{me.name}</b> · <span className="scope">{scopeText(me.role, me.stores, me.stores?.length === 1 ? hdrStores.find(x => x.code === me.stores![0])?.name : undefined)}</span></span>
         </span>
       </header>
-      <main>{tab === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : tab === 'dash' ? <Dash me={me} tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} /> : <Owners me={me} />}</main>
+      <main>{view === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : view === 'dash' ? <Dash me={me} tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} /> : <Owners me={me} />}</main>
       {noteAsk && <NoteModal opts={noteAsk.opts} onAnswer={r => { noteAsk.resolve(r); setNoteAsk(null); }} />}
       {confirmAsk && <ConfirmDialog opts={confirmAsk.opts} onAnswer={yes => { confirmAsk.resolve(yes); setConfirmAsk(null); }} />}
     </NoteCtx.Provider>
