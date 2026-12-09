@@ -2,6 +2,8 @@
 // only the text shown to people. Plan / status codes keep their English name; the Thai explanation is added consistently ("EN · ไทย").
 
 /** Thai explanation of every Fulfillment Plan and Progress Status code. Same text as db/seed/lookup.csv (used by Excel + dropdown data). */
+export const APP = { name: 'TA Connect', tagline: 'Recruitment Operations & Vacancy Tracking' };
+
 export const TH: Record<string, string> = {
   'External Recruit': 'สรรหาจากภายนอก',
   'Internal Promote': 'เลื่อนตำแหน่งพนักงานภายใน',

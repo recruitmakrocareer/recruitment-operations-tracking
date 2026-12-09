@@ -1,4 +1,4 @@
-# talent-acquisition-webapp — Vacancy Management (CP AXTRA)
+# TA Connect — Recruitment Operations & Vacancy Tracking (CP AXTRA)
 
 Branch HR view/update vacancies in realtime; TA works the recruitment pipeline; EXEC dashboard. Scope: Section Manager & Above, 171 branches.
 

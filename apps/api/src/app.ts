@@ -324,7 +324,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const lkx = await lookups(); const dayCell = (iso: string | null) => (iso ? new Date(iso + 'T00:00:00Z') : null); // plain date, Gregorian (ค.ศ.)
     // plan / status are exported as "EN · ไทย" (labels of ref.lookup, seeded from db/seed/lookup.csv)
     const txt = new Map<string, string>(['fulfillment_plan', 'recruitment_status', 'internal_progress', 'hold_status'].flatMap(d => (lkx.list[d] ?? []).map(o => [o.code, o.label] as [string, string])));
-    const wb = new ExcelJS.Workbook(); wb.creator = 'Vacancy Management';
+    const wb = new ExcelJS.Workbook(); wb.creator = 'TA Connect'; wb.title = 'TA Connect - Recruitment Operations & Vacancy Tracking';
     const ws = wb.addWorksheet('Vacancy', { views: [{ state: 'frozen', ySplit: 1 }] });
     ws.columns = [
       { header: 'Vacancy No', key: 'vacancy_no', width: 14 }, { header: 'Store Code', key: 'store_code', width: 11 }, { header: 'Store Name', key: 'store_name', width: 24 },
@@ -356,7 +356,7 @@ export async function createApp(): Promise<FastifyInstance> {
     req.log.info({ user: p.email, rows: rs.recordset.length }, 'vacancy export');
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date()).replace(/-/g, '');
     return reply.header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-      .header('Content-Disposition', `attachment; filename="Vacancy_${day}.xlsx"`).header('Cache-Control', 'no-store').send(buf);
+      .header('Content-Disposition', `attachment; filename="TA-Connect_Vacancy_${day}.xlsx"`).header('Cache-Control', 'no-store').send(buf);
   });
 
   app.get('/api/vacancies/:id', async (req, reply) => {

@@ -1,5 +1,5 @@
 {
-  "name": "Vacancy Management (demo, private)",
+  "name": "TA Connect (demo, private)",
   "dockerComposeFile": "docker-compose.yml",
   "service": "app",
   "workspaceFolder": "/workspaces/webapp",

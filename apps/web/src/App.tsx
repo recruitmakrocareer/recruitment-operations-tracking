@@ -22,7 +22,7 @@ import { toast } from 'sonner';
 import { DataGrid, type GridColumn } from './components/DataGrid';
 import { InlineSelect, type CellState } from './components/InlineSelect';
 import { sortRows, type SortState } from './gridSort';
-import { ROLE_TH, scopeText, codeParts, optLabel, cellLabel, setViewerRole, T, WAIT_TA, WAIT_TA_OPT } from './labels';
+import { ROLE_TH, scopeText, codeParts, optLabel, cellLabel, APP, setViewerRole, T, WAIT_TA, WAIT_TA_OPT } from './labels';
 import { allowedStatuses, defaultStatus, isInternalDone, OTHER_REASON, SHORT_REASON, statusGroup } from './plans';
 
 const FIELD_LABEL: Record<string, string> = {
@@ -128,7 +128,7 @@ export default function App() {
 
   if (devUsers) return (
     <main><div className="login">
-      <div className="brand"><h2>Vacancy Management · CP AXTRA</h2><p>Operations Recruitment · Demo</p></div>
+      <div className="brand"><img src="/brand/ta-connect-logo-white.png" alt={APP.name} className="logo" /><p>{APP.tagline} · Demo</p></div>
       <div className="body">
         <div className="warn">โหมดทดสอบ (Demo) ไม่ใช่ระบบจริง เลือกบทบาทเพื่อเข้าใช้งาน</div>
         {devUsers.map(u => <button key={u.email} className="user" onClick={() => { localStorage.setItem('devUser', u.email); location.reload(); }}><Badge variant="neutral">{u.role}</Badge>{u.email}</button>)}
@@ -145,7 +145,7 @@ export default function App() {
     <NoteCtx.Provider value={opts => new Promise(resolve => setNoteAsk({ opts, resolve }))}>
     <ActingCtx.Provider value={{ ensure }}>
       <header>
-        <div className="brand"><h1>Vacancy Management · CP AXTRA</h1><small>{ROLE_TH[me.role] ?? me.role}{me.role === 'EXEC' && <span className="rolebadge">{T.readOnly}</span>}</small></div>
+        <div className="brand"><h1><picture><source media="(max-width:760px)" srcSet="/brand/ta-connect-icon-white.png" /><img src="/brand/ta-connect-logo-white.png" alt={APP.name} className="logo" /></picture><span className="brandname" aria-hidden="true">{APP.name}</span></h1><small><span className="tagline">{APP.tagline} · </span>{ROLE_TH[me.role] ?? me.role}{me.role === 'EXEC' && <span className="rolebadge">{T.readOnly}</span>}</small></div>
         <nav aria-label="เมนูหลัก">
           <button aria-current={tab === 'list' ? 'page' : undefined} className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>{T.nav.list}</button>
           <button aria-current={tab === 'dash' ? 'page' : undefined} className={tab === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>{T.nav.dash}</button>

@@ -151,3 +151,11 @@ nav button[aria-current=page]{background:#fff;color:var(--blue-d);opacity:1;font
 tr.vspace td{padding:0;border:0;background:none}tr.vspace:hover td{background:none}
 @media(max-width:900px){table.dt tr.emptyrow{border:0;margin:0;padding:0}table.dt tr.emptyrow td::before{display:none}table.dt tr.emptyrow td{display:block}}
 @media(max-width:820px){.inlsel{max-width:none}table.dt tr.vspace{border:0;margin:0;padding:0;background:none}table.dt tr.vspace td{padding:0}table.dt tr.vspace td::before{display:none}}
+
+/* TA Connect brand */
+header h1{display:flex;align-items:center;line-height:0}
+header .logo{height:30px;width:auto;display:block}
+.login .brand .logo{height:34px;width:auto;display:block}
+.login .brand p{margin-top:8px}
+header .brandname{display:none}
+@media(max-width:760px){header .logo{height:24px;width:auto}header h1{gap:8px;line-height:1.2}header .brandname{display:inline;font-size:17px;font-weight:700}header .tagline{display:none}}

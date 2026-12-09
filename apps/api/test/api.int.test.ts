@@ -366,7 +366,7 @@ describe('list filters, export.xlsx', () => {
   it('export: HR gets only own store; xlsx format, real dates, audit row', async () => {
     const { res, ws } = await sheet(hrEmail);
     assert.match(String(res.headers['content-type']), /spreadsheetml\.sheet/);
-    assert.match(String(res.headers['content-disposition']), /filename="Vacancy_\d{8}\.xlsx"/);
+    assert.match(String(res.headers['content-disposition']), /filename="TA-Connect_Vacancy_\d{8}\.xlsx"/);
     const head = (ws.getRow(1).values as any[]).slice(1);
     assert.deepEqual(head, ['Vacancy No', 'Store Code', 'Store Name', 'Region', 'Department', 'Position', 'Position Level', 'Fulfillment Plan', 'สถานะความคืบหน้า (Progress Status)', 'Recruiter', 'เปิดรอบ', 'เริ่มสรรหา', 'Aging (วัน)', 'Last Update', 'Updated By', 'สาเหตุที่ว่าง', 'วันที่มีผลของพนักงาน', 'วันที่ต้องการเริ่มสรรหา']);
     assert.equal((ws.getRow(1).getCell(1).fill as any).fgColor.argb, 'FF306FC7');
