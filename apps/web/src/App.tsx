@@ -494,9 +494,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   return (
     <>
       <div className="pagehead"><h2>{T.nav.list}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}</div>
-      {canConfirm && <div className="storebox"><div><div><small>{T.list.storeTasks}</small></div><b>{confirmStore ? `สาขา ${confirmStore}${confirmInfo?.name ? ` ${confirmInfo.name}` : ''}` : 'เลือกสาขาก่อน'}</b></div>
-        <span>{T.list.budgetSummary(rows.filter(r => r.row_type === 'open').length, rows.filter(r => r.row_type === 'filled').length)}</span>
-</div>}
+      {canConfirm && <div className="storebox"><b>{confirmStore ? `สาขา ${confirmStore}${confirmInfo?.name ? ` ${confirmInfo.name}` : ''}` : 'เลือกสาขาก่อน'}</b></div>}
       {me.role === 'TA' && <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="รายการที่ต้องดำเนินการ">{QUICK.map(q => { const on = Object.entries(q.set).every(([k, v]) => f[k as keyof typeof f] === v); return <Button key={q.label} size="sm" variant={on ? 'default' : 'secondary'} className="rounded-full" aria-pressed={on} onClick={() => setF(on ? { ...f, ...Object.fromEntries(Object.keys(q.set).map(k => [k, ''])) } : { ...f, status: '', recruiter: '', plan: '', ...q.set })}>{q.label}</Button>; })}</div>}
       <FilterToolbar filters={chipsList} onRemove={removeChip} onClearAll={() => setF({ ...EMPTY_FILTERS })} canClear={hasFilter} alert={baseTotal !== null && posTotal < baseTotal}
         count={<span aria-live="polite">{loaded ? (baseTotal !== null && posTotal < baseTotal ? <b className="rounded-md border border-warning bg-[var(--st-wait-bg)] px-2 py-0.5 font-semibold text-warning-foreground">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : T.list.count(rows.filter(r => r.row_type === 'open').length, posTotal)) : <Skeleton className="h-4 w-32" />}</span>}
