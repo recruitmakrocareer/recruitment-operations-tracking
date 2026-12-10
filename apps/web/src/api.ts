@@ -1,6 +1,6 @@
 export type Row = Record<string, any>;
 export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_report_vacancy: boolean; can_add_position: boolean; can_comment: boolean; can_config_owners: boolean; can_reopen: boolean; can_void: boolean; status_edit: { external: boolean; internal: boolean } }
-export class ApiError extends Error { constructor(public status: number, public body: any) { super(body?.message ?? body?.error ?? `HTTP ${status}`); } }
+export class ApiError extends Error { constructor(public status: number, public body: any) { super(`HTTP ${status}${typeof body?.error === 'string' ? ' ' + body.error : ''}`); /* developer-only: people read apiErrorText(e), never this */ } }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const dev = localStorage.getItem('devUser');

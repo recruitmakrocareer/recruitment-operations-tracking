@@ -11,7 +11,7 @@ import {
   CORE_FIELDS, DATE_FIELDS, HR_FIELDS, INTERNAL_PLANS, LOOKUP_DOMAIN, canComment, canAddPosition, canConfigureOwners, canEditStatus, canReopen, canReportVacancy, canSeeRemark, canSeeStore, editableFields,
   type Principal,
 } from './rbac.js';
-import { textProblem } from './validate.js';
+import { Problems, clip, detail, isErrorCode, noteFault, noteFaultFor, outOfBudgetBody, single, textFault, type ErrorDetail, type ErrorParams } from './errors.js';
 import { allowedStatuses, defaultStatus, dqIssues, isActiveStatus, isInternalDone, statusGroup, type VacancyRules } from './rules.js';
 import { bangkokDay } from './jobs.js';
 import { canVoid, parseSnapshot, snapshotText, VOID_DAYS, VOID_MSG } from './voidCycle.js';
@@ -56,21 +56,21 @@ const OUT_OF_BUDGET = 'ตำแหน่งนี้ไม่อยู่ใน
 const OTHER_REASON = 'Other';
 /** the three mandatory facts captured every time a position is opened (new vacancy, "เปิดหาทดแทน", ADMIN add) */
 interface OpenInfo { reason: string; note: string | null; incumbent: string; start: string }
-function openInfoFrom(b: Row, lk: { map: Record<string, Set<string>> }): [OpenInfo | null, string[]] {
-  const errors: string[] = [];
+function openInfoFrom(b: Row, lk: { map: Record<string, Set<string>> }): [OpenInfo | null, Problems] {
+  const errors = new Problems();
   const reason = typeof b.vacancy_reason === 'string' ? b.vacancy_reason.trim() : '';
-  if (!reason) errors.push('กรุณาเลือกสาเหตุที่ว่าง');
-  else if (!lk.map.vacancy_reason?.has(reason)) errors.push(`สาเหตุที่ว่าง: ค่า "${reason}" ไม่อยู่ในรายการ`);
+  if (!reason) errors.add('กรุณาเลือกสาเหตุที่ว่าง', detail('reason_required', 'vacancy_reason'));
+  else if (!lk.map.vacancy_reason?.has(reason)) errors.add(`สาเหตุที่ว่าง: ค่า "${reason}" ไม่อยู่ในรายการ`, detail('not_in_list', 'vacancy_reason', { value: clip(reason) }));
   let note: string | null = null;
   if (reason === OTHER_REASON) {
     const t = typeof b.vacancy_reason_note === 'string' ? b.vacancy_reason_note.trim() : '';
-    const m = textProblem(t, 'สาเหตุที่ว่าง (อื่นๆ)') ?? (t.length > 200 ? 'สาเหตุที่ว่าง (อื่นๆ) ยาวเกิน 200 ตัวอักษร' : null);
-    if (m) errors.push(m); else note = t;
+    const f = textFault(t, 'สาเหตุที่ว่าง (อื่นๆ)', 'vacancy_reason_note');
+    if (f) errors.add(f[0], f[1]); else if (t.length > 200) errors.add('สาเหตุที่ว่าง (อื่นๆ) ยาวเกิน 200 ตัวอักษร', detail('text_too_long', 'vacancy_reason_note', { max: 200 })); else note = t;
   }
-  if (!validDay(b.incumbent_effective_date)) errors.push('กรุณาระบุวันที่มีผลของพนักงาน (YYYY-MM-DD)');
-  if (!validDay(b.requested_start_date)) errors.push('กรุณาระบุวันที่ต้องการให้เริ่มสรรหา (YYYY-MM-DD)');
+  if (!validDay(b.incumbent_effective_date)) errors.add('กรุณาระบุวันที่มีผลของพนักงาน (YYYY-MM-DD)', detail('date_invalid', 'incumbent_effective_date', { format: 'YYYY-MM-DD' }));
+  if (!validDay(b.requested_start_date)) errors.add('กรุณาระบุวันที่ต้องการให้เริ่มสรรหา (YYYY-MM-DD)', detail('date_invalid', 'requested_start_date', { format: 'YYYY-MM-DD' }));
   if (errors.length) return [null, errors];
-  return [{ reason, note, incumbent: b.incumbent_effective_date, start: b.requested_start_date }, []];
+  return [{ reason, note, incumbent: b.incumbent_effective_date, start: b.requested_start_date }, new Problems()];
 }
 const reasonLabel = (lk: { list: Record<string, { code: string; label: string }[]> }, code: string) => lk.list.vacancy_reason?.find(o => o.code === code)?.label ?? code;
 /**
@@ -164,20 +164,20 @@ async function lookups() {
 }
 
 /** validate + normalise incoming field values; returns [clean, errors] */
-async function cleanFields(input: Row, allowed: readonly string[]): Promise<[Row, string[]]> {
-  const lk = await lookups(); const clean: Row = {}; const errors: string[] = [];
+async function cleanFields(input: Row, allowed: readonly string[]): Promise<[Row, Problems]> {
+  const lk = await lookups(); const clean: Row = {}; const errors = new Problems();
   for (const [k, raw] of Object.entries(input)) {
     if (!allowed.includes(k)) continue;
     let v: any = raw === '' ? null : raw;
     if (v !== null && typeof v === 'string') v = v.trim();
-    if (k === 'headcount') { v = Number(v); if (!Number.isInteger(v) || v < 1 || v > 99) errors.push('headcount ต้องเป็นจำนวนเต็ม 1–99'); }
-    else if (DATE_FIELDS.has(k)) { if (v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(v)) errors.push(`${k} ต้องเป็นรูปแบบ YYYY-MM-DD`); }
+    if (k === 'headcount') { v = Number(v); if (!Number.isInteger(v) || v < 1 || v > 99) errors.add('headcount ต้องเป็นจำนวนเต็ม 1–99', detail('int_out_of_range', 'headcount', { min: 1, max: 99 })); }
+    else if (DATE_FIELDS.has(k)) { if (v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(v)) errors.add(`${k} ต้องเป็นรูปแบบ YYYY-MM-DD`, detail('date_invalid', k, { format: 'YYYY-MM-DD' })); }
     else if (k === 'recruiter') {
-      if (v !== null) { const canon = recruiterCache.byLower.get(String(v).toLowerCase()); if (!canon) errors.push(`Recruiter "${String(v).slice(0, 60)}" ไม่อยู่ในรายชื่อ Recruiter (ที่ใช้งานอยู่)`); else v = canon; }
+      if (v !== null) { const canon = recruiterCache.byLower.get(String(v).toLowerCase()); if (!canon) errors.add(`Recruiter "${String(v).slice(0, 60)}" ไม่อยู่ในรายชื่อ Recruiter (ที่ใช้งานอยู่)`, detail('recruiter_unknown', 'recruiter', { value: clip(v) })); else v = canon; }
     }
-    else if (LOOKUP_DOMAIN[k]) { if (v !== null && !lk.map[LOOKUP_DOMAIN[k]]?.has(v)) errors.push(`${k}: ค่า "${v}" ไม่อยู่ในรายการ`); }
-    else if (typeof v === 'string' && v.length > 1000) errors.push(`${k} ยาวเกิน 1000 ตัวอักษร`);
-    else if (v !== null && typeof v !== 'string') errors.push(`${k} ต้องเป็นข้อความ`);
+    else if (LOOKUP_DOMAIN[k]) { if (v !== null && !lk.map[LOOKUP_DOMAIN[k]]?.has(v)) errors.add(`${k}: ค่า "${v}" ไม่อยู่ในรายการ`, detail('not_in_list', k, { value: clip(v) })); }
+    else if (typeof v === 'string' && v.length > 1000) errors.add(`${k} ยาวเกิน 1000 ตัวอักษร`, detail('text_too_long', k, { max: 1000 }));
+    else if (v !== null && typeof v !== 'string') errors.add(`${k} ต้องเป็นข้อความ`, detail('type_text', k));
     clean[k] = v;
   }
   return [clean, errors];
@@ -195,6 +195,17 @@ export async function createApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: process.env.NODE_ENV !== 'test', trustProxy: true });
 
   app.get('/healthz', async () => ({ ok: true }));
+
+  // every error answer carries error_details: answers that name an `error` code but set no details get [{ code }] (forbidden, not_found, conflict ...).
+  // Answers with errors[] must set their own details (same length and order); a test checks the pairing, so they are never filled in here.
+  app.addHook('onSend', async (_req: FastifyRequest, reply: FastifyReply, payload: unknown) => {
+    if (reply.statusCode < 400 || typeof payload !== 'string' || !String(reply.getHeader('content-type') ?? '').includes('application/json')) return payload;
+    try {
+      const o = JSON.parse(payload);
+      if (o && typeof o === 'object' && !Array.isArray(o) && !o.error_details && !o.errors && isErrorCode(o.error)) return JSON.stringify({ ...o, error_details: [detail(o.error)] });
+    } catch { /* not JSON: leave it */ }
+    return payload;
+  });
 
   app.addHook('onRequest', async (req: FastifyRequest, reply: FastifyReply) => {
     if (!req.url.startsWith('/api/') || req.url.startsWith('/api/dev-users')) return;
@@ -400,10 +411,10 @@ export async function createApp(): Promise<FastifyInstance> {
     const addBudget = isAdmin && b.add_to_budget === true;
     const createVacancy = !(isAdmin && b.create_vacancy === false);
     const [clean, errors] = await cleanFields(b, [...CORE_FIELDS, ...HR_FIELDS]);
-    for (const k of createVacancy ? ['department', 'level', 'position_title'] : ['department', 'level']) if (!clean[k]) errors.push(`${k} จำเป็นต้องกรอก`);
-    if (!createVacancy && !addBudget) errors.push('ต้องเลือกสร้าง Vacancy หรือเพิ่มเข้า Budget อย่างน้อยหนึ่งอย่าง');
+    for (const k of createVacancy ? ['department', 'level', 'position_title'] : ['department', 'level']) if (!clean[k]) errors.add(`${k} จำเป็นต้องกรอก`, detail('field_required', k));
+    if (!createVacancy && !addBudget) errors.add('ต้องเลือกสร้าง Vacancy หรือเพิ่มเข้า Budget อย่างน้อยหนึ่งอย่าง', detail('pick_one', 'create_vacancy'));
     const budgetHc = addBudget ? Number(b.budget_hc) : 0;
-    if (addBudget && (!Number.isInteger(budgetHc) || budgetHc < 1 || budgetHc > 999)) errors.push('Budget HC ต้องเป็นจำนวนเต็ม 1–999');
+    if (addBudget && (!Number.isInteger(budgetHc) || budgetHc < 1 || budgetHc > 999)) errors.add('Budget HC ต้องเป็นจำนวนเต็ม 1–999', detail('int_out_of_range', 'budget_hc', { min: 1, max: 999 }));
     if (clean.headcount === undefined) clean.headcount = 1;
     // a plan chosen at creation gets its default status (Internal -> In Progress, Hold -> Hold, External -> waits for TA); Hold needs a Note
     const newNote = typeof b.note === 'string' ? b.note.trim() : '';
@@ -411,14 +422,14 @@ export async function createApp(): Promise<FastifyInstance> {
     if (createVacancy && clean.fulfillment_plan) {
       clean.recruitment_status = defaultStatus(clean.fulfillment_plan);
       if (statusGroup(clean.fulfillment_plan) === 'hold') {
-        const m = textProblem(newNote, 'Note') ?? (newNote.length > 1800 ? 'Note ยาวเกิน 1800 ตัวอักษร' : null);
-        if (m) errors.push(`แผนการเติมอัตรา Hold ต้องกรอก Note/Comment: ${m}`); else newComment = `Hold: ${newNote}`;
+        const nf = noteFaultFor(newNote, 1800, { plan: 'Hold' });
+        if (nf) errors.add(`แผนการเติมอัตรา Hold ต้องกรอก Note/Comment: ${nf[0]}`, nf[1]); else newComment = `Hold: ${newNote}`;
       }
     }
     // every way of opening a position carries the reason + the two dates (not needed for an ADMIN Budget-only add)
     let info: OpenInfo | null = null; const lkx = await lookups();
-    if (createVacancy) { const [i, ie] = openInfoFrom(b, lkx); info = i; errors.push(...ie); }
-    if (errors.length) return reply.code(422).send({ error: 'validation', errors });
+    if (createVacancy) { const [i, ie] = openInfoFrom(b, lkx); info = i; errors.addAll(ie); }
+    if (errors.length) return reply.code(422).send(errors.body());
     // default Recruiter (owner) of the department, configured by ADMIN
     if (createVacancy) {
       const own = await (await getPool()).request().input('d', sql.NVarChar(80), clean.department).query(`SELECT recruiter FROM vm.department_owner WHERE department = @d`);
@@ -435,10 +446,10 @@ export async function createApp(): Promise<FastifyInstance> {
         const g = (await by().input('hc', sql.Int, clean.headcount).query(`SELECT b.budget_hc,
             (SELECT COALESCE(SUM(v.headcount), 0) FROM vm.vacancy v WITH (UPDLOCK, HOLDLOCK) WHERE v.store_code = b.store_code AND v.department = b.department AND v.level = b.level AND v.is_open = 1) AS open_hc
           FROM core.manpower_budget b WHERE b.store_code = @store AND b.department = @dept AND b.level = @lvl`)).recordset[0];
-        if (!g || g.open_hc + clean.headcount > g.budget_hc) { await tx.rollback(); return reply.code(422).send({ error: 'out_of_budget', message: OUT_OF_BUDGET, errors: [OUT_OF_BUDGET] }); }
+        if (!g || g.open_hc + clean.headcount > g.budget_hc) { await tx.rollback(); return reply.code(422).send(outOfBudgetBody(OUT_OF_BUDGET)); }
       }
       if (addBudget) {
-        if (!(await by().query(`SELECT 1 AS x FROM core.store WHERE store_code = @store`)).recordset.length) { await tx.rollback(); return reply.code(422).send({ error: 'validation', errors: ['ไม่พบสาขานี้'] }); }
+        if (!(await by().query(`SELECT 1 AS x FROM core.store WHERE store_code = @store`)).recordset.length) { await tx.rollback(); return reply.code(422).send({ error: 'validation', errors: ['ไม่พบสาขานี้'], error_details: [detail('store_not_found', 'store_code')] }); }
         // upsert: a group that already exists gets budget_hc increased; the row becomes a 'Manual' row so the seed never overwrites or deletes it
         const old = (await by().query(`SELECT budget_hc FROM core.manpower_budget WITH (UPDLOCK, HOLDLOCK) WHERE store_code = @store AND department = @dept AND level = @lvl`)).recordset[0];
         const next = (old?.budget_hc ?? 0) + budgetHc;
@@ -455,7 +466,7 @@ export async function createApp(): Promise<FastifyInstance> {
       if (closedRow) {
         id = closedRow.vacancy_id; reopened = true;
         const st = await startNewCycle(tx, id, { info: info!, label: reasonLabel(lkx, info!.reason), name: actor(p), p, ip: req.ip, plan: clean.fulfillment_plan ?? null, status: clean.recruitment_status ?? null, headcount: clean.headcount });
-        if (!st) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด' }); }
+        if (!st) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด', error_details: [detail('cycle_open')] }); }
       } else {
         const keys = Object.keys(clean); const rq = new sql.Request(tx);
         rq.input('store', sql.Char(3), store).input('by', sql.NVarChar(256), p.email).input('name', sql.NVarChar(200), actor(p));
@@ -490,11 +501,11 @@ export async function createApp(): Promise<FastifyInstance> {
     const hasStatus = Object.prototype.hasOwnProperty.call(rawChanges, 'recruitment_status');
     const { recruitment_status: rawStatus, ...changes } = rawChanges; // status has its own plan-dependent rules below
     const denied = Object.keys(changes).filter(k => !allowed.includes(k));
-    if (denied.length) return reply.code(403).send({ error: 'forbidden_fields', fields: denied, message: `role ${p.role} แก้ฟิลด์เหล่านี้ไม่ได้` });
+    if (denied.length) return reply.code(403).send({ error: 'forbidden_fields', fields: denied, message: `role ${p.role} แก้ฟิลด์เหล่านี้ไม่ได้`, error_details: denied.map(f => detail('field_not_allowed', f)) });
     if (typeof b.row_version !== 'string' || !/^\d{1,19}$/.test(b.row_version)) return reply.code(400).send({ error: 'row_version_required', got: typeof b.row_version === 'string' ? b.row_version.length : typeof b.row_version });
     const [clean, errors] = await cleanFields(changes, allowed);
-    if (errors.length) return reply.code(422).send({ error: 'validation', errors });
-    const fail = (m: string, code = 422) => reply.code(code).send({ error: 'validation', message: m, errors: [m] });
+    if (errors.length) return reply.code(422).send(errors.body());
+    const fail = (m: string, d: ErrorDetail, code = 422) => reply.code(code).send(single(m, d));
     const notes: Record<string, string> = {}; const CLEARED = 'ล้างเพราะเปลี่ยนแผนการเติมอัตรา';
     const planChanged = 'fulfillment_plan' in clean && clean.fulfillment_plan !== cur.fulfillment_plan;
     const finalPlan: string | null = 'fulfillment_plan' in clean ? clean.fulfillment_plan : cur.fulfillment_plan;
@@ -508,31 +519,31 @@ export async function createApp(): Promise<FastifyInstance> {
     let effective: string | null | undefined; // undefined = effective date unchanged
     let comment: string | null = null;        // Note saved to the notes system together with the change
     const note = typeof b.note === 'string' ? b.note.trim() : '';
-    const noteProblem = () => textProblem(note, 'Note') ?? (note.length > 1800 ? 'Note ยาวเกิน 1800 ตัวอักษร' : null);
+    const noteProblem = (params: ErrorParams) => noteFaultFor(note, 1800, params);
     if (planChanged) {
-      if (hasStatus) return fail('เปลี่ยนแผนการเติมอัตราแล้วระบบตั้งสถานะเริ่มต้นให้อัตโนมัติ ส่งสถานะมาพร้อมกันไม่ได้');
-      if (cycleClosed) return fail('ตำแหน่งนี้ปิดแล้ว เปลี่ยนแผนการเติมอัตราไม่ได้ — ใช้ "เปิดหาทดแทน"');
-      if (statusGroup(finalPlan) === 'hold') { const m = noteProblem(); if (m) return fail(`แผนการเติมอัตรา Hold ต้องกรอก Note/Comment: ${m}`); comment = `Hold: ${note}`; }
+      if (hasStatus) return fail('เปลี่ยนแผนการเติมอัตราแล้วระบบตั้งสถานะเริ่มต้นให้อัตโนมัติ ส่งสถานะมาพร้อมกันไม่ได้', detail('plan_status_auto', 'recruitment_status'));
+      if (cycleClosed) return fail('ตำแหน่งนี้ปิดแล้ว เปลี่ยนแผนการเติมอัตราไม่ได้ — ใช้ "เปิดหาทดแทน"', detail('plan_closed', 'fulfillment_plan'));
+      if (statusGroup(finalPlan) === 'hold') { const m = noteProblem({ plan: 'Hold' }); if (m) return fail(`แผนการเติมอัตรา Hold ต้องกรอก Note/Comment: ${m[0]}`, m[1]); comment = `Hold: ${note}`; }
       const def = defaultStatus(finalPlan);
       clean.recruitment_status = def; notes.recruitment_status = def ? `ตั้งสถานะเริ่มต้นตามแผนการเติมอัตรา (${finalPlan})` : CLEARED;
       effective = null;
     } else if (hasStatus) {
-      if (rawStatus !== null && typeof rawStatus !== 'string') return fail('สถานะต้องเป็นข้อความ');
+      if (rawStatus !== null && typeof rawStatus !== 'string') return fail('สถานะต้องเป็นข้อความ', detail('status_type', 'recruitment_status'));
       const value = rawStatus === null || rawStatus.trim() === '' ? null : rawStatus.trim();
-      if (group === 'none') { if (value !== null) return fail(`แผนการเติมอัตรา "${finalPlan ?? '-'}" ไม่มีสถานะ (ต้องเว้นว่าง)`); }
-      else if (group === 'hold') return fail('สถานะ Hold ตั้งอัตโนมัติตามแผนการเติมอัตรา (เปลี่ยนแผนการเติมอัตราเพื่อเปลี่ยนสถานะ)');
+      if (group === 'none') { if (value !== null) return fail(`แผนการเติมอัตรา "${finalPlan ?? '-'}" ไม่มีสถานะ (ต้องเว้นว่าง)`, detail('status_none_expected', 'recruitment_status', { plan: clip(finalPlan ?? '-') })); }
+      else if (group === 'hold') return fail('สถานะ Hold ตั้งอัตโนมัติตามแผนการเติมอัตรา (เปลี่ยนแผนการเติมอัตราเพื่อเปลี่ยนสถานะ)', detail('status_hold_auto', 'recruitment_status'));
       else {
         if (value !== null) {
           const lk = await lookups(); const dom = group === 'external' ? 'recruitment_status' : 'internal_progress';
-          if (!allowedStatuses(finalPlan).includes(value) || !lk.map[dom]?.has(value)) return fail(`สถานะ "${value}" ไม่ตรงกับแผนการเติมอัตรา "${finalPlan}"`);
+          if (!allowedStatuses(finalPlan).includes(value) || !lk.map[dom]?.has(value)) return fail(`สถานะ "${value}" ไม่ตรงกับแผนการเติมอัตรา "${finalPlan}"`, detail('status_not_allowed', 'recruitment_status', { status: clip(value), plan: clip(finalPlan) }));
         }
-        if (!canEditStatus(p.role, group)) return reply.code(403).send({ error: 'forbidden_fields', fields: ['recruitment_status'], message: group === 'external' ? 'สถานะ External จัดการโดย TA / ADMIN เท่านั้น' : `role ${p.role} แก้สถานะของแผนการเติมอัตรานี้ไม่ได้` });
+        if (!canEditStatus(p.role, group)) return reply.code(403).send({ error: 'forbidden_fields', fields: ['recruitment_status'], message: group === 'external' ? 'สถานะ External จัดการโดย TA / ADMIN เท่านั้น' : `role ${p.role} แก้สถานะของแผนการเติมอัตรานี้ไม่ได้`, error_details: [detail('status_edit_not_allowed', 'recruitment_status', { group })] });
         if (group === 'internal') {
-          if (value === null) return fail('Internal แผนการเติมอัตราต้องมีสถานะ (In Progress / Done)');
-          if (cycleClosed) return fail('ตำแหน่งนี้ปิดแล้ว (ถึงวันที่มีผลแล้ว) เปลี่ยนสถานะไม่ได้ — ใช้ "เปิดหาทดแทน"');
+          if (value === null) return fail('Internal แผนการเติมอัตราต้องมีสถานะ (In Progress / Done)', detail('status_required_internal', 'recruitment_status'));
+          if (cycleClosed) return fail('ตำแหน่งนี้ปิดแล้ว (ถึงวันที่มีผลแล้ว) เปลี่ยนสถานะไม่ได้ — ใช้ "เปิดหาทดแทน"', detail('status_closed', 'recruitment_status'));
           if (isInternalDone(value) && cur.recruitment_status !== value) {
-            if (!validDay(b.effective_date)) return fail(`${value} ต้องระบุ "วันที่มีผล" (YYYY-MM-DD)`);
-            const m = noteProblem(); if (m) return fail(`${value} ต้องกรอก Note/Comment: ${m}`);
+            if (!validDay(b.effective_date)) return fail(`${value} ต้องระบุ "วันที่มีผล" (YYYY-MM-DD)`, detail('effective_date_required', 'effective_date', { status: clip(value), format: 'YYYY-MM-DD' }));
+            const m = noteProblem({ status: clip(value) }); if (m) return fail(`${value} ต้องกรอก Note/Comment: ${m[0]}`, m[1]);
             effective = b.effective_date; comment = `${value} · มีผล ${thaiDay(b.effective_date)} — ${note}`; notes.recruitment_status = `วันที่มีผล ${thaiDay(b.effective_date)}`;
           } else if (value === 'In Progress' && isInternalDone(cur.recruitment_status)) { effective = null; notes.recruitment_status = 'เปลี่ยนกลับก่อนวันที่มีผล (ล้างวันที่มีผล)'; }
         }
@@ -731,7 +742,7 @@ export async function createApp(): Promise<FastifyInstance> {
     if (!cur || !canSeeStore(p, cur.store_code.trim())) return reply.code(404).send({ error: 'not_found' });
     if (!canReopen(p.role)) return reply.code(403).send({ error: 'forbidden', message: 'role นี้เปิดหาทดแทนไม่ได้' });
     const lk = await lookups(); const [info, infoErrors] = openInfoFrom(b, lk);
-    if (!info) return reply.code(422).send({ error: 'validation', message: infoErrors[0], errors: infoErrors });
+    if (!info) return reply.code(422).send(infoErrors.body({ message: infoErrors.errors[0] }));
     if (b.row_version !== undefined && String(b.row_version) !== String(cur.row_version)) return reply.code(409).send({ error: 'conflict', message: 'มีคนแก้ไขแถวนี้ไปแล้ว', current: shape(p, cur) });
     const name = actor(p);
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
@@ -739,16 +750,16 @@ export async function createApp(): Promise<FastifyInstance> {
       // "cycle still open" (409) is answered before the Budget cap (422): an open vacancy counts itself in the group's open HC
       const st0 = (await new sql.Request(tx).input('id', sql.Int, id).query(`SELECT (SELECT TOP 1 closed_at FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id AND ${CYCLE_OK} ORDER BY cycle_no DESC) AS closed_at,
           (SELECT COUNT(*) FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id AND ${CYCLE_OK}) AS cycles, v.is_open FROM vm.vacancy v WHERE v.vacancy_id = @id`)).recordset[0];
-      if (st0 && (st0.cycles ? !st0.closed_at : !!st0.is_open)) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด เปิดหาทดแทนไม่ได้' }); }
+      if (st0 && (st0.cycles ? !st0.closed_at : !!st0.is_open)) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด เปิดหาทดแทนไม่ได้', error_details: [detail('cycle_open')] }); }
       // same Budget rule as reporting a new position: the open vacancies of the group plus this one must fit budget_hc (ADMIN is not limited)
       if (!canAddPosition(p.role)) {
         const g = (await new sql.Request(tx).input('s', sql.Char(3), cur.store_code.trim()).input('d', sql.NVarChar(80), cur.department).input('l', sql.NVarChar(60), cur.level).query(`SELECT b.budget_hc,
             (SELECT COALESCE(SUM(v.headcount), 0) FROM vm.vacancy v WITH (UPDLOCK, HOLDLOCK) WHERE v.store_code = b.store_code AND v.department = b.department AND v.level = b.level AND v.is_open = 1) AS open_hc
           FROM core.manpower_budget b WHERE b.store_code = @s AND b.department = @d AND b.level = @l`)).recordset[0];
-        if (!g || g.open_hc + cur.headcount > g.budget_hc) { await tx.rollback(); return reply.code(422).send({ error: 'out_of_budget', message: OUT_OF_BUDGET, errors: [OUT_OF_BUDGET] }); }
+        if (!g || g.open_hc + cur.headcount > g.budget_hc) { await tx.rollback(); return reply.code(422).send(outOfBudgetBody(OUT_OF_BUDGET)); }
       }
       const started = await startNewCycle(tx, id, { info, label: reasonLabel(lk, info.reason), name, p, ip: req.ip });
-      if (!started) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด เปิดหาทดแทนไม่ได้' }); }
+      if (!started) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด เปิดหาทดแทนไม่ได้', error_details: [detail('cycle_open')] }); }
       await tx.commit();
     } catch (e) { await tx.rollback(); throw e; }
     publish({ type: 'vacancy.updated', id, store_code: cur.store_code.trim(), by: actor(p), at: new Date().toISOString() });
@@ -764,7 +775,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const store = cur.store_code.trim();
     if (!canVoid(p.role) || !canSeeStore(p, store)) return reply.code(403).send({ error: 'forbidden', message: VOID_MSG.forbidden });
     const note = typeof b.note === 'string' ? b.note.trim() : '';
-    if (note.length > 300) return reply.code(422).send({ error: 'validation', message: VOID_MSG.noteTooLong, errors: [VOID_MSG.noteTooLong] });
+    if (note.length > 300) return reply.code(422).send(single(VOID_MSG.noteTooLong, detail('text_too_long', 'note', { max: 300 })));
     const name = actor(p);
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
@@ -834,8 +845,8 @@ export async function createApp(): Promise<FastifyInstance> {
     if (!cur || !canSeeStore(p, cur.store_code.trim())) return reply.code(404).send({ error: 'not_found' });
     if (!canComment(p.role)) return reply.code(403).send({ error: 'forbidden', message: 'role นี้เพิ่ม Note ไม่ได้' });
     const body = typeof b.body === 'string' ? b.body.trim() : '';
-    const noteErr = textProblem(body, 'Note') ?? (body.length > 2000 ? 'Note ยาวเกิน 2000 ตัวอักษร' : null);
-    if (noteErr) return reply.code(422).send({ error: 'validation', message: noteErr, errors: [noteErr] });
+    const noteErr = noteFault(body, 2000);
+    if (noteErr) return reply.code(422).send(single(noteErr[0], noteErr[1]));
     const r = await (await getPool()).request().input('id', sql.Int, id).input('b', sql.NVarChar(2000), body).input('n', sql.NVarChar(200), actor(p))
       .input('e', sql.NVarChar(256), p.email).input('r', sql.VarChar(20), p.role)
       .query(`INSERT INTO vm.vacancy_comment (vacancy_id, body, author_name, author_email, author_role) OUTPUT inserted.comment_id, inserted.body, inserted.author_name, inserted.author_role,
@@ -864,8 +875,8 @@ export async function createApp(): Promise<FastifyInstance> {
     if (!canConfigureOwners(p.role)) return reply.code(403).send({ error: 'forbidden' });
     const dept = typeof b.department === 'string' ? b.department.trim() : '';
     let rec = typeof b.recruiter === 'string' ? b.recruiter.trim() : '';
-    if (!dept || dept.length > 80 || rec.length > 100) return reply.code(422).send({ error: 'validation', errors: ['department / recruiter ไม่ถูกต้อง'] });
-    if (rec) { const canon = recruiterCache.byLower.get(rec.toLowerCase()); if (!canon) return reply.code(422).send({ error: 'validation', errors: [`Recruiter "${rec.slice(0, 60)}" ไม่อยู่ในรายชื่อ Recruiter (ที่ใช้งานอยู่)`] }); rec = canon; }
+    if (!dept || dept.length > 80 || rec.length > 100) return reply.code(422).send({ error: 'validation', errors: ['department / recruiter ไม่ถูกต้อง'], error_details: [detail('invalid_value', !dept || dept.length > 80 ? 'department' : 'recruiter')] });
+    if (rec) { const canon = recruiterCache.byLower.get(rec.toLowerCase()); if (!canon) return reply.code(422).send({ error: 'validation', errors: [`Recruiter "${rec.slice(0, 60)}" ไม่อยู่ในรายชื่อ Recruiter (ที่ใช้งานอยู่)`], error_details: [detail('recruiter_unknown', 'recruiter', { value: clip(rec) })] }); rec = canon; }
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
       const rq = () => new sql.Request(tx).input('d', sql.NVarChar(80), dept).input('r', sql.NVarChar(100), rec)
@@ -886,8 +897,9 @@ export async function createApp(): Promise<FastifyInstance> {
   });
 
   // ---- Recruiter master list (ADMIN only). Names stay as plain text in vm.vacancy.recruiter / vm.department_owner.recruiter ----
-  const nameProblem = (n: unknown): string | null => (typeof n !== 'string' ? 'กรุณากรอกชื่อ Recruiter' : (textProblem(n.trim(), 'ชื่อ Recruiter') ?? (n.trim().length > 100 ? 'ชื่อ Recruiter ยาวเกิน 100 ตัวอักษร' : null)));
-  const emailProblem = (e: unknown): string | null => (e == null || e === '' ? null : typeof e !== 'string' || e.length > 256 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim()) ? 'อีเมลไม่ถูกต้อง' : null);
+  type Fault = [string, ErrorDetail];
+  const nameProblem = (n: unknown): Fault | null => (typeof n !== 'string' ? ['กรุณากรอกชื่อ Recruiter', detail('field_required', 'display_name')] : (textFault(n.trim(), 'ชื่อ Recruiter', 'display_name') ?? (n.trim().length > 100 ? ['ชื่อ Recruiter ยาวเกิน 100 ตัวอักษร', detail('text_too_long', 'display_name', { max: 100 })] : null)));
+  const emailProblem = (e: unknown): Fault | null => (e == null || e === '' ? null : typeof e !== 'string' || e.length > 256 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim()) ? ['อีเมลไม่ถูกต้อง', detail('email_invalid', 'email')] : null);
   const adminOnly = (req: FastifyRequest, reply: FastifyReply) => (canConfigureOwners(req.principal.role) ? null : reply.code(403).send({ error: 'forbidden', message: 'เฉพาะ ADMIN' }));
 
   app.get('/api/admin/recruiters', async (req, reply) => {
@@ -907,11 +919,11 @@ export async function createApp(): Promise<FastifyInstance> {
     if (adminOnly(req, reply)) return reply;
     const p = req.principal; const b = (req.body ?? {}) as Row;
     const m = nameProblem(b.display_name) ?? emailProblem(b.email);
-    if (m) return reply.code(422).send({ error: 'validation', message: m, errors: [m] });
+    if (m) return reply.code(422).send(single(m[0], m[1]));
     const name = String(b.display_name).trim().replace(/\s+/g, ' ');
     const pool = await getPool();
     const dup = await pool.request().input('n', sql.NVarChar(100), name).query(`SELECT 1 AS x FROM vm.recruiter WHERE LOWER(display_name) = LOWER(@n)`);
-    if (dup.recordset.length) return reply.code(422).send({ error: 'validation', message: 'ชื่อนี้มีในรายชื่อแล้ว', errors: ['ชื่อนี้มีในรายชื่อแล้ว'] });
+    if (dup.recordset.length) return reply.code(422).send(single('ชื่อนี้มีในรายชื่อแล้ว', detail('name_duplicate', 'display_name')));
     const r = await pool.request().input('n', sql.NVarChar(100), name).input('em', sql.NVarChar(256), b.email ? String(b.email).trim() : null).input('by', sql.NVarChar(256), p.email)
       .query(`INSERT INTO vm.recruiter (display_name, email, created_by) OUTPUT inserted.recruiter_id, inserted.display_name, inserted.email, inserted.is_active VALUES (@n, @em, @by)`);
     await loadRecruiters(true);
@@ -927,12 +939,12 @@ export async function createApp(): Promise<FastifyInstance> {
     if (!cur) return reply.code(404).send({ error: 'not_found' });
     let name: string = cur.display_name;
     if (b.display_name !== undefined) {
-      const m = nameProblem(b.display_name); if (m) return reply.code(422).send({ error: 'validation', message: m, errors: [m] });
+      const m = nameProblem(b.display_name); if (m) return reply.code(422).send(single(m[0], m[1]));
       name = String(b.display_name).trim().replace(/\s+/g, ' ');
       const dup = await pool.request().input('n', sql.NVarChar(100), name).input('id', sql.Int, id).query(`SELECT 1 AS x FROM vm.recruiter WHERE LOWER(display_name) = LOWER(@n) AND recruiter_id <> @id`);
-      if (dup.recordset.length) return reply.code(422).send({ error: 'validation', message: 'ชื่อนี้มีในรายชื่อแล้ว', errors: ['ชื่อนี้มีในรายชื่อแล้ว'] });
+      if (dup.recordset.length) return reply.code(422).send(single('ชื่อนี้มีในรายชื่อแล้ว', detail('name_duplicate', 'display_name')));
     }
-    if (b.email !== undefined) { const m = emailProblem(b.email); if (m) return reply.code(422).send({ error: 'validation', message: m, errors: [m] }); }
+    if (b.email !== undefined) { const m = emailProblem(b.email); if (m) return reply.code(422).send(single(m[0], m[1])); }
     const email = b.email !== undefined ? (b.email ? String(b.email).trim() : null) : cur.email;
     const active = b.is_active !== undefined ? !!b.is_active : !!cur.is_active;
     const tx = new sql.Transaction(pool); await tx.begin();
@@ -962,7 +974,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const cur = (await pool.request().input('id', sql.Int, id).query(`SELECT display_name FROM vm.recruiter WHERE recruiter_id = @id`)).recordset[0];
     if (!cur) return reply.code(404).send({ error: 'not_found' });
     const use = (await pool.request().input('n', sql.NVarChar(100), cur.display_name).query(`SELECT (SELECT COUNT(*) FROM vm.vacancy WHERE recruiter = @n) AS v, (SELECT COUNT(*) FROM vm.department_owner WHERE recruiter = @n) AS o`)).recordset[0];
-    if (use.v > 0 || use.o > 0) return reply.code(409).send({ error: 'in_use', message: `ลบไม่ได้: ยังมี ${use.v} ตำแหน่ง${use.o ? ` และ ${use.o} แผนก (Default Owner)` : ''} ใช้ชื่อนี้ — ปิดใช้งานแทน` });
+    if (use.v > 0 || use.o > 0) return reply.code(409).send({ error: 'in_use', message: `ลบไม่ได้: ยังมี ${use.v} ตำแหน่ง${use.o ? ` และ ${use.o} แผนก (Default Owner)` : ''} ใช้ชื่อนี้ — ปิดใช้งานแทน`, error_details: [detail('in_use', undefined, { vacancies: use.v, departments: use.o })] });
     await pool.request().input('id', sql.Int, id).query(`DELETE FROM vm.recruiter WHERE recruiter_id = @id`);
     await loadRecruiters(true);
     return { deleted: id };

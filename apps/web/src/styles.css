@@ -245,3 +245,14 @@ main,.card{min-width:0}
 /* header tabs keep their natural width (text never spills); when the row is full (ADMIN: 3 tabs at phone width) the last tab wraps to a 2nd row, otherwise one row as before */
 nav{flex-wrap:wrap;row-gap:8px}
 nav button{flex:0 0 auto;white-space:nowrap}
+
+/* ADMIN "Add position": Save / Close stay in a sticky footer inside the drawer; server errors and the validation summary are inside it (capped, scrollable) */
+.drawer--foot{padding-bottom:0;scroll-padding-bottom:var(--dfoot-h,96px)}
+.dfoot{position:sticky;bottom:0;z-index:2;margin:16px -20px 0;padding:10px max(20px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:#fff;border-top:1px solid var(--line,#d8e0ee)}
+.dfoot-errs{max-height:30dvh;overflow:auto;margin-bottom:6px}
+.dfoot-errs .err{margin:0 0 6px}
+.dfoot-btns{display:flex;gap:8px;align-items:center}
+.dfoot-btns button{min-height:44px;min-width:44px}
+/* the toast sits above the footer, never over Save / Close */
+body:has(.dfoot) [data-sonner-toaster][data-y-position=bottom]{bottom:calc(var(--dfoot-h,0px) + 16px) !important}
+@media(max-width:900px){.drawer--foot{padding-bottom:0}} /* the 96px toast room is not needed: the toast moves above the footer */
