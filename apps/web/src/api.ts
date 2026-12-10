@@ -24,7 +24,7 @@ export const api = {
   /** extra = { note, effective_date } for Promote/Transfer Done and for a Hold plan */
   patch: (id: number, row_version: string, changes: Row, extra: Row = {}) => call<Row>(`/api/vacancies/${id}`, { method: 'PATCH', body: JSON.stringify({ row_version, changes, ...extra }) }),
   create: (b: Row) => call<Row>('/api/vacancies', { method: 'POST', body: JSON.stringify(b) }),
-  kpi: () => call<Row>('/api/kpi'),
+  kpi: (qs = '', signal?: AbortSignal) => call<Row>(`/api/kpi${qs ? `?${qs}` : ''}`, { signal }),
   comments: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/comments`),
   addComment: (id: number, body: string) => call<Row>(`/api/vacancies/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
   owners: () => call<{ rows: Row[]; recruiters: string[] }>('/api/admin/owners'),
@@ -39,8 +39,8 @@ export const api = {
   addRecruiter: (display_name: string, email: string) => call<Row>('/api/admin/recruiters', { method: 'POST', body: JSON.stringify({ display_name, email: email || null }) }),
   updateRecruiter: (id: number, changes: Row) => call<Row>(`/api/admin/recruiters/${id}`, { method: 'PATCH', body: JSON.stringify({ ...changes }) }),
   deleteRecruiter: (id: number) => call<Row>(`/api/admin/recruiters/${id}`, { method: 'DELETE' }),
-  budgetSummary: (qs = '') => call<Row>(`/api/budget/summary?${qs}`),
+  budgetSummary: (qs = '', signal?: AbortSignal) => call<Row>(`/api/budget/summary?${qs}`, { signal }),
   budgetStore: (code: string) => call<{ store_code: string; rows: Row[] }>(`/api/budget/store/${code}`),
-  budgetNoBudget: () => call<{ rows: Row[]; groups: number; open_vacancy_hc: number }>('/api/budget/no-budget'),
+  budgetNoBudget: (qs = '', signal?: AbortSignal) => call<{ rows: Row[]; groups: number; open_vacancy_hc: number }>(`/api/budget/no-budget${qs ? `?${qs}` : ''}`, { signal }),
   audit: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/audit`),
 };

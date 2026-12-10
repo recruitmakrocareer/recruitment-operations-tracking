@@ -205,6 +205,21 @@ export const TB = {
     planMismatch: (sum: number, open: number) => p(`ผลรวมแผน ${sum} ไม่เท่ากับตำแหน่งที่ยังเปิดอยู่ ${open} กรุณาตรวจแผนการเติมอัตราที่ไม่อยู่ในรายการ`, `Plan total ${sum} differs from open positions ${open}. Check plans that are not in the lookup list`),
     planBar: p('สัดส่วนแผนการเติมอัตราของตำแหน่งที่ยังเปิดอยู่', 'Share of each Fulfillment Plan among open positions'),
     loadError: p('โหลด Dashboard ไม่สำเร็จ กรุณาลองใหม่', 'Could not load the Dashboard. Please try again'),
+    /** C2b: filter bar (Region / Store / Department are sent to /api/kpi and /api/budget/summary) */
+    fbar: {
+      group: p('ตัวกรอง Dashboard', 'Dashboard filters'), show: (n: number) => p(n ? `ตัวกรอง (${n})` : 'ตัวกรอง', n ? `Filters (${n})` : 'Filters'), hide: p('ซ่อนตัวกรอง', 'Hide filters'),
+      region: p('Region', 'Region'), store: p('สาขา', 'Store'), department: p('แผนก', 'Department'), noRegion: p('ไม่ระบุ Region', 'No Region'),
+      empty: p('ไม่มีข้อมูลตามตัวกรองที่เลือก', 'No data for the selected filters'), emptyHint: p('ลองเปลี่ยนหรือล้างตัวกรอง', 'Try changing or clearing the filters'),
+      scopeNote: p('ตัวเลือกแสดงเฉพาะข้อมูลในขอบเขตของคุณ', 'Options show only data inside your scope'),
+      loadingOptions: p('กำลังโหลดตัวเลือกตัวกรอง…', 'Loading filter options…'),
+      voidsHidden: p('การ์ดยกเลิกการแจ้งไม่รองรับตัวกรองนี้ จึงซ่อนไว้ขณะใช้ตัวกรอง', 'The cancelled-reports card does not support these filters, so it is hidden while filtering'),
+    },
+    /** C2b: Time to Fill by plan group (indicative only: no target, no pass / fail) */
+    ttfGroups: {
+      title: p('Time to Fill แยกกลุ่มแผน (วัน)', 'Time to Fill by plan group (days)'), external: p('External Recruit', 'External Recruit'), internal: p('Internal (Promote + Transfer)', 'Internal (Promote + Transfer)'),
+      cycles: (n: number) => p(`${n} รอบที่ปิดแล้ว`, `${n} closed cycles`), none: p('ยังไม่มีรอบที่ปิด', 'No closed cycle yet'),
+      note: p('Hold และตำแหน่งที่ยังไม่ระบุแผนไม่รวมใน 2 กลุ่มนี้ จึงอาจน้อยกว่าค่าเฉลี่ยรวม', 'Hold and positions without a plan are not in these two groups, so they can add up to less than the overall average'),
+    },
     drillHint: p('คลิกที่รายการเพื่อดูรายการ →', 'Click an item to see the list →'),
     dqBasis: p('รายการที่ข้อมูลไม่ครบ ÷ ตำแหน่งในระบบทั้งหมด', 'Records with incomplete data ÷ all positions in the system'),
     timeToFillBasis: (n: number) => p(`เฉลี่ยจาก ${n} รอบการสรรหาที่ปิดแล้ว`, `Average of ${n} closed recruiting cycles`),

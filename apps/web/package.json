@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --import tsx --test test/components.test.tsx test/primitives.test.tsx test/grid.test.tsx test/toolbar.test.tsx test/labels-audit.test.tsx"
+    "test": "node --import tsx --test test/components.test.tsx test/primitives.test.tsx test/grid.test.tsx test/toolbar.test.tsx test/labels-audit.test.tsx test/dashboard-filters.test.tsx"
   },
   "dependencies": {
     "@fontsource/noto-sans-thai": "^5.3.1",
