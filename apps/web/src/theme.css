@@ -5,6 +5,8 @@
   --yellow:#F6C24A;--yellow-l:#fef5dc;--yellow-ink:#6b4a00;
   --green:#43938F;--green-d:#2d7470;--green-l:#e6f2f1;
   --red:#DA3832;--red-d:#b32b26;--red-l:#fdecea;
+  /* Fulfillment Plan colours (Dashboard): External = blue, Internal = green; defined once here */
+  --plan-external:var(--blue);--plan-promote:var(--green);--plan-transfer:#8bc2be;--plan-hold:var(--yellow);--plan-none:#9aa5b8;
   /* neutrals (text colours meet WCAG AA on white / --bg) */
   --ink:#1d2433;--mut:#566074;--line:#e3e7ee;--bg:#f4f6fb;--surface:#fff;--grey-l:#f3f4f7;--grey-ink:#5b6478;
   /* status semantic */

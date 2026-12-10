@@ -130,7 +130,13 @@ export const TB = {
     status: { head: p('สถานะ', 'Status'), tip: p('สถานะความคืบหน้า (Progress Status)', 'Progress Status · สถานะความคืบหน้า') }, recruiter: { head: p('ผู้รับผิดชอบ', 'Recruiter'), tip: p('Recruiter', 'Recruiter · ผู้รับผิดชอบ') },
     sortBy: (t: string) => p(`เรียงตาม ${t}`, `Sort by ${t}`), listLabel: p('รายการตำแหน่ง', 'Vacancy list'),
   },
-  units: { item: p('รายการ', 'records'), person: p('คน', 'people'), day: p('วัน', 'days'), group: p('กลุ่ม', 'groups') },
+  units: { item: p('รายการ', 'records'), person: p('คน', 'people'), day: p('วัน', 'days'), group: p('กลุ่ม', 'groups'), percent: p('%', '%') },
+  /** Dashboard pages (C1: only Overview is built) */
+  dashPages: {
+    menu: p('หน้าของ Dashboard', 'Dashboard pages'),
+    overview: p('ภาพรวม', 'Overview'), pipeline: p('Pipeline', 'Pipeline'), drill: p('Drill Down', 'Drill Down'), aging: p('Aging', 'Aging'), workload: p('Workload', 'Workload'), quality: p('Data Quality', 'Data Quality'),
+    soon: p('กำลังพัฒนา', 'Under development'), soonHint: p('หน้านี้จะเปิดให้ใช้ในรุ่นถัดไป', 'This page will open in a later release'),
+  },
   filter: {
     group: p('ตัวกรอง', 'Filters'), active: p('ตัวกรองที่ใช้อยู่', 'Active filters'), add: p('เพิ่มตัวกรอง', 'Add filter'), none: p('ยังไม่ได้ใช้ตัวกรอง', 'No filters applied'), clearAll: p('ล้างตัวกรองทั้งหมด', 'Clear all filters'), back: p('กลับไปเลือกหัวข้อ', 'Back to fields'),
     search: p('ค้นหา ตำแหน่ง/แผนก/สาขา', 'Search position / department / store'),
@@ -187,6 +193,17 @@ export const TB = {
     byRegion: p('ตำแหน่งตาม Region (รายการ)', 'Positions by Region (records)'),
     byPlan: p('สรุปตามแผนการเติมอัตรา (รายการ · ที่ยังเปิดอยู่ + ไม่ว่าง)', 'By Fulfillment Plan (records · open + not vacant)'),
     asOf: (t: string) => p(`ข้อมูล ณ ${t}`, `Data as of ${t}`),
+    /** card states */
+    cardEmpty: p('ไม่พบข้อมูล', 'No data found'), cardError: p('โหลดไม่สำเร็จ', 'Could not load'), indicative: p('ใช้อ้างอิงเบื้องต้น', 'Indicative only'),
+    /** what the percentage is made of (unit of the numerator and the denominator) */
+    dqUnit: p('หน่วย: รายการ ÷ รายการ', 'Unit: records ÷ records'), rateUnit: p('หน่วย: คน ÷ คน (ไม่ใช่รายการ)', 'Unit: people ÷ people (not records)'),
+    /** open positions by Fulfillment Plan */
+    planTitle: p('ตำแหน่งที่ยังเปิดอยู่ แยกตามแผนการเติมอัตรา (รายการ)', 'Open positions by Fulfillment Plan (records)'),
+    planSum: (n: number) => p(`รวม ${n} รายการ = ตำแหน่งที่ยังเปิดอยู่`, `Total ${n} records = open positions`),
+    planClosed: (n: number) => p(`ตำแหน่งที่ปิดแล้ว ${n} รายการ แยกต่างหาก ไม่รวมในยอดที่ยังเปิดอยู่`, `${n} closed records, kept apart: not part of the open total`),
+    planClosedLabel: p('ตำแหน่งที่ปิดแล้ว (ไม่รวมในยอดเปิด)', 'Closed positions (not in the open total)'),
+    planMismatch: (sum: number, open: number) => p(`ผลรวมแผน ${sum} ไม่เท่ากับตำแหน่งที่ยังเปิดอยู่ ${open} กรุณาตรวจแผนการเติมอัตราที่ไม่อยู่ในรายการ`, `Plan total ${sum} differs from open positions ${open}. Check plans that are not in the lookup list`),
+    planBar: p('สัดส่วนแผนการเติมอัตราของตำแหน่งที่ยังเปิดอยู่', 'Share of each Fulfillment Plan among open positions'),
     loadError: p('โหลด Dashboard ไม่สำเร็จ กรุณาลองใหม่', 'Could not load the Dashboard. Please try again'),
     drillHint: p('คลิกที่รายการเพื่อดูรายการ →', 'Click an item to see the list →'),
     dqBasis: p('รายการที่ข้อมูลไม่ครบ ÷ ตำแหน่งในระบบทั้งหมด', 'Records with incomplete data ÷ all positions in the system'),

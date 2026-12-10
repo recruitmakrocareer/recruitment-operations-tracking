@@ -256,3 +256,11 @@ nav button{flex:0 0 auto;white-space:nowrap}
 /* the toast sits above the footer, never over Save / Close */
 body:has(.dfoot) [data-sonner-toaster][data-y-position=bottom]{bottom:calc(var(--dfoot-h,0px) + 16px) !important}
 @media(max-width:900px){.drawer--foot{padding-bottom:0}} /* the 96px toast room is not needed: the toast moves above the footer */
+
+/* Dashboard pages (role="tablist"): plain buttons that wrap onto a second row on a phone, never a horizontal scroll */
+.dashtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.dashtabs button{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:inherit;color:var(--blue-d);cursor:pointer;white-space:nowrap}
+.dashtabs button:hover{background:var(--blue-l)}
+.dashtabs button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.dashtabs button:focus-visible,.dashpanel:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(48,111,199,.35)}
+.dashpanel{min-width:0}

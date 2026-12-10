@@ -10,6 +10,9 @@ import { DataStatus } from './components/DataStatus';
 import { StatusBadge, ClosedBadge } from './components/StatusBadge';
 import { KpiCard } from './components/KpiCard';
 import { BarCard } from './components/BarCard';
+import { DashboardShell } from './dashboard/DashboardShell';
+import { PlanStrip } from './dashboard/PlanStrip';
+import { hasDashboard } from './dashboard/config';
 import { SkeletonCards, SkeletonTable } from './components/Skeleton';
 import { EmptyState } from './components/EmptyState';
 import { FilterToolbar, type FilterChip, type FilterField } from './components/FilterToolbar';
@@ -138,7 +141,7 @@ export default function App() {
     </div></main>);
   if (err) return <main><EmptyState kind="error" message={err} onRetry={() => location.reload()} /></main>;
   if (!me) return <main><SkeletonCards n={3} /></main>;
-  const hasDash = me.role !== 'HR_STORE'; // store HR works from the list only
+  const hasDash = hasDashboard(me); // DASHBOARD_ROLES (dashboard/config.ts): store HR works from the list only
   const view = tab === 'dash' && !hasDash ? 'list' : tab; // a Dashboard request from HR_STORE falls back to the list
   return (
     <ConfirmCtx.Provider value={opts => new Promise<boolean>(resolve => setConfirmAsk({ opts, resolve }))}>
@@ -153,7 +156,7 @@ export default function App() {
           {(() => { const sc = scopeText(me.stores, me.stores?.length === 1 ? hdrStores.find(x => x.code === me.stores![0])?.name : undefined); return <span className="whoname"><b>{me.name}</b> · <span className="scope" title={sc}>{sc}</span></span>; })()}
         </span>
       </header>
-      <main>{view === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : view === 'dash' ? <Dash me={me} tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} /> : <Owners me={me} />}</main>
+      <main>{view === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : view === 'dash' ? <DashboardShell overview={<Dash me={me} tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} />} /> : <Owners me={me} />}</main>
       {noteAsk && <NoteModal opts={noteAsk.opts} onAnswer={r => { noteAsk.resolve(r); setNoteAsk(null); }} />}
       {confirmAsk && <ConfirmDialog opts={confirmAsk.opts} onAnswer={yes => { confirmAsk.resolve(yes); setConfirmAsk(null); }} />}
     </NoteCtx.Provider>
@@ -263,7 +266,7 @@ function Owners({ me }: { me: Me }) {
 
 function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: string) => void }) {
   const [k, setK] = useState<Row | null>(null);
-  const [bud, setBud] = useState<Row | null | undefined>(undefined); // undefined = loading, null = not available for this role
+  const [bud, setBud] = useState<Row | null | undefined>(undefined); // undefined = loading, null = failed to load
   const [loadErr, setLoadErr] = useState(''); const [asOf, setAsOf] = useState<Date | null>(null); const [reload, setReload] = useState(0);
   const [nb, setNb] = useState<{ rows: Row[]; groups: number; open_vacancy_hc: number } | null>(null);
   const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null);
@@ -272,7 +275,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   useEffect(() => {
     setLoadErr('');
     api.kpi().then(r => { setK(r); setAsOf(new Date()); }).catch(e => setLoadErr(apiErrorText(e)));
-    api.lookups().then(setLk).catch(() => undefined); api.budgetSummary().then(setBud).catch(() => setBud(null));
+    setBud(undefined); api.lookups().then(setLk).catch(() => undefined); api.budgetSummary().then(setBud).catch(() => setBud(null)); // null = the Budget numbers could not be loaded (cards show an error + retry)
     if (me.role === 'ADMIN' || me.role === 'TA') api.budgetNoBudget().then(setNb).catch(() => setNb(null));
   }, [tick, me.role, reload]);
   if (loadErr) return <EmptyState kind="error" message={T.dash.loadError} onRetry={() => setReload(n => n + 1)} />;
@@ -286,8 +289,6 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   const NONE_ST = 'ยังไม่ระบุสถานะ'; // key sent by /api/kpi (shown through T.dash.noStatus)
   const NOT_STARTED = 'ยังไม่เริ่มสรรหา'; // key sent by /api/kpi (shown through T.dash.notStarted)
   const stFilter = (key: string) => (key === NONE_ST ? NONE : key);
-  const planLabel = (c: string) => (c === NONE ? T.dash.noPlan : c === '__closed__' ? T.dash.closedPlan : optLabel(c));
-  const planDrill = (key: string) => (key === '__closed__' ? q({ open: '0' }) : q({ plan: key, open: '1' }));
   const wl: Row[] = k.workload ?? [];
   return (
     <>
@@ -295,21 +296,22 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
         {asOf && <span className="asof">{T.dash.asOf(fmtAsOf(asOf))}</span>}</div>
       <p className="scopeline text-xs text-muted-foreground" title={`${biParts(KPI.scope(me.stores === null)).sub}`}>{biParts(KPI.scope(me.stores === null)).main}</p>
       <div className="tiles">
-        <KpiCard label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => onDrill('')} basis={biParts(KPI.total(k.budget_positions_total ?? 0)).main} info={tip(KPI.total(k.budget_positions_total ?? 0))} infoLabel={biParts(KPI.info).main} />
-        <KpiCard tone="green" label={T.dash.open} value={k.open} unit={T.units.item} onClick={() => onDrill(q({ open: '1' }))} basis={biParts(KPI.open).main} info={tip(KPI.open)} infoLabel={biParts(KPI.info).main} />
-        <KpiCard tone="yellow" label={T.dash.dq(k.dq_rows)} value={`${(k.dq_rate * 100).toFixed(1)}%`} basis={biParts(KPI.dq).main} info={tip(KPI.dq)} infoLabel={biParts(KPI.info).main} />
-        <KpiCard tone="green" label={T.dash.timeToFill} value={k.time_to_fill.avg_days} unit={T.units.day} infoLabel={biParts(KPI.info).main}
+        <KpiCard unitKind="records" empty={k.total === 0} label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => onDrill('')} basis={biParts(KPI.total(k.budget_positions_total ?? 0)).main} info={tip(KPI.total(k.budget_positions_total ?? 0))} infoLabel={biParts(KPI.info).main} />
+        <KpiCard unitKind="records" empty={k.total === 0} tone="green" label={T.dash.open} value={k.open} unit={T.units.item} onClick={() => onDrill(q({ open: '1' }))} basis={biParts(KPI.open).main} info={tip(KPI.open)} infoLabel={biParts(KPI.info).main} />
+        <KpiCard unitKind="percent" empty={k.total === 0} tone="yellow" label={T.dash.dq(k.dq_rows)} value={`${(k.dq_rate * 100).toFixed(1)}%`} basis={<>{biParts(KPI.dq).main}<span className="block">{T.dash.dqUnit}</span></>} info={tip(KPI.dq)} infoLabel={biParts(KPI.info).main} />
+        <KpiCard unitKind="days" tone="green" label={T.dash.timeToFill} value={k.time_to_fill.avg_days} unit={T.units.day} badge={k.time_to_fill.cycles > 0 && k.time_to_fill.cycles < TTF_MIN_SAMPLE ? T.dash.indicative : undefined} infoLabel={biParts(KPI.info).main}
           basis={<>{biParts(KPI.ttf(k.time_to_fill.avg_days, k.time_to_fill.cycles)).main}{k.time_to_fill.cycles < TTF_MIN_SAMPLE && <b className="mt-1 block font-semibold text-warning-foreground" title={biParts(KPI.ttfSmall).sub}>{biParts(KPI.ttfSmall).main}</b>}</>}
           info={<>{tip(KPI.ttf(k.time_to_fill.avg_days, k.time_to_fill.cycles))}{k.time_to_fill.cycles < TTF_MIN_SAMPLE && tip(KPI.ttfSmall, false)}</>} />
       </div>
       {bud === undefined && <SkeletonCards n={4} />}
+      {bud === null && <div className="tiles">{[T.dash.budgetHc, T.dash.openHc, T.dash.rate, T.dash.overBudget].map((l, i) => <KpiCard key={i} error onRetry={() => setReload(n => n + 1)} label={l} />)}</div>}
       {bud && <>
         <div className="tiles">
-          <KpiCard label={T.dash.budgetHc} value={bud.budget_hc.toLocaleString('th-TH')} unit={T.units.person} basis={biParts(KPI.budgetHc).main} info={tip(KPI.budgetHc)} infoLabel={biParts(KPI.info).main} />
-          <KpiCard tone="green" label={T.dash.openHc} value={bud.open_vacancy_hc.toLocaleString('th-TH')} unit={T.units.person} onClick={() => onDrill(q({ open: '1' }))}
+          <KpiCard unitKind="people" label={T.dash.budgetHc} value={bud.budget_hc.toLocaleString('th-TH')} unit={T.units.person} basis={biParts(KPI.budgetHc).main} info={tip(KPI.budgetHc)} infoLabel={biParts(KPI.info).main} />
+          <KpiCard unitKind="people" tone="green" label={T.dash.openHc} value={bud.open_vacancy_hc.toLocaleString('th-TH')} unit={T.units.person} onClick={() => onDrill(q({ open: '1' }))}
             hints={<>{bud.no_budget_hc > 0 && <small className="block text-xs font-semibold text-destructive">{T.dash.noBudgetHc(bud.no_budget_hc)}</small>}<small className="block break-words text-[11px] leading-snug text-muted-foreground" title={biParts(KPI.openHc).sub}>{biParts(KPI.openHc).main}</small></>} info={tip(KPI.openHc)} infoLabel={biParts(KPI.info).main} />
-          <KpiCard tone="yellow" label={T.dash.rate} value={bud.vacancy_rate === null ? null : `${(bud.vacancy_rate * 100).toFixed(1)}%`} basis={biParts(KPI.rate).main} info={tip(KPI.rate)} infoLabel={biParts(KPI.info).main} />
-          <KpiCard tone={bud.over_budget_groups > 0 ? 'red' : undefined} label={T.dash.overBudget} value={bud.over_budget_groups} unit={T.units.group} basis={biParts(KPI.overBudget).main} info={tip(KPI.overBudget)} infoLabel={biParts(KPI.info).main} />
+          <KpiCard unitKind="percent" tone="yellow" label={T.dash.rate} value={bud.vacancy_rate === null ? null : `${(bud.vacancy_rate * 100).toFixed(1)}%`} basis={<>{biParts(KPI.rate).main}<span className="block">{T.dash.rateUnit}</span></>} info={tip(KPI.rate)} infoLabel={biParts(KPI.info).main} />
+          <KpiCard unitKind="groups" tone={bud.over_budget_groups > 0 ? 'red' : undefined} label={T.dash.overBudget} value={bud.over_budget_groups} unit={T.units.group} basis={biParts(KPI.overBudget).main} info={tip(KPI.overBudget)} infoLabel={biParts(KPI.info).main} />
         </div>
         <div className="card"><h3>{T.dash.byLevel} <small className="cta-inline">{T.dash.drillHint}</small></h3>
           <div className="tablewrap" style={{ maxHeight: 'none' }}><table><thead><tr><th>{T.dash.colLevel}</th><th>{T.dash.colBudget}</th><th>{T.dash.colOpenHc}</th><th>{T.dash.colRate}</th><th></th></tr></thead>
@@ -334,7 +336,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
         {bars(T.dash.pipeline, k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }), key => (key === NONE_ST ? T.dash.noStatus : optLabel(key)))}
         {bars(T.dash.internal, k.pipeline_internal, 'var(--green)', true, key => (key === 'In Progress' ? q({ group: 'internal', status: 'In Progress' }) : key === 'Done' ? q({ group: 'internal', status: '__done__', open: '0' }) : q({ group: 'internal', status: '__done__', cycle: 'open' })))}
         {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }), key => (key === '-' ? T.dash.noRegion : key))}
-        {bars(T.dash.byPlan, k.by_plan, 'var(--blue)', true, planDrill, planLabel)}
+        <PlanStrip byPlan={k.by_plan ?? {}} open={k.open} onDrill={onDrill} />
         <BarCard title={<span title={biParts(KPI.workloadTitle).sub}>{biParts(KPI.workloadTitle).main}</span>} color="var(--blue)" empty={biParts(KPI.workloadEmpty).main}
           items={wl.map(w => { const nt = KPI.workloadNote(w.avg_aging, w.aging_n ?? 0); return { key: w.recruiter ?? NONE, label: <>{w.recruiter ?? T.dash.noRecruiterBar}{w.unlisted && <> <Unlisted /></>}</>, title: `${w.recruiter ?? T.dash.noRecruiterBar} · ${biParts(nt).main} / ${biParts(nt).sub}`, value: w.open, unit: T.units.item, drill: () => onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE })), note: w.avg_aging === null ? '-' : biParts(nt).main }; })} />
       </div>
