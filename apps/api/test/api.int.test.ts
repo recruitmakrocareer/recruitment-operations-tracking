@@ -1495,18 +1495,27 @@ describe('error_details[]: every errors[] response carries the same problems as 
   add('POST: nothing selected', 422, 'pick_one', 'create_vacancy', () => post(ADMIN, { department: dept, level: 'Admin Added', create_vacancy: false }));
   add('POST: budget_hc 0', 422, 'int_out_of_range', 'budget_hc', () => post(ADMIN, { department: dept, level: 'Admin Added', add_to_budget: true, budget_hc: 0, create_vacancy: false }));
   add('POST: budget_hc 1000', 422, 'int_out_of_range', 'budget_hc', () => post(ADMIN, { department: dept, level: 'Admin Added', add_to_budget: true, budget_hc: 1000, create_vacancy: false }));
-  add('POST: bad date', 422, 'date_invalid', 'requested_start_date', () => post(ADMIN, { department: dept, level: 'Admin Added', requested_start_date: '31/02/2026' }));
+  // the position fields are all given, so the first problem is the one under test (field_required would otherwise come first: cleanFields errors, then the required fields, then the opening facts)
+  add('POST: bad date', 422, 'date_invalid', 'requested_start_date', () => post(ADMIN, { department: dept, level: 'Admin Added', position_title: 'Err Date ' + uniq(), requested_start_date: '31/02/2026' }));
   // store_not_found is only checked when the position is added to the Budget (add_to_budget) — see the addBudget branch of POST /api/vacancies
   add('POST: unknown store (add to Budget)', 422, 'store_not_found', 'store_code', () => post(ADMIN, { department: dept, level: 'Admin Added', store_code: 'ZZZ', add_to_budget: true, budget_hc: 1, create_vacancy: false }));
   add('POST: HR outside the Budget', 422, 'out_of_budget', undefined, () => post(hrEmail, { department: 'Test Dept Nowhere ' + uniq(), level: 'Nowhere', position_title: 'Nowhere' }));
-  add('POST: recruiter not in the list', 422, 'recruiter_unknown', 'recruiter', () => post(ADMIN, { department: dept, level: 'Admin Added', recruiter: 'No Such Recruiter ' + uniq() }));
+  // POST /api/vacancies ignores `recruiter` (cleanFields only takes CORE_FIELDS + HR_FIELDS there); the Recruiter is set by PATCH (ADMIN / TA edit it), so the unknown name is tested on PATCH
+  add('PATCH: recruiter not in the list', 422, 'recruiter_unknown', 'recruiter', async () => {
+    const v = await mk(ADMIN, { department: dept, level: 'Err Level', position_title: 'Err Recruiter ' + uniq() }); assert.equal(v.statusCode, 201, v.body);
+    const id = v.json().vacancy_id; const cur = (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json();
+    return send('PATCH', `/api/vacancies/${id}`, ADMIN, { row_version: cur.row_version, changes: { recruiter: 'No Such Recruiter ' + uniq() } });
+  });
   add('POST: TA is forbidden', 403, 'forbidden', undefined, () => post(TA, { department: dept, level: 'Admin Added' }));
   add('POST: HR sends an ADMIN-only flag', 403, 'forbidden', undefined, () => post(hrEmail, { department: dept, level: 'Admin Added', add_to_budget: true, budget_hc: 1 }));
   add('PATCH: not found', 404, 'not_found', undefined, () => /* the vacancy lookup (404) comes before the row_version checks in PATCH, but the value is well-formed anyway */ send('PATCH', '/api/vacancies/2147483646', ADMIN, { row_version: '1', changes: { note: 'x' } }));
   add('PUT owners: department empty', 422, 'invalid_value', 'department', () => send('PUT', '/api/admin/owners', ADMIN, { department: '', recruiter: '' }));
   add('PUT owners: recruiter unknown', 422, 'recruiter_unknown', 'recruiter', () => send('PUT', '/api/admin/owners', ADMIN, { department: dept, recruiter: 'No Such Recruiter ' + uniq() }));
   add('PUT owners: HR forbidden', 403, 'forbidden', undefined, () => send('PUT', '/api/admin/owners', hrEmail, { department: dept, recruiter: '' }));
-  add('POST recruiters: name missing', 422, 'field_required', 'display_name', () => send('POST', '/api/admin/recruiters', ADMIN, { display_name: '' }));
+  // textFault runs for any string (an empty one is too short); only a missing / non-string display_name is field_required
+  add('POST recruiters: display_name empty string', 422, 'text_too_short', 'display_name', () => send('POST', '/api/admin/recruiters', ADMIN, { display_name: '' }));
+  add('POST recruiters: display_name missing', 422, 'field_required', 'display_name', () => send('POST', '/api/admin/recruiters', ADMIN, {}));
+  add('POST recruiters: display_name not a string', 422, 'field_required', 'display_name', () => send('POST', '/api/admin/recruiters', ADMIN, { display_name: 123 }));
   add('POST recruiters: bad e-mail', 422, 'email_invalid', 'email', () => send('POST', '/api/admin/recruiters', ADMIN, { display_name: 'Err Details Name', email: 'not-an-email' }));
   add('POST recruiters: EXEC forbidden', 403, 'forbidden', undefined, () => send('POST', '/api/admin/recruiters', EXEC, { display_name: 'Err Details Name' }));
   add('DELETE recruiter: not found', 404, 'not_found', undefined, () => send('DELETE', '/api/admin/recruiters/2147483646', ADMIN));
@@ -1556,14 +1565,20 @@ describe('error_details[]: every errors[] response carries the same problems as 
     assert.equal(promote.statusCode, 200, promote.body); assert.ok(!('error_details' in promote.json()));
   });
 
-  it('reopen while the cycle is open -> 409 cycle_open; void: forbidden / cycle_closed / already_voided / note too long', async () => {
+  it('reopen while the cycle is open -> 409 cycle_open; void: forbidden (EXEC) / cycle_closed / already_voided / note too long', async () => {
     await cleanup();
     await q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase, updated_by) VALUES (@s, @d, N'Err Level', 3, 'Test', N'test')`, { s: hrStore, d: dept });
     const v = await mk(ADMIN, { department: dept, level: 'Err Level', position_title: 'Err Void Position' }); assert.equal(v.statusCode, 201, v.body);
     const id = v.json().vacancy_id;
     const reopen = await send('POST', `/api/vacancies/${id}/reopen`, ADMIN, { ...INFO });
     assert.equal(reopen.statusCode, 409); assert.deepEqual(codes(reopen), ['cycle_open']); assert.equal(reopen.json().error, 'cycle_open');
-    const forb = await send('POST', `/api/vacancies/${id}/void`, TA, { note: 'because' }); assert.equal(forb.statusCode, 403); assert.deepEqual(codes(forb), ['forbidden']);
+    // canVoid = HR_STORE / AREA_HR / TA / ADMIN, so TA may void (200); EXEC is read-only and is refused by the role check (before any store or cycle check)
+    const forb = await send('POST', `/api/vacancies/${id}/void`, EXEC, { note: 'because' });
+    assert.equal(forb.statusCode, 403); assert.deepEqual(forb.json(), { error: 'forbidden', message: VOID_MSG.forbidden, error_details: [{ code: 'forbidden' }] });
+    // nothing was voided: the cycle is still open and not voided, and ADMIN can still void it below
+    const after = (await app.inject({ url: `/api/vacancies/${id}/cycles`, headers: as(ADMIN) })).json().rows as { voided_at: string | null; closed_at: string | null }[];
+    assert.ok(after.length >= 1 && after.every(c => !c.voided_at && !c.closed_at), JSON.stringify(after));
+    assert.equal((await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json().is_open, true);
     const tooLong = await send('POST', `/api/vacancies/${id}/void`, ADMIN, { note: 'x'.repeat(301) }); assert.equal(tooLong.statusCode, 422); assert.deepEqual(tooLong.json().error_details, [{ code: 'text_too_long', field: 'note', params: { max: 300 } }]);
     const ok = await send('POST', `/api/vacancies/${id}/void`, ADMIN, { note: 'created by mistake' }); assert.equal(ok.statusCode, 200, ok.body);
     const again = await send('POST', `/api/vacancies/${id}/void`, ADMIN, { note: 'again' }); assert.equal(again.statusCode, 409); assert.deepEqual(codes(again), ['already_voided']); assert.equal(again.json().error, 'already_voided');
