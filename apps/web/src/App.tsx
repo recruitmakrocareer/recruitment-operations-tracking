@@ -15,7 +15,7 @@ import { FilterToolbar, type FilterChip, type FilterField } from './components/F
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CheckCircle2, Download, Info, Loader2 } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { InfoTip } from '@/components/ui/tooltip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -149,7 +149,7 @@ export default function App() {
           {hasDash && <button aria-current={view === 'dash' ? 'page' : undefined} className={view === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>{T.nav.dash}</button>}
           {me.can_config_owners && <button aria-current={view === 'owners' ? 'page' : undefined} className={view === 'owners' ? 'on' : ''} onClick={() => setTab('owners')}>{T.nav.owners}</button>}</nav>
         <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>{T.switchUser}</button>}<DataStatus live={live} at={updatedAt} onRefresh={() => setTick(t => t + 1)} />
-          <span><b>{me.name}</b> · <span className="scope">{scopeText(me.stores, me.stores?.length === 1 ? hdrStores.find(x => x.code === me.stores![0])?.name : undefined)}</span></span>
+          {(() => { const sc = scopeText(me.stores, me.stores?.length === 1 ? hdrStores.find(x => x.code === me.stores![0])?.name : undefined); return <span className="whoname"><b>{me.name}</b> · <span className="scope" title={sc}>{sc}</span></span>; })()}
         </span>
       </header>
       <main>{view === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : view === 'dash' ? <Dash me={me} tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} /> : <Owners me={me} />}</main>
@@ -221,16 +221,16 @@ function Owners({ me }: { me: Me }) {
         </div>
         {master.unlisted.length > 0 && <div className="warn">{T.owners.unlistedWarn(master.unlisted.map(u => `${u.display_name} (${u.vacancies})`).join(', '))}</div>}
       </div>
-      <div className="tablewrap" style={{ marginBottom: 16 }}><table><thead><tr><th>{T.owners.colName}</th><th>{T.owners.colEmail}</th>
-        <th><span className="inline-flex items-center gap-1">{T.owners.colUsage}<Tooltip><TooltipTrigger asChild><button type="button" className="infobtn hit" aria-label={T.owners.usageInfo}><Info className="size-3.5" aria-hidden="true" /></button></TooltipTrigger><TooltipContent className="max-w-xs whitespace-normal">{T.owners.usageTip}</TooltipContent></Tooltip></span></th>
+      <div className="tablewrap" style={{ marginBottom: 16 }}><table className="cardtbl"><thead><tr><th>{T.owners.colName}</th><th>{T.owners.colEmail}</th>
+        <th><span className="inline-flex items-center gap-1">{T.owners.colUsage}<InfoTip trigger={<button type="button" className="infobtn hit" aria-label={T.owners.usageInfo}><Info className="size-3.5" aria-hidden="true" /></button>}>{T.owners.usageTip}</InfoTip></span></th>
         <th>{T.owners.colOwnerOf}</th><th>{T.owners.colState}</th><th></th></tr></thead>
         <tbody>{master.rows.map(r => { const ed = editing?.id === r.recruiter_id ? editing : null; const k = `r${r.recruiter_id}`;
           return <tr key={r.recruiter_id} className={r.is_active ? '' : 'inactive'}>
-            <td>{ed ? <input value={ed.name} aria-label={T.owners.colName} maxLength={100} onChange={e => setEditing({ ...ed, name: e.target.value })} /> : <span className="trunc" title={r.display_name}>{r.display_name}</span>}</td>
-            <td>{ed ? <input value={ed.email} aria-label={T.owners.colEmail} maxLength={256} onChange={e => setEditing({ ...ed, email: e.target.value })} /> : <span className="trunc" title={r.email ?? ''}>{r.email ?? '-'}</span>}</td>
-            <td className="usage" title={T.owners.usageTip}>{T.owners.usage(r.open_vacancies, r.vacancies)}</td><td>{r.owner_departments}</td>
-            <td><Badge variant={r.is_active ? 'success-light' : 'warning-light'}>{r.is_active ? T.owners.active : T.owners.inactive}</Badge></td>
-            <td className="rowbtns">{ed
+            <td data-label={T.owners.colName}>{ed ? <input value={ed.name} aria-label={T.owners.colName} maxLength={100} onChange={e => setEditing({ ...ed, name: e.target.value })} /> : <span className="trunc" title={r.display_name}>{r.display_name}</span>}</td>
+            <td data-label={T.owners.colEmail}>{ed ? <input value={ed.email} aria-label={T.owners.colEmail} maxLength={256} onChange={e => setEditing({ ...ed, email: e.target.value })} /> : <span className="trunc" title={r.email ?? ''}>{r.email ?? '-'}</span>}</td>
+            <td className="usage" data-label={T.owners.colUsage} title={T.owners.usageTip}>{T.owners.usage(r.open_vacancies, r.vacancies)}<span className="cardonly"><InfoTip trigger={<button type="button" className="infobtn hit" aria-label={T.owners.usageInfo}><Info className="size-3.5" aria-hidden="true" /></button>}>{T.owners.usageTip}</InfoTip></span></td><td data-label={T.owners.colOwnerOf}>{r.owner_departments}</td>
+            <td data-label={T.owners.colState}><Badge variant={r.is_active ? 'success-light' : 'warning-light'}>{r.is_active ? T.owners.active : T.owners.inactive}</Badge></td>
+            <td className="rowbtns" data-label="">{ed
               ? <><Button disabled={busy === k} onClick={() => act(k, async () => { const x = await api.updateRecruiter(r.recruiter_id, { display_name: ed.name, email: ed.email }); setEditing(null); return x.renamed_vacancies ? T.owners.renamed(x.display_name, x.renamed_vacancies) : T.owners.saved; })}>{T.common.save}</Button> <Button variant="secondary" onClick={() => setEditing(null)}>{T.common.cancel}</Button></>
               : <><Button variant="secondary" onClick={() => setEditing({ id: r.recruiter_id, name: r.display_name, email: r.email ?? '' })}>{T.owners.edit}</Button>{' '}
                 <Button variant="secondary" disabled={busy === k} onClick={() => act(k, async () => { await api.updateRecruiter(r.recruiter_id, { is_active: !r.is_active }); return T.owners.toggled(!!r.is_active, r.display_name); })}>{r.is_active ? T.owners.deactivate : T.owners.activate}</Button>{' '}
@@ -247,14 +247,14 @@ function Owners({ me }: { me: Me }) {
         </div>
         {summary && <div className={summary.fail ? 'err' : 'ok'} role="status" onClick={() => setSummary(null)}>{T.owners.summary(summary.ok, summary.fail)}{summary.fail > 0 && <> · {T.owners.failedRows}</>}</div>}
       </div>
-      <div className="tablewrap"><table><thead><tr><th>{T.owners.colDept}</th><th>{T.owners.colAll}</th><th>{T.owners.colUnassigned}</th><th>{T.owners.colOwner}</th><th></th></tr></thead>
+      <div className="tablewrap"><table className="cardtbl"><thead><tr><th>{T.owners.colDept}</th><th>{T.owners.colAll}</th><th>{T.owners.colUnassigned}</th><th>{T.owners.colOwner}</th><th></th></tr></thead>
         <tbody>{shown.length === 0 && <tr><td colSpan={5}>{T.owners.noMatch}</td></tr>}
           {shown.map(r => { const cur = current(r); const changed = cur !== (r.recruiter ?? ''); const res = result[r.department];
-          return <tr key={r.department} className={res?.state === 'fail' ? 'rowfail' : changed ? 'rowchanged' : ''} data-dept={r.department} data-state={res?.state}><td><span className="trunc" title={r.department}>{r.department}</span></td><td>{r.vacancies}</td><td>{r.unassigned}</td>
-            <td><RecruiterSelect className="qe" value={cur} options={data.recruiters} onChange={v => setDraft({ ...draft, [r.department]: v ?? '' })} />{r.recruiter_unlisted && cur === r.recruiter && <Unlisted />}
+          return <tr key={r.department} className={res?.state === 'fail' ? 'rowfail' : changed ? 'rowchanged' : ''} data-dept={r.department} data-state={res?.state}><td data-label={T.owners.colDept}><span className="trunc" title={r.department}>{r.department}</span></td><td data-label={T.owners.colAll}>{r.vacancies}</td><td data-label={T.owners.colUnassigned}>{r.unassigned}</td>
+            <td data-label={T.owners.colOwner}><RecruiterSelect className="qe" value={cur} options={data.recruiters} onChange={v => setDraft({ ...draft, [r.department]: v ?? '' })} />{r.recruiter_unlisted && cur === r.recruiter && <Unlisted />}
               {r.recruiter && r.acting_name && <div><small>{T.owners.setBy(r.acting_name)}</small></div>}
               {res && <div role={res.state === 'fail' ? 'alert' : 'status'} className={`rowmsg ${res.state}`}>{res.msg}</div>}</td>
-            <td><Button disabled={!changed || busy !== ''} onClick={() => saveRow(r.department)}>{T.owners.saveRow}</Button></td></tr>; })}
+            <td data-label=""><Button disabled={!changed || busy !== ''} onClick={() => saveRow(r.department)}>{T.owners.saveRow}</Button></td></tr>; })}
         </tbody></table></div>
     </>
   );
@@ -493,9 +493,9 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const closedOf = (r: Row) => r.row_type === 'closed' || r.is_open === false;
   const noEdit = (r: Row) => ({ title: closedOf(r) ? T.list.closedNoEdit : undefined, onClick: stop });
   const cols: GridColumn<Row>[] = [
-    { id: 'store', header: T.grid.store.head, tip: T.grid.store.tip, sortKey: 'store', width: '11%', cell: r => <><span className="trunc" title={r.store_name}>{r.store_name}</span><small>{r.store_code}</small></> },
+    { id: 'store', header: T.grid.store.head, tip: T.grid.store.tip, sortKey: 'store', width: '11%', cell: r => <div className="cellval"><span className="trunc" title={r.store_name}>{r.store_name}</span><small>{r.store_code}</small></div> },
     { id: 'department', header: T.grid.department.head, tip: T.grid.department.tip, sortKey: 'department', width: '9%', cell: r => r.department },
-    { id: 'position', header: T.grid.position.head, tip: T.grid.position.tip, sortKey: 'position', width: '20%', cell: r => <><span className="trunc" title={r.position_title}>{r.position_title}</span>{r.row_type === 'open' && r.vacancy_reason && <div className="opened-info">{(T.reasonShort as Record<string, string>)[r.vacancy_reason] ?? r.vacancy_reason}{r.requested_start_date ? T.list.startFrom(fmtDmy(r.requested_start_date)) : ''}</div>}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => dqText(d.code, d.message_th)).join(' · ')}</div>}</> },
+    { id: 'position', header: T.grid.position.head, tip: T.grid.position.tip, sortKey: 'position', width: '20%', cell: r => <div className="cellval"><span className="trunc" title={r.position_title}>{r.position_title}</span>{r.row_type === 'open' && r.vacancy_reason && <div className="opened-info">{(T.reasonShort as Record<string, string>)[r.vacancy_reason] ?? r.vacancy_reason}{r.requested_start_date ? T.list.startFrom(fmtDmy(r.requested_start_date)) : ''}</div>}{r.dq.length > 0 && <div className="dq">⚠ {r.dq.map((d: Row) => dqText(d.code, d.message_th)).join(' · ')}</div>}</div> },
     { id: 'level', header: T.grid.level.head, tip: T.grid.level.tip, sortKey: 'level', width: '11%', cell: r => r.level },
     { id: 'plan', header: T.grid.plan.head, tip: T.grid.plan.tip, sortKey: 'plan', width: '19%', cellProps: r => (r.row_type === 'filled' ? {} : noEdit(r)),
       cell: r => (r.row_type === 'filled' ? '-' : closedOf(r) ? planText(r.fulfillment_plan) : quickSelect(r, 'fulfillment_plan')) },
@@ -532,7 +532,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
           {(lk?.stores ?? []).filter(x => me.stores?.includes(x.code)).map(x => <Button key={x.code} size="sm" variant={f.store === x.code ? 'default' : 'secondary'} aria-pressed={f.store === x.code} title={`${x.code} ${x.name}`} onClick={() => pickStore(x.code)}><b>{x.code}</b>&nbsp;<span className="trunc">{x.name}</span></Button>)}
           <button type="button" className={`ml-2 text-sm underline underline-offset-2 hover:text-primary ${allScope ? 'font-semibold text-primary' : 'text-muted-foreground'}`} aria-pressed={allScope} title={biParts(AREA.all).sub} onClick={() => pickStore('')}>{biParts(AREA.all).main}</button>
         </div></div>}
-      {canConfirm && !isArea && <div className="storebox"><b>{confirmStore ? T.list.storeLine(confirmStore, confirmInfo?.name) : T.list.openTitle}</b></div>}
+      {canConfirm && !isArea && <div className="storebox"><b className="trunc" title={confirmStore ? T.list.storeLine(confirmStore, confirmInfo?.name) : T.list.openTitle}>{confirmStore ? T.list.storeLine(confirmStore, confirmInfo?.name) : T.list.openTitle}</b></div>}
       {me.role === 'TA' && <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={T.quick.group} title={T.quick.hint}>{QUICK.map(q => { const on = Object.entries(q.set).every(([k, v]) => f[k as keyof typeof f] === v);
         const n = facets ? (q.status ? facets.by_status[q.status] ?? 0 : facets.no_recruiter) : null; const label = q.status ? codeParts(q.status).main : T.quick.noRecruiter;
         return <Button key={q.id} size="sm" variant={on ? 'default' : 'secondary'} className={`rounded-full max-[900px]:min-h-11 ${n === 0 && !on ? 'opacity-60' : ''}`} aria-pressed={on} data-count={n ?? undefined}
@@ -607,6 +607,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
   const [reopening, setReopening] = useState<Row | null>(null);
   const [voidAsk, setVoidAsk] = useState(false);
   const [reported, setReported] = useState<{ created: Row; info: Row } | null>(null); // set after a vacancy was reported: the drawer shows what was saved
+  useEffect(() => { if (reported) toast.dismiss('fb'); }, [reported]); // the summary panel is the confirmation: the toast would sit on top of its Done button on a phone
   const [notes, setNotes] = useState<Row[]>([]);
   const [note, setNote] = useState('');
   const loadNotes = useCallback(() => { if (row && me.can_comment) api.comments(row.vacancy_id).then(r => setNotes(r.rows)).catch(() => setNotes([])); }, [row, me.can_comment]);

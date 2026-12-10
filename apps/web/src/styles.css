@@ -196,3 +196,49 @@ main,.card{min-width:0}
 /* round-2: store picker chip with a very long name shrinks and ellipsises inside the screen */
 .areapick button{display:inline-flex;align-items:center;min-width:0;max-width:100%}
 .areapick button .trunc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== round 2b: phone / tablet layout fixes ===== */
+/* desktop: icon buttons and the refresh pill are at least 24 x 24 */
+@media(min-width:901px){.hit{min-width:24px;min-height:24px}}
+/* card cells (phone / tablet): store code on the same line as the store name; reason text uses the full width and breaks only between words */
+.cellval{min-width:0;flex:1 1 auto}
+.cellval .opened-info{overflow-wrap:normal;word-break:normal}
+@media(max-width:900px){
+  table.dt .cellval .trunc{display:inline}
+  table.dt .cellval small{display:inline;margin-left:6px}
+  table.dt .cellval .opened-info{display:block;margin-top:2px}
+  .drawer{padding-bottom:96px} /* room for a toast under the last control */
+  /* header: the icon-button hit area never reaches over the tabs; rows keep a gap */
+  header{row-gap:8px}
+  header .hit{margin:0}
+  .who{max-width:100%;min-width:0}
+  .whoname{display:flex;gap:4px;min-width:0;max-width:100%}
+  .whoname .scope{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .storebox b.trunc{min-width:0;flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* sticky header takes ~20% of a phone screen: it scrolls away on small phones */
+@media(max-width:480px){header{position:static}}
+/* ⓘ in a KPI card: its hit area grows to the right / up / down only, so it never covers the title */
+@media(max-width:900px){.tile .hit{margin:-14px -14px -14px 0}}
+/* owners: buttons of a row keep >= 8px between them */
+.rowbtns button{margin:0 8px 4px 0}
+/* Recruiter list + Default Owner tables become one card per row on a phone: every column (Default Owner, Save) is visible without sideways scrolling */
+@media(max-width:600px){
+  .cardtbl thead{position:absolute;left:-9999px}
+  .cardtbl,.cardtbl tbody,.cardtbl tr,.cardtbl td{display:block;width:100%}
+  .cardtbl tr{border:1px solid var(--line);border-radius:var(--r);margin:10px 0;padding:6px 4px;background:#fff}
+  .cardtbl td{border:0;padding:5px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .cardtbl td[data-label]:not([data-label=""])::before{content:attr(data-label);flex:0 0 38%;max-width:38%;color:var(--mut);font-size:var(--fs-s)}
+  .cardtbl td[colspan]::before{display:none}
+  .cardtbl td .trunc{display:inline;white-space:normal;overflow:visible;overflow-wrap:anywhere;word-break:break-all;min-width:0;flex:1}
+  .cardtbl td select,.cardtbl td input{flex:1 1 0;min-width:0;max-width:none}
+  .cardtbl .rowbtns{display:flex}
+  .cardtbl .rowbtns button{margin:0}
+  tr.rowchanged td,tr.rowfail td{background:none}
+  tr.rowchanged{background:var(--yellow-l)}tr.rowfail{background:var(--red-l);box-shadow:inset 4px 0 0 var(--red)}
+}
+
+/* the column-header ⓘ is hidden when the table becomes cards: the usage value carries its own ⓘ there */
+.cardonly{display:none}
+@media(max-width:600px){.cardtbl .cardonly{display:inline-flex}}
+.storebox{min-width:0;max-width:100%}

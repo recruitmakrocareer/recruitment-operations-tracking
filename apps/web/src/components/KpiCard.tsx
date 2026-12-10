@@ -1,7 +1,7 @@
 // KPI cards composed from shadcn/ui Card + Skeleton primitives.
 import type { KeyboardEvent, ReactNode } from 'react';
 import { ChevronRight, Info } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { InfoTip } from '@/components/ui/tooltip';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -28,8 +28,8 @@ export function KpiCard({ label, value, unit, loading, tone = 'blue', basis, hin
     onClick && 'cursor-pointer hover:border-primary hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40');
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } };
   return <Card className={className} aria-busy={loading || undefined} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick} onKeyDown={onClick ? onKeyDown : undefined}>
-    <CardHeader className="gap-1 p-4 pb-1"><CardTitle className="flex items-start justify-between gap-1 break-words text-xs font-medium text-muted-foreground"><span className="min-w-0" title={typeof label === 'string' ? label : undefined}>{label}</span>
-      {info && <Tooltip><TooltipTrigger asChild><button type="button" aria-label={infoLabel} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} className="hit shrink-0 rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"><Info className="size-3.5" aria-hidden="true" /></button></TooltipTrigger><TooltipContent className="max-w-xs whitespace-normal">{info}</TooltipContent></Tooltip>}</CardTitle></CardHeader>
+    <CardHeader className="gap-1 p-4 pb-1"><CardTitle className="flex items-start justify-between gap-2 break-words text-xs font-medium text-muted-foreground"><span className="min-w-0" title={typeof label === 'string' ? label : undefined}>{label}</span>
+      {info && <InfoTip trigger={<button type="button" aria-label={infoLabel} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} className="hit shrink-0 rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"><Info className="size-3.5" aria-hidden="true" /></button>}>{info}</InfoTip>}</CardTitle></CardHeader>
     <CardContent className="flex flex-col gap-1 p-4 pt-1">
       {body}
       {!loading && basis && <small title={typeof basis === 'string' ? basis : undefined} className="block break-words text-[11px] leading-snug text-muted-foreground">{basis}</small>}

@@ -9,7 +9,7 @@ export function BarCard({ title, items, color, empty }: { title: ReactNode; item
   const mx = Math.max(1, ...items.map(i => i.value));
   return <Card>
     <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
-    <CardContent className="flex flex-col gap-0.5">
+    <CardContent className="flex flex-col gap-2">
       {items.length === 0 && <small className="text-muted-foreground">{empty}</small>}
       {items.map(i => <button key={i.key} type="button" onClick={i.drill} title={T.common.clickToOpen}
         className="flex w-full items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-left text-xs hover:bg-secondary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
