@@ -242,3 +242,6 @@ main,.card{min-width:0}
 .cardonly{display:none}
 @media(max-width:600px){.cardtbl .cardonly{display:inline-flex}}
 .storebox{min-width:0;max-width:100%}
+/* header tabs keep their natural width (text never spills); when the row is full (ADMIN: 3 tabs at phone width) the last tab wraps to a 2nd row, otherwise one row as before */
+nav{flex-wrap:wrap;row-gap:8px}
+nav button{flex:0 0 auto;white-space:nowrap}

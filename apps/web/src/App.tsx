@@ -601,7 +601,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
   const [draft, setDraft] = useState<Row>(prefill ?? {});
   const [err, setErr] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [addBudget, setAddBudget] = useState(true); const [makeVacancy, setMakeVacancy] = useState(true); const [budgetHc, setBudgetHc] = useState('1');
+  const [addBudget, setAddBudget] = useState(false); const [makeVacancy, setMakeVacancy] = useState(true); const [budgetHc, setBudgetHc] = useState('1');
   const [audit, setAudit] = useState<Row[]>([]);
   const [cycles, setCycles] = useState<Row[]>([]);
   const [reopening, setReopening] = useState<Row | null>(null);

@@ -19,7 +19,11 @@ const owners = { rows: Array.from({ length: 6 }, (_, i) => ({ department: 'Depar
 const master = { rows: [{ recruiter_id: 1, display_name: 'Somchai', email: 'somchai.very.long.address@cpaxtra.co.th', is_active: 1, vacancies: 3, open_vacancies: 2, owner_departments: 1 }, { recruiter_id: 2, display_name: 'Old', email: 'o@x.co', is_active: 0, vacancies: 1, open_vacancies: 0, owner_departments: 0 }], unlisted: [] };
 const ROLES = { HR_STORE: { stores: ['001'], editable: [], can_report_vacancy: true, can_add_position: false, can_comment: true, can_config_owners: false, can_reopen: true, can_void: true, status_edit: { external: false, internal: true } },
   AREA_HR: { stores: ['001'], editable: [], can_report_vacancy: true, can_add_position: false, can_comment: true, can_config_owners: false, can_reopen: true, can_void: true, status_edit: { external: false, internal: true } },
-  ADMIN: { stores: null, editable: ['fulfillment_plan', 'recruiter'], can_report_vacancy: true, can_add_position: true, can_comment: true, can_config_owners: true, can_reopen: true, can_void: true, status_edit: { external: true, internal: true } } };
+  ADMIN: { stores: null, editable: ['fulfillment_plan', 'recruiter'], can_report_vacancy: true, can_add_position: true, can_comment: true, can_config_owners: true, can_reopen: true, can_void: true, status_edit: { external: true, internal: true } },
+  TA: { stores: null, editable: ['recruiter'], can_report_vacancy: false, can_add_position: false, can_comment: true, can_config_owners: false, can_reopen: true, can_void: true, status_edit: { external: true, internal: true } },
+  EXEC: { stores: null, editable: [], can_report_vacancy: false, can_add_position: false, can_comment: false, can_config_owners: false, can_reopen: false, can_void: false, status_edit: { external: false, internal: false } } };
+const EMAIL = { TA: 'ta@demo.local', EXEC: 'exec@demo.local' }; // mock identities only, no real login
+
 const WIDTHS = [375, 768, 1280, 1920];
 const out = []; let failed = 0; let shots = 0;
 
@@ -53,7 +57,7 @@ async function run(role, perms, w) {
   const info = (n, extra) => L.push(`info ${tag} ${n} :: ${extra}`);
   const ctx = await browser.newContext({ viewport: { width: w, height: w < 600 ? 800 : 900 }, hasTouch: w < 900 }); const pg = await ctx.newPage(); pg.setDefaultTimeout(6000);
   await pg.route('**/api/**', async r => { const u = new URL(r.request().url()); const j = o => r.fulfill({ json: o }); if (u.pathname.endsWith('/events')) return r.abort();
-    if (u.pathname === '/api/me') return j({ email: 'u@x.co', name: role, role, ...perms }); if (u.pathname === '/api/lookups') return j(lk); if (u.pathname === '/api/kpi') return j(kpi);
+    if (u.pathname === '/api/me') return j({ email: EMAIL[role] || 'u@x.co', name: role, role, ...perms }); if (u.pathname === '/api/lookups') return j(lk); if (u.pathname === '/api/kpi') return j(kpi);
     if (u.pathname === '/api/admin/owners') return j(owners); if (u.pathname === '/api/admin/recruiters') return j(master);
     if (u.pathname === '/api/budget/summary') return j({ budget_hc: 10, open_vacancy_hc: 4, no_budget_hc: 1, vacancy_rate: 0.4, over_budget_groups: 0, by_level: [] }); if (u.pathname === '/api/budget/no-budget') return j({ groups: 0, open_vacancy_hc: 0, rows: [] });
     if (u.pathname === '/api/admin/voids') return j({ days: 90, total: 0, by_store: [], recent: [] });
@@ -97,6 +101,15 @@ async function run(role, perms, w) {
     await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label], .areapick, [data-testid=list]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(400);
     if (role === 'AREA_HR') { await audit('store picker'); await snap('picker', true); await pg.locator('.areapick button').first().click(); await pg.waitForSelector('td[data-label]', { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(300); }
     await audit('list'); await snap('list', true);
+    // header tabs: the text stays inside every tab button (scrollWidth <= clientWidth), at every width, for every role
+    { const tb = await pg.evaluate(() => [...document.querySelectorAll('header nav button')].map(b => ({ t: b.textContent.trim().slice(0, 14), w: Math.round(b.getBoundingClientRect().width * 10) / 10, over: b.scrollWidth - b.clientWidth })));
+      log(tb.length > 0 && tb.every(x => x.over <= 0), 'header tabs: text inside each tab button (scrollWidth <= clientWidth)', tb.map(x => `${x.t} ${x.w}px over ${x.over}`).join('; ')); }
+    // header tabs: no tab overlaps another, none crosses the screen edge, every tab is >= 44px high at <=768px (ADMIN: the settings tab may sit on a 2nd row)
+    { const tr = await pg.evaluate(mobile => { const bs = [...document.querySelectorAll('header nav button')].map(b => ({ t: b.textContent.trim().slice(0, 14), r: b.getBoundingClientRect() })); const bad = [];
+        bs.forEach((x, i) => { if (x.r.left < -0.5 || x.r.right > innerWidth + 0.5) bad.push(`${x.t} outside screen ${Math.round(x.r.left)}..${Math.round(x.r.right)} of ${innerWidth}`); if (mobile && x.r.height < 43.5) bad.push(`${x.t} height ${Math.round(x.r.height)}`);
+          bs.slice(i + 1).forEach(y => { if (!(x.r.right <= y.r.left + 0.5 || y.r.right <= x.r.left + 0.5 || x.r.bottom <= y.r.top + 0.5 || y.r.bottom <= x.r.top + 0.5)) bad.push(`${x.t} overlaps ${y.t}`); }); });
+        const rows = new Set(bs.map(x => Math.round(x.r.top))).size; return { bad, rows, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }, mobile);
+      log(tr.bad.length === 0 && tr.over <= 0, 'header tabs: no overlap, inside the screen, >= 44px high (<=768px), page not wider than the screen', `${tr.bad.join('; ') || 'ok'}; tab rows ${tr.rows}; page overflow ${tr.over}px`); }
     // header: sticky or not, height, store name on one line (ellipsis + title)
     const hd = await pg.evaluate(() => { const h = document.querySelector('header'); const sc = document.querySelector('header .scope'); const sb = document.querySelector('.storebox b'); const lh = e => parseFloat(getComputedStyle(e).lineHeight) || 18;
       return { pos: getComputedStyle(h).position, hh: Math.round(h.getBoundingClientRect().height), sch: sc ? Math.round(sc.getBoundingClientRect().height) : 0, scl: sc ? lh(sc) : 18, title: sc ? sc.title : '', sbh: sb ? Math.round(sb.getBoundingClientRect().height) : 0, sbl: sb ? lh(sb) : 18, sbt: sb ? sb.title : '' }; });
