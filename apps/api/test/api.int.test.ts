@@ -1315,7 +1315,7 @@ describe('list facets (?facets=1): TA quick-chip counts', () => {
   });
 
   it('no_recruiter == list recruiter=__none__&open=1 under the other filters; the recruiter / open filters themselves are ignored', async () => {
-    for (const extra of ['', `store=${hrStore}`, 'status=Recruiting']) {
+    for (const extra of ['', `store=${hrStore}`, 'level=Section%20Manager']) {
       const f = await get(TA, `facets=1${extra ? `&${extra}` : ''}`);
       const l = await get(TA, `recruiter=__none__&open=1${extra ? `&${extra}` : ''}`);
       assert.equal(f.facets.no_recruiter, l.rows.length, extra);
@@ -1352,5 +1352,121 @@ describe('list facets (?facets=1): TA quick-chip counts', () => {
       assert.equal(vd.statusCode, 200, vd.body);
       assert.equal((await get(TA, `facets=1&store=${hrStore}&q=Facet`)).facets.total, 0, 'voided cycle not counted');
     } finally { await setFlag(0); }
+  });
+});
+
+/**
+ * Facet definitions (fixed):
+ *  - by_status: ignores only `status`; recruiter, open and every other filter still apply.
+ *  - no_recruiter: ignores status / recruiter / open, forces recruiter=__none__ + open=1; every other filter still applies.
+ * The fixture is created here (own run-unique department, 2 stores in 2 regions, mixed statuses, one assigned recruiter, one closed position),
+ * so the numbers never depend on demo data. The filter sets are asserted to give DIFFERENT numbers before they are used.
+ */
+describe('list facets: no_recruiter ignores the status chip; by_status keeps recruiter / open', () => {
+  const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th';
+  type F = { total: number; by_status: Record<string, number>; no_recruiter: number };
+  const get = async (qs: string) => (await app.inject({ url: `/api/vacancies?${qs}`, headers: as(TA) })).json() as { rows: any[]; total: number; facets: F };
+  const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+  const CHIP_STATUSES = ['__none__', 'Recruiting', 'Review CV', 'Interview', 'Hiring', 'Onboarding'];
+  const tag = uniq(); const DEPT = `Test Dept NR ${tag}`; let A = '', B = '', regionA = '', recruiter = '';
+  let sets: { name: string; qs: string; noRecruiter: number; mixed: boolean }[] = [];
+
+  const open = async (store: string, level: string, title: string, plan?: string, status?: string) => {
+    const r = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(ADMIN), payload: { store_code: store, department: DEPT, level, position_title: title, ...INFO } });
+    assert.equal(r.statusCode, 201, r.body); const id = r.json().vacancy_id as number;
+    const patch = async (who: string, changes: Record<string, unknown>) => {
+      const row = (await app.inject({ url: `/api/vacancies/${id}`, headers: as(ADMIN) })).json();
+      const res = await app.inject({ method: 'PATCH', url: `/api/vacancies/${id}`, headers: as(who), payload: { acting_name: 'Test User', row_version: row.row_version, changes } });
+      assert.equal(res.statusCode, 200, res.body);
+    };
+    if (plan) await patch(ADMIN, { fulfillment_plan: plan });
+    if (status) await patch(TA, { recruitment_status: status });
+    return { id, patch };
+  };
+
+  before(async () => {
+    recruiter = 'Facet Recruiter ' + tag; await ensureRecruiter(recruiter);
+    const st = (await (await getPool()).request().query(`SELECT store_code, regional_group FROM core.store WHERE regional_group IS NOT NULL ORDER BY store_code`)).recordset;
+    const a = st[0]; const b = st.find(x => x.regional_group !== a.regional_group); assert.ok(b, 'needs two stores in two regions');
+    A = String(a.store_code).trim(); B = String(b.store_code).trim(); regionA = a.regional_group;
+    const E = 'External Recruit';
+    // store A (region A): 4 open, no recruiter, statuses none / Recruiting / Review CV / Interview
+    await open(A, 'Test Level 1', `Alpha ${tag}`);
+    await open(A, 'Test Level 2', `Alpha ${tag}`, E, 'Recruiting');
+    await open(A, 'Test Level 3', `Alpha ${tag}`, E, 'Review CV');
+    await open(A, 'Test Level 4', `Alpha ${tag}`, E, 'Interview');
+    // store A: one open WITH a recruiter, one closed without recruiter (both leave no_recruiter alone, but change by_status under recruiter / open)
+    const withRec = await open(A, 'Test Level 5', `Alpha ${tag}`, E, 'Recruiting'); await withRec.patch(TA, { recruiter });
+    await open(A, 'Test Level 6', `Alpha ${tag}`, E, 'Recruiting').then(v => v.patch(TA, { recruitment_status: 'Closed' }));
+    // store B (another region): 2 open, no recruiter
+    await open(B, 'Test Level 7', `Beta ${tag}`, E, 'Hiring');
+    await open(B, 'Test Level 8', `Beta ${tag}`, E, 'Onboarding');
+    sets = [
+      { name: 'department only (A + B)', qs: `q=${encodeURIComponent(DEPT)}`, noRecruiter: 6, mixed: true },
+      { name: 'store A', qs: `q=${encodeURIComponent(DEPT)}&store=${A}`, noRecruiter: 4, mixed: true },
+      { name: 'store B', qs: `q=${encodeURIComponent(DEPT)}&store=${B}`, noRecruiter: 2, mixed: false },
+      { name: 'search "Alpha"', qs: `q=${encodeURIComponent('Alpha ' + tag)}`, noRecruiter: 4, mixed: true },
+      { name: 'region of A + level 2', qs: `q=${encodeURIComponent(DEPT)}&region=${encodeURIComponent(regionA)}&level=${encodeURIComponent('Test Level 2')}`, noRecruiter: 1, mixed: false },
+    ];
+  });
+
+  it('fixture: the filter sets give DIFFERENT no_recruiter numbers (so the other filters are shown to matter)', async () => {
+    const got: number[] = [];
+    for (const s of sets) {
+      const l = await get(`recruiter=__none__&open=1&${s.qs}`);
+      assert.equal(l.rows.length, s.noRecruiter, `${s.name}: fixture number`); got.push(l.rows.length);
+      assert.ok(l.rows.every(r => !r.recruiter && r.is_open), `${s.name}: only open positions without a Recruiter`);
+    }
+    assert.ok(got[0] > got[1] && got[1] > got[2], `all / store A / store B differ: ${got.slice(0, 3)}`);
+    assert.notEqual(got[0], got[3], 'search changes the number');
+    assert.ok(new Set(got).size >= 4, `at least 4 distinct values: ${got}`);
+    // the two regions really differ
+    assert.ok((await get(`q=${encodeURIComponent(DEPT)}&region=${encodeURIComponent(regionA)}`)).rows.length < (await get(`q=${encodeURIComponent(DEPT)}`)).rows.length, 'region filter narrows');
+  });
+
+  it('no_recruiter is the same for every status the chips use (and with no status), and equals the list recruiter=__none__&open=1 without status', async () => {
+    for (const s of sets) {
+      const base = await get(`facets=1&${s.qs}`);
+      assert.equal(base.facets.no_recruiter, s.noRecruiter, `${s.name}: no status`);
+      for (const st of CHIP_STATUSES) {
+        const g = await get(`facets=1&${s.qs}&status=${encodeURIComponent(st)}`);
+        assert.equal(g.facets.no_recruiter, base.facets.no_recruiter, `${s.name}: status=${st} must not change No Recruiter`);
+      }
+      assert.equal((await get(`facets=1&${s.qs}&status=`)).facets.no_recruiter, base.facets.no_recruiter, `${s.name}: status filter removed again`);
+      const list = await get(`${s.qs}&recruiter=__none__&open=1`);
+      assert.equal(base.facets.no_recruiter, list.rows.length, `${s.name}: == list rows (recruiter=__none__, open=1, no status)`);
+      // recruiter / open sent by the user are ignored (definition), alone and together with a status
+      for (const extra of ['recruiter=Someone', 'recruiter=__none__', `recruiter=${encodeURIComponent(recruiter)}`, 'open=0', 'open=1', 'recruiter=Someone&open=0', `recruiter=${encodeURIComponent(recruiter)}&open=0&status=Recruiting`]) {
+        assert.equal((await get(`facets=1&${s.qs}&${extra}`)).facets.no_recruiter, base.facets.no_recruiter, `${s.name}: ${extra} ignored`);
+      }
+    }
+  });
+
+  it('by_status: sums to total, ignores only status, still uses recruiter / open, equals the list per status', async () => {
+    for (const s of sets) {
+      const base = await get(`facets=1&${s.qs}`); const fb = base.facets;
+      assert.equal(sum(fb.by_status), fb.total, `${s.name}: sum == total`);
+      assert.equal(fb.total, base.rows.length, `${s.name}: total == rows of the same filters`);
+      for (const st of [...CHIP_STATUSES, 'Closed']) {
+        const g = (await get(`facets=1&${s.qs}&status=${encodeURIComponent(st)}`)).facets;
+        assert.deepEqual(g.by_status, fb.by_status, `${s.name}: by_status does not change with status=${st}`); assert.equal(g.total, fb.total);
+      }
+      for (const [st, n] of Object.entries(fb.by_status)) assert.equal((await get(`${s.qs}&status=${encodeURIComponent(st)}`)).rows.length, n, `${s.name}: list of ${st}`);
+      for (const extra of ['recruiter=__none__', 'open=1', 'recruiter=__none__&open=1']) {
+        const g = (await get(`facets=1&${s.qs}&${extra}`)).facets; const l = await get(`${s.qs}&${extra}`);
+        assert.equal(sum(g.by_status), g.total, `${s.name}: ${extra}: sum == total`); assert.equal(g.total, l.rows.length, `${s.name}: ${extra}: total == list`);
+        for (const [st, n] of Object.entries(g.by_status)) assert.equal((await get(`${s.qs}&${extra}&status=${encodeURIComponent(st)}`)).rows.length, n, `${s.name}: ${extra}: list of ${st}`);
+        if (s.mixed) assert.notDeepEqual(g.by_status, fb.by_status, `${s.name}: by_status must change with ${extra} (recruiter / open still apply)`);
+      }
+    }
+  });
+
+  it('other filters change both facets as expected (store, region, level, search)', async () => {
+    const all = (await get(`facets=1&${sets[0].qs}`)).facets, a = (await get(`facets=1&${sets[1].qs}`)).facets, b = (await get(`facets=1&${sets[2].qs}`)).facets, alpha = (await get(`facets=1&${sets[3].qs}`)).facets;
+    assert.equal(all.total, 8); assert.equal(a.total, 6); assert.equal(b.total, 2); assert.equal(alpha.total, 6);
+    assert.deepEqual([all.no_recruiter, a.no_recruiter, b.no_recruiter, alpha.no_recruiter], [6, 4, 2, 4]);
+    assert.equal(all.total, a.total + b.total); assert.deepEqual(b.by_status, { Hiring: 1, Onboarding: 1 });
+    const narrow = (await get(`facets=1&${sets[4].qs}`)).facets;
+    assert.equal(narrow.no_recruiter, 1); assert.equal(narrow.total, 1);
   });
 });

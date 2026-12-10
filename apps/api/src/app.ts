@@ -300,7 +300,7 @@ export async function createApp(): Promise<FastifyInstance> {
 
   /**
    * Counts for the TA quick chips (?facets=1): the same scope, voided / is_test exclusion and filters as the list, except the chip's own filter.
-   * by_status ignores the status filter (its sum is `total`, the count of the same filters); no_recruiter ignores the recruiter and open filters.
+   * by_status ignores only the status filter (its sum is `total`; recruiter, open and every other filter still apply); no_recruiter ignores status, recruiter and open, then forces recruiter=__none__ and open=1 (every other filter still applies).
    */
   const listFacets = async (p: Principal, q: Record<string, unknown>) => {
     const without = (...keys: string[]) => Object.fromEntries(Object.entries(q).filter(([k]) => !keys.includes(k)));
@@ -309,7 +309,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const st = await r1.query(`SELECT v.recruitment_status AS status, COUNT(*) AS n ${FROM} WHERE ${w1.join(' AND ')} GROUP BY v.recruitment_status`);
     const by_status: Record<string, number> = {}; let total = 0;
     for (const r of st.recordset) { by_status[r.status ?? NONE] = Number(r.n); total += Number(r.n); }
-    const r2 = pool.request(); const w2 = filterWhere(p, { ...without('recruiter', 'open'), recruiter: NONE, open: '1' }, r2);
+    const r2 = pool.request(); const w2 = filterWhere(p, { ...without('recruiter', 'open', 'status'), recruiter: NONE, open: '1' }, r2);
     const nr = await r2.query(`SELECT COUNT(*) AS n ${FROM} WHERE ${w2.join(' AND ')}`);
     return { total, by_status, no_recruiter: Number(nr.recordset[0].n) };
   };
