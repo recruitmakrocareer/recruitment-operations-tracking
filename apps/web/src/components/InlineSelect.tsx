@@ -2,6 +2,7 @@
 import { AlertCircle, Check, Loader2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { T } from '@/labels';
 
 export type CellState = 'idle' | 'saving' | 'saved' | 'error';
 const NONE = '__empty__'; // Radix Select cannot hold an empty-string value
@@ -23,9 +24,9 @@ export function InlineSelect({ value, options, emptyLabel, emptyShort, onChange,
       </SelectContent>
     </Select>
     <span className="cellstate" role="status" aria-live="polite">
-      {state === 'saving' && <><Loader2 aria-hidden="true" />กำลังบันทึก…</>}
-      {state === 'saved' && <span className="ok"><Check aria-hidden="true" />บันทึกแล้ว</span>}
-      {state === 'error' && <span className="err"><AlertCircle aria-hidden="true" />บันทึกไม่สำเร็จ</span>}
+      {state === 'saving' && <><Loader2 aria-hidden="true" />{T.common.saving}</>}
+      {state === 'saved' && <span className="ok"><Check aria-hidden="true" />{T.common.savedCell}</span>}
+      {state === 'error' && <span className="err"><AlertCircle aria-hidden="true" />{T.common.saveFailed}</span>}
     </span>
   </div>;
 }

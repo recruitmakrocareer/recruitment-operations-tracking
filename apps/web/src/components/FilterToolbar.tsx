@@ -221,7 +221,7 @@ export function FilterToolbar({ filters, onRemove, onClearAll, canClear, alert, 
       {filters.map((c, index) => <span role="listitem" key={c.id} className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-secondary py-0.5 pl-3 pr-1 text-xs font-medium text-secondary-foreground">
         <span>{c.label}{c.value ? <><span aria-hidden="true"> · </span><span className="font-semibold">{c.value}</span></> : null}</span>
         <button type="button" data-chip-remove={c.id} aria-label={T.filter.remove(chipText(c))} onClick={e => { if (document.activeElement === e.currentTarget) pendingFocus.current = index; onRemove(c.id); }}
-          className="inline-flex size-5 items-center justify-center rounded-full border-0 bg-transparent text-secondary-foreground hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="size-3" aria-hidden="true" /></button>
+          className="hit inline-flex size-5 items-center justify-center rounded-full border-0 bg-transparent text-secondary-foreground hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="size-3" aria-hidden="true" /></button>
       </span>)}
       {filters.length === 0 && <span className="text-xs text-muted-foreground">{T.filter.none}</span>}
     </div>

@@ -29,7 +29,7 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
       await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(400);
       const trig = pg.locator('tbody tr.row').first().locator('.qe').nth(1); await trig.click();
       await pg.getByRole('option', { name: 'Somchai' }).click(); await pg.waitForTimeout(400);
-      check('desktop: inline Recruiter edit saved (PATCH sent, Saved state shown)', patched === 1 && (await pg.locator('tbody tr.row').first().innerText()).includes('บันทึกแล้ว'));
+      check('desktop: inline Recruiter edit saved (PATCH sent, Saved state shown)', patched === 1 && (await pg.locator('tbody tr.row').first().innerText()).includes('Saved'));
       // scroll position: Drawer close restores it; opening the list always starts at the top
       await pg.evaluate(() => window.scrollTo(0, 3000)); await pg.waitForTimeout(500);
       const y0 = await pg.evaluate(() => window.scrollY);

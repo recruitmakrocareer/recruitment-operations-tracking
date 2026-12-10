@@ -24,7 +24,7 @@ async function page(b, role, stores, kpi, reqs) {
   for (const [role, thai] of [['TA', false], ['AREA_HR', true]]) {
     const reqs = []; const pg = await page(b, role, role === 'TA' ? null : ['001', '002'], mkKpi({ cycles: 4, avg_days: 10.9 }, [{ recruiter: 'Somchai', open: 2, avg_aging: null, aging_n: 0 }, { recruiter: 'Mali', open: 3, avg_aging: 12.5, aging_n: 3 }]), reqs);
     await pg.goto('http://localhost:4173/'); if (role === 'AREA_HR') { await pg.getByRole('button', { name: '001 ลาดพร้าว' }).click(); }
-    await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).click(); await pg.waitForSelector('.tile');
+    await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('.tile');
     const t = await pg.locator('main').innerText();
     check(`${role}: Time to Fill line + small-sample warning in the viewer's language`, thai ? t.includes('เฉลี่ย 10.9 วัน (วันปฏิทิน) จาก 4 รอบ') && t.includes('ตัวอย่างน้อย') : t.includes('Average 10.9 calendar days from 4 cycles') && t.includes('Small sample'));
     check(`${role}: total card shows the Budget positions (from the API)`, t.includes('3,008'));
@@ -43,10 +43,10 @@ async function page(b, role, stores, kpi, reqs) {
     check(`${role}: coming back to the tab reloads`, reqs.filter(x => x.startsWith('/api/kpi')).length > b2);
     await pg.close();
   }
-  { const pg = await page(b, 'ADMIN', null, mkKpi({ cycles: 12, avg_days: 8.2 }, [])); await pg.goto('http://localhost:4173/'); await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).click(); await pg.waitForSelector('.tile'); const t = await pg.locator('main').innerText();
+  { const pg = await page(b, 'ADMIN', null, mkKpi({ cycles: 12, avg_days: 8.2 }, [])); await pg.goto('http://localhost:4173/'); await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('.tile'); const t = await pg.locator('main').innerText();
     check('12 cycles: no small-sample warning', t.includes('Average 8.2 calendar days from 12 cycles') && !t.includes('Small sample')); check('no open positions: empty text', t.includes('No open positions')); await pg.close(); }
-  { const pg = await page(b, 'ADMIN', null, mkKpi({ cycles: 0, avg_days: null }, [])); await pg.goto('http://localhost:4173/'); await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).click(); await pg.waitForSelector('.tile'); const t = await pg.locator('main').innerText();
-    check('no closed cycle: "-"-style insufficient text, never 0', t.includes('No closed cycle yet') && t.includes('ข้อมูลไม่เพียงพอ')); await pg.close(); }
+  { const pg = await page(b, 'ADMIN', null, mkKpi({ cycles: 0, avg_days: null }, [])); await pg.goto('http://localhost:4173/'); await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('.tile'); const t = await pg.locator('main').innerText();
+    check('no closed cycle: "-"-style insufficient text, never 0', t.includes('No closed cycle yet') && t.includes('Not enough data')); await pg.close(); }
   // AREA_HR: store first, no table until chosen, remembered, "all my stores" secondary
   { const reqs = []; const pg = await page(b, 'AREA_HR', ['001', '002'], mkKpi({ cycles: 4, avg_days: 10.9 }, []), reqs); await pg.goto('http://localhost:4173/'); await pg.waitForSelector('.areapick');
     check('AREA_HR: picker on top with code + name', (await pg.locator('.areapick').innerText()).includes('001') && (await pg.locator('.areapick').innerText()).includes('พระราม 2'));
@@ -62,6 +62,6 @@ async function page(b, role, stores, kpi, reqs) {
     await pg.close(); }
   // HR_STORE still has no Dashboard and no picker
   { const pg = await page(b, 'HR_STORE', ['001'], mkKpi({ cycles: 4, avg_days: 1 }, [])); await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label]');
-    check('HR_STORE: no Dashboard tab, no AREA picker', (await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).count()) === 0 && (await pg.locator('.areapick').count()) === 0); await pg.close(); }
+    check('HR_STORE: no Dashboard tab, no AREA picker', (await pg.getByRole('button', { name: /^Dashboard/ }).count()) === 0 && (await pg.locator('.areapick').count()) === 0); await pg.close(); }
   await b.close(); console.log(failed ? `${failed} FAILED` : 'all ok'); process.exit(failed ? 1 : 0);
 })().catch(e => { console.error('ERROR', e.message); process.exit(1); });

@@ -3,6 +3,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { T } from '@/labels';
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
@@ -11,7 +12,7 @@ export const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrim
     <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
     <DialogPrimitive.Content ref={ref} className={cn('fixed left-1/2 top-1/2 z-50 grid max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border border-border bg-popover p-6 shadow-lg focus-visible:outline-none', className)} {...props}>
       {children}
-      <DialogPrimitive.Close aria-label="ปิด" className="absolute right-3 top-3 rounded-sm border-0 bg-transparent p-1 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"><X className="size-4" aria-hidden="true" /></DialogPrimitive.Close>
+      <DialogPrimitive.Close aria-label={T.common.close} className="absolute right-3 top-3 rounded-sm border-0 bg-transparent p-1 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"><X className="size-4" aria-hidden="true" /></DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPrimitive.Portal>
 ));

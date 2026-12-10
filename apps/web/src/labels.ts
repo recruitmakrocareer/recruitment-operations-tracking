@@ -38,17 +38,26 @@ export function optLabel(code: string, role = viewerRole): string {
 const TH_SHORT: Record<string, string> = { 'External Recruit': 'สรรหาภายนอก', 'Internal Promote': 'เลื่อนตำแหน่งภายใน', 'Internal Transfer': 'โยกย้ายภายใน', 'Hold': 'ชะลอ' };
 export function cellLabel(code: string, role = viewerRole): string { return thaiFirst(role) ? (TH_SHORT[code] ?? TH[code] ?? code) : code; }
 
-export const ROLE_TH: Record<string, string> = {
-  ADMIN: 'ผู้ดูแลระบบ (ADMIN)', TA: 'ทีมสรรหา (TA)', EXEC: 'ผู้บริหาร (EXEC)', AREA_HR: 'HR เขต (AREA_HR)', HR_STORE: 'HR สาขา (HR_STORE)',
-};
-/** one-line "what am I looking at" for the header */
-export const scopeText = (role: string, stores: string[] | null, storeName?: string) =>
-  stores === null ? 'ข้อมูลทุกสาขา'
-    : stores.length === 1 ? `สาขา ${stores[0]}${storeName ? ` ${storeName}` : ''}`
-    : `ข้อมูล ${stores.length} สาขาในความรับผิดชอบ`;
-
-/** bilingual text: the first language is the viewer's (Thai for HR_STORE / AREA_HR, English for ADMIN / EXEC / TA), the other language is the second line / tooltip. Business terms (Time to Fill, Vacancy Rate, HC ...) stay in English in both. */
+/** a Thai / English pair */
 export interface Bi { th: string; en: string }
+const p = (th: string, en: string): Bi => ({ th, en });
+/** the pair of the current viewer's language: Thai for store HR and before login, English for ADMIN / EXEC / TA */
+const pick = (b: Bi) => (viewerRole === '' || thaiFirst() ? b.th : b.en);
+const isBi = (x: unknown): x is Bi => !!x && typeof x === 'object' && typeof (x as Bi).th === 'string' && typeof (x as Bi).en === 'string';
+type Loc<X> = X extends Bi ? string : X extends (...a: infer A) => Bi ? (...a: A) => string : X extends object ? { [K in keyof X]: Loc<X[K]> } : X;
+/** turns a tree of Bi pairs (and functions returning one) into the same tree of strings in the viewer's language, read at access time */
+function localize<X>(node: X): Loc<X> {
+  if (isBi(node)) return pick(node) as Loc<X>;
+  if (typeof node === 'function') return ((...a: unknown[]) => pick((node as (...a: unknown[]) => Bi)(...a))) as Loc<X>;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+    if (isBi(v)) Object.defineProperty(out, k, { get: () => pick(v), enumerable: true });
+    else out[k] = localize(v);
+  }
+  return out as Loc<X>;
+}
+/** Bi of any key path, for tests and for places that need both languages */
+/** bilingual text: the first language is the viewer's (Thai for HR_STORE / AREA_HR, English for ADMIN / EXEC / TA), the other language is the second line / tooltip. Business terms (Time to Fill, Vacancy Rate, HC ...) stay in English in both. */
 export const biParts = (b: Bi, role = viewerRole) => (thaiFirst(role) ? { main: b.th, sub: b.en } : { main: b.en, sub: b.th });
 const nf = (n: number) => n.toLocaleString('th-TH');
 /** minimum number of closed cycles before Time to Fill is read as more than an indication */
@@ -56,7 +65,8 @@ export const TTF_MIN_SAMPLE = 10;
 /** Dashboard KPI definitions: one line under the number (main language) + tooltip (both languages). Numbers come from the API, never from here. */
 export const KPI = {
   scope: (allStores: boolean): Bi => (allStores ? { th: 'นับจากทุกสาขา', en: 'Counted across all stores' } : { th: 'นับจากสาขาในสิทธิ์ของคุณ', en: 'Counted from the stores you have access to' }),
-  total: (budgetPositions: number): Bi => ({ th: `ตำแหน่งที่เคยแจ้งว่างทั้งหมด รวมที่ปิดแล้ว (นับเป็นรายการ) · มาจาก Budget ทั้งหมด ${nf(budgetPositions)} ตำแหน่ง`, en: `Every position ever reported vacant, including closed ones (counted as records) · out of ${nf(budgetPositions)} Budget positions` }),
+  /** `budgetHc` = SUM of Budget HC (people) of the stores in scope: a different unit from the record count beside it, so the text says "not a ratio" */
+  total: (budgetHc: number): Bi => ({ th: `ตำแหน่งที่เคยแจ้งว่างทั้งหมด รวมที่ปิดแล้ว (นับเป็นรายการ) · จากอัตรา Budget ทั้งหมด ${nf(budgetHc)} คน (นับเป็นคน) หน่วยต่างกัน ไม่ใช่สัดส่วน`, en: `Every position ever reported vacant, including closed ones (counted as records) · out of ${nf(budgetHc)} budgeted headcount (counted as people). Different units, not a ratio` }),
   open: { th: 'ตำแหน่งที่ยังเปิดอยู่ นับเป็นรายการ (1 รายการอาจมีหลายคน)', en: 'Open positions counted as records (one record can cover several people)' } as Bi,
   openHc: { th: 'Open Vacancy HC: อัตราว่างที่ยังเปิด นับเป็นจำนวนคน', en: 'Open Vacancy HC: open vacancies counted in people' } as Bi,
   dq: { th: 'สัดส่วนรายการที่ข้อมูลไม่ครบหรือไม่สอดคล้องกัน (÷ ตำแหน่งในระบบทั้งหมด)', en: 'Share of records with missing or inconsistent data (÷ all positions in the system)' } as Bi,
@@ -84,88 +94,222 @@ export const AREA = {
   pickHint: { th: 'เลือกสาขาด้านบน หรือดูรวมทุกสาขาในความรับผิดชอบ', en: 'Choose a store above, or view all the stores you look after' } as Bi,
   all: { th: 'ดูรวมทุกสาขาของฉัน', en: 'View all my stores' } as Bi,
 };
-export const T = {
-  nav: { list: 'รายการตำแหน่ง', dash: 'Dashboard ภาพรวม', owners: 'ตั้งค่า Owner / Recruiter' },
-  readOnly: 'อ่านอย่างเดียว',
-  readOnlyHint: 'หน้านี้สำหรับดูภาพรวม แก้ไขข้อมูลไม่ได้',
-  plan: 'แผนการเติมอัตรา',
-  progress: 'สถานะความคืบหน้า (Progress Status)',
+/** Every user-visible string below is a Thai / English pair: `T.x` resolves to the viewer's language (Thai first for HR_STORE / AREA_HR, English for ADMIN / EXEC / TA; before login: Thai).
+ *  Business terms (Time to Fill, Vacancy Rate, HC, Budget, Recruiter ...) stay in English in both. Status / plan names keep the "EN · ไทย" form of optLabel. */
+export const TB = {
+  nav: { list: p('รายการตำแหน่ง', 'Vacancies'), dash: p('Dashboard ภาพรวม', 'Dashboard'), owners: p('ตั้งค่า Owner / Recruiter', 'Owner / Recruiter settings'), menu: p('เมนูหลัก', 'Main menu') },
+  switchUser: p('สลับผู้ใช้', 'Switch user'),
+  loginWarn: p('โหมดทดสอบ (Demo) ไม่ใช่ระบบจริง เลือกบทบาทเพื่อเข้าใช้งาน', 'Demo mode, not the live system. Choose a role to sign in'),
+  readOnly: p('อ่านอย่างเดียว', 'Read-only'),
+  readOnlyHint: p('หน้านี้สำหรับดูภาพรวม แก้ไขข้อมูลไม่ได้', 'Overview only: nothing can be edited here'),
+  plan: p('แผนการเติมอัตรา', 'Fulfillment Plan'),
+  progress: p('สถานะความคืบหน้า (Progress Status)', 'Progress Status'),
   emptyState: {
     // headings only for empty / error / unconfigured; filtered and ok show the description alone
-    title: { empty: 'ยังไม่มีรายการ', error: 'โหลดข้อมูลไม่สำเร็จ', unconfigured: 'ยังไม่ได้ตั้งค่าข้อมูล' },
-    empty: 'ยังไม่มีข้อมูลให้แสดงในส่วนนี้', filtered: 'ไม่พบตำแหน่งตามตัวกรองที่เลือก', filteredHint: 'ลองเปลี่ยนเงื่อนไข หรือล้างตัวกรองเพื่อดูตำแหน่งทั้งหมด', error: 'กรุณาลองใหม่อีกครั้ง', unconfigured: 'โปรดติดต่อผู้ดูแลระบบเพื่อกำหนดค่า',
-    clear: 'ล้างตัวกรอง', retry: 'ลองใหม่',
+    title: { empty: p('ยังไม่มีรายการ', 'Nothing here yet'), error: p('โหลดข้อมูลไม่สำเร็จ', 'Could not load the data'), unconfigured: p('ยังไม่ได้ตั้งค่าข้อมูล', 'Not configured yet') },
+    empty: p('ยังไม่มีข้อมูลให้แสดงในส่วนนี้', 'There is no data to show here yet'), filtered: p('ไม่พบตำแหน่งตามตัวกรองที่เลือก', 'No positions match the selected filters'),
+    filteredHint: p('ลองเปลี่ยนเงื่อนไข หรือล้างตัวกรองเพื่อดูตำแหน่งทั้งหมด', 'Change the conditions, or clear the filters to see every position'),
+    error: p('กรุณาลองใหม่อีกครั้ง', 'Please try again'), unconfigured: p('โปรดติดต่อผู้ดูแลระบบเพื่อกำหนดค่า', 'Please ask an administrator to configure it'),
+    clear: p('ล้างตัวกรอง', 'Clear filters'), retry: p('ลองใหม่', 'Try again'),
   },
-  progressShort: 'สถานะความคืบหน้า',
-  /** data grid column headers (table only): short Thai title + tooltip with the full / English name. Drawer, filters and Excel keep the full names. */
+  progressShort: p('สถานะความคืบหน้า', 'Progress Status'),
+  common: {
+    loading: p('กำลังโหลดข้อมูล…', 'Loading…'), confirm: p('ยืนยัน', 'Confirm'), sending: p('กำลังส่ง…', 'Sending…'), cancel: p('ยกเลิก', 'Cancel'), close: p('ปิด', 'Close'), save: p('บันทึก', 'Save'), saving: p('กำลังบันทึก…', 'Saving…'),
+    savedCell: p('บันทึกแล้ว', 'Saved'), saveFailed: p('บันทึกไม่สำเร็จ', 'Save failed'), pick: p('- เลือก -', '- Select -'), none: p('- ไม่ระบุ -', '- None -'), other: p('อื่นๆ (พิมพ์เอง)…', 'Other (type it)…'), typeOwn: p('พิมพ์ค่าเอง', 'Type a value'),
+    notListed: p('ไม่อยู่ในรายชื่อ', 'Not in the list'), notListedFn: (n: string) => p(`${n} (ไม่อยู่ในรายชื่อ)`, `${n} (not in the list)`),
+    notListedHint: p('ชื่อนี้ไม่อยู่ในรายชื่อ Recruiter ที่ใช้งานอยู่ — ให้ ADMIN เพิ่มชื่อ หรือเลือกชื่อใหม่', 'This name is not in the active Recruiter list: ask an ADMIN to add it, or pick another name'),
+    clickToOpen: p('คลิกเพื่อดูรายการ', 'Click to see the list'), noStatusLabel: p('ไม่มีสถานะ', 'No status'), insufficient: p('ข้อมูลไม่เพียงพอ', 'Not enough data'), viewList: p('ดูรายการ →', 'View list →'),
+    notSet: p('ยังไม่ระบุ', 'Not set'), noRecruiter: p('ยังไม่มี Recruiter', 'No Recruiter'), vacant: p('ว่าง', 'Vacant'), notVacant: p('ไม่ว่าง', 'Not vacant'), closedParen: p('ไม่ว่าง (ปิดแล้ว)', 'Not vacant (closed)'),
+    notStarted: p('ยังไม่เริ่ม', 'Not started'), notClosed: p('ยังไม่ปิด', 'Open'), exporting: p('กำลัง Export…', 'Exporting…'),
+  },
+  /** data grid column headers (table only): `head` is the column title, `tip` the tooltip in the other language. Drawer, filters and Excel keep the full names. */
   grid: {
-    store: { th: 'สาขา', tip: 'Store' }, department: { th: 'แผนก', tip: 'Department' }, position: { th: 'ตำแหน่ง', tip: 'Position' },
-    level: { th: 'ระดับตำแหน่ง', tip: 'Position Level' }, plan: { th: 'แผนการเติมอัตรา', tip: 'แผนการเติมอัตรา' },
-    status: { th: 'สถานะ', tip: 'สถานะความคืบหน้า (Progress Status)' }, recruiter: { th: 'ผู้รับผิดชอบ', tip: 'Recruiter' },
+    store: { head: p('สาขา', 'Store'), tip: p('Store', 'Store · สาขา') }, department: { head: p('แผนก', 'Department'), tip: p('Department', 'Department · แผนก') }, position: { head: p('ตำแหน่ง', 'Position'), tip: p('Position', 'Position · ตำแหน่ง') },
+    level: { head: p('ระดับตำแหน่ง', 'Position Level'), tip: p('Position Level', 'Position Level · ระดับตำแหน่ง') }, plan: { head: p('แผนการเติมอัตรา', 'Fulfillment Plan'), tip: p('แผนการเติมอัตรา (Fulfillment Plan)', 'Fulfillment Plan · แผนการเติมอัตรา') },
+    status: { head: p('สถานะ', 'Status'), tip: p('สถานะความคืบหน้า (Progress Status)', 'Progress Status · สถานะความคืบหน้า') }, recruiter: { head: p('ผู้รับผิดชอบ', 'Recruiter'), tip: p('Recruiter', 'Recruiter · ผู้รับผิดชอบ') },
+    sortBy: (t: string) => p(`เรียงตาม ${t}`, `Sort by ${t}`), listLabel: p('รายการตำแหน่ง', 'Vacancy list'),
   },
-  units: { item: 'รายการ', person: 'คน', day: 'วัน', group: 'กลุ่ม' },
+  units: { item: p('รายการ', 'records'), person: p('คน', 'people'), day: p('วัน', 'days'), group: p('กลุ่ม', 'groups') },
   filter: {
-    group: 'ตัวกรอง', active: 'ตัวกรองที่ใช้อยู่', add: 'เพิ่มตัวกรอง', none: 'ยังไม่ได้ใช้ตัวกรอง', clearAll: 'ล้างตัวกรอง', back: 'กลับไปเลือกหัวข้อ',
-    search: 'ค้นหา ตำแหน่ง/แผนก/สาขา',
-    remove: (t: string) => `ลบตัวกรอง ${t}`, added: (t: string) => `เพิ่มตัวกรอง ${t}`, changed: (l: string, v: string) => `${l} เปลี่ยนเป็น ${v}`, removed: (t: string) => `ลบตัวกรอง ${t}`, cleared: 'ล้างตัวกรองทั้งหมดแล้ว',
-    openYes: 'ว่าง', openNo: 'ไม่ว่าง',
-    fields: { open: 'สถานะตำแหน่ง', store: 'สาขา', plan: 'แผนการเติมอัตรา', status: 'สถานะความคืบหน้า', recruiter: 'Recruiter', level: 'Position Level', region: 'Region' },
+    group: p('ตัวกรอง', 'Filters'), active: p('ตัวกรองที่ใช้อยู่', 'Active filters'), add: p('เพิ่มตัวกรอง', 'Add filter'), none: p('ยังไม่ได้ใช้ตัวกรอง', 'No filters applied'), clearAll: p('ล้างตัวกรองทั้งหมด', 'Clear all filters'), back: p('กลับไปเลือกหัวข้อ', 'Back to fields'),
+    search: p('ค้นหา ตำแหน่ง/แผนก/สาขา', 'Search position / department / store'),
+    remove: (t: string) => p(`ลบตัวกรอง ${t}`, `Remove filter ${t}`), added: (t: string) => p(`เพิ่มตัวกรอง ${t}`, `Filter added: ${t}`), changed: (l: string, v: string) => p(`${l} เปลี่ยนเป็น ${v}`, `${l} changed to ${v}`), removed: (t: string) => p(`ลบตัวกรอง ${t}`, `Filter removed: ${t}`), cleared: p('ล้างตัวกรองทั้งหมดแล้ว', 'All filters cleared'),
+    openYes: p('ว่าง', 'Vacant'), openNo: p('ไม่ว่าง', 'Not vacant'),
+    fields: { open: p('สถานะตำแหน่ง', 'Position state'), store: p('สาขา', 'Store'), plan: p('แผนการเติมอัตรา', 'Fulfillment Plan'), status: p('สถานะความคืบหน้า', 'Progress Status'), recruiter: p('Recruiter', 'Recruiter'), level: p('Position Level', 'Position Level'), region: p('Region', 'Region') },
+    names: { q: p('คำค้น', 'Search'), status: p('สถานะ', 'Status'), department: p('แผนก', 'Department'), aging: p('Aging', 'Aging'), group: p('กลุ่ม', 'Group'), cycle: p('รอบ', 'Cycle'), open: p('สถานะตำแหน่ง', 'Position state'), store: p('สาขา', 'Store') },
+    chips: {
+      department: (v: string) => p(`แผนก ${v}`, `Department ${v}`), aging: (v: string) => p(`Aging ${v}`, `Aging ${v}`), agingNone: p('Aging ยังไม่เริ่มสรรหา', 'Aging: recruiting not started'), agingDays: (v: string) => p(`Aging ${v} วัน`, `Aging ${v} days`),
+      groupExternal: p('External Recruit', 'External Recruit'), groupInternal: p('Internal', 'Internal'), cycleOpen: p('รอบที่ยังไม่ปิด', 'Open cycle'),
+    },
   },
-  titles: { newPosition: 'เพิ่มตำแหน่งใหม่', reportVacancy: 'แจ้งตำแหน่งว่าง', reopen: 'เปิดหาทดแทน', reportDone: 'แจ้งตำแหน่งว่างเรียบร้อยแล้ว', reopenDone: 'เปิดหาทดแทนเรียบร้อยแล้ว' },
+  /** TA quick filters */
+  quick: { group: p('รายการที่ต้องดำเนินการ', 'Needs action'), noRecruiter: p('ยังไม่มี Recruiter', 'No Recruiter'), countOf: (label: string, n: number) => p(`${label} ${n.toLocaleString('th-TH')}`, `${label} ${n.toLocaleString('en-US')}`), hint: p('จำนวนนับตามตัวกรองอื่นที่ใช้อยู่ (ไม่รวมตัวกรองของชิปนี้)', 'Counted under the other filters in use (not this chip\'s own filter)') },
+  titles: { newPosition: p('เพิ่มตำแหน่งใหม่', 'Add a new position'), reportVacancy: p('แจ้งตำแหน่งว่าง', 'Report a vacancy'), reopen: p('เปิดหาทดแทน', 'Reopen for replacement'), reportDone: p('แจ้งตำแหน่งว่างเรียบร้อยแล้ว', 'Vacancy reported'), reopenDone: p('เปิดหาทดแทนเรียบร้อยแล้ว', 'Reopened for replacement') },
   confirm: {
-    report: (pos: string, store: string) => `ยืนยันแจ้งตำแหน่งว่าง ${pos} สาขา ${store}? ตำแหน่งจะถูกนับเป็นตำแหน่งว่างและส่งให้ทีมสรรหาทันที`,
-    reportOk: 'ยืนยันแจ้งตำแหน่งว่าง', reopenMsg: 'ยืนยันเปิดหาทดแทนตำแหน่งนี้? ตำแหน่งจะกลับมาเป็นตำแหน่งว่างและเริ่มรอบสรรหาใหม่', reopenOk: 'ยืนยันเปิดหาทดแทน', cancel: 'ยกเลิก',
+    report: (pos: string, store: string) => p(`ยืนยันแจ้งตำแหน่งว่าง ${pos} สาขา ${store}? ตำแหน่งจะถูกนับเป็นตำแหน่งว่างและส่งให้ทีมสรรหาทันที`, `Report ${pos} at store ${store} as vacant? It will count as an open position and go to the recruitment team right away.`),
+    reportOk: p('ยืนยันแจ้งตำแหน่งว่าง', 'Confirm report'), reopenMsg: p('ยืนยันเปิดหาทดแทนตำแหน่งนี้? ตำแหน่งจะกลับมาเป็นตำแหน่งว่างและเริ่มรอบสรรหาใหม่', 'Reopen this position for replacement? It becomes vacant again and a new recruiting cycle starts.'),
+    reopenOk: p('ยืนยันเปิดหาทดแทน', 'Confirm reopen'), cancel: p('ยกเลิก', 'Cancel'),
+    unsavedTitle: p('มีข้อมูลที่ยังไม่ได้บันทึก', 'Unsaved changes'), unsavedMsg: p('ต้องการปิดโดยทิ้งข้อมูลที่แก้ไขไว้หรือไม่?', 'Close and discard your edits?'), discard: p('ทิ้งข้อมูล', 'Discard'), keepEditing: p('กลับไปแก้ไข', 'Keep editing'),
   },
   /** ยกเลิกการแจ้ง: void a cycle that HR reported by mistake (nothing is deleted) */
   voidCycle: {
-    button: 'ยกเลิกการแจ้ง', title: 'ยกเลิกการแจ้งตำแหน่งงานว่าง?',
-    message: 'ใช้เมื่อแจ้งผิด ตำแหน่งจะกลับเป็นสถานะก่อนแจ้ง และระบบจะบันทึกว่าสาขาใดเป็นผู้ยกเลิก',
-    taStarted: 'TA เริ่มดำเนินการแล้ว', noteLabel: 'หมายเหตุ (ไม่บังคับ)', confirm: 'ยืนยันยกเลิกการแจ้ง', done: 'ยกเลิกการแจ้งแล้ว',
-    failed: 'ยกเลิกการแจ้งไม่สำเร็จ', badge: 'ยกเลิกการแจ้ง', by: (n: string) => `โดย ${n}`,
+    button: p('ยกเลิกการแจ้ง', 'Cancel report'), title: p('ยกเลิกการแจ้งตำแหน่งงานว่าง?', 'Cancel this vacancy report?'),
+    message: p('ใช้เมื่อแจ้งผิด ตำแหน่งจะกลับเป็นสถานะก่อนแจ้ง และระบบจะบันทึกว่าสาขาใดเป็นผู้ยกเลิก', 'Use this when the report was a mistake. The position returns to its state before the report and the system records who cancelled it.'),
+    taStarted: p('TA เริ่มดำเนินการแล้ว', 'TA has already started working on it'), noteLabel: p('หมายเหตุ (ไม่บังคับ)', 'Note (optional)'), confirm: p('ยืนยันยกเลิกการแจ้ง', 'Confirm cancellation'), done: p('ยกเลิกการแจ้งแล้ว', 'Report cancelled'),
+    failed: p('ยกเลิกการแจ้งไม่สำเร็จ', 'Could not cancel the report'), badge: p('ยกเลิกการแจ้ง', 'Report cancelled'), by: (n: string) => p(`โดย ${n}`, `by ${n}`),
   },
   dash: {
-    voidTitle: 'ยกเลิกการแจ้งตามสาขา (90 วัน)', voidEmpty: 'ยังไม่มีการยกเลิกการแจ้งใน 90 วันที่ผ่านมา', voidHint: 'คลิกสาขาเพื่อดูรายการ',
-    voidColStore: 'สาขา', voidColCount: 'จำนวน (รายการ)', voidColPos: 'ตำแหน่ง', voidColBy: 'ผู้ยกเลิก', voidColAt: 'เวลา', voidColNote: 'หมายเหตุ', voidAll: 'ทุกสาขา', voidLatest: 'รายการล่าสุด',
-    total: 'ตำแหน่งในระบบ (รายการ)',
-    open: 'ตำแหน่งที่ยังเปิดอยู่ (รายการ)',
-    openHcHint: '1 รายการอาจมีมากกว่า 1 คน ตัวเลข 2 การ์ดนี้จึงไม่จำเป็นต้องเท่ากัน',
-    dq: (n: number) => `รายการข้อมูลไม่ครบ (${n} รายการ)`,
-    timeToFill: 'Time to Fill เฉลี่ย (วัน)',
-    budgetHc: 'อัตรา Budget (คน) · Section Manager ขึ้นไป',
-    openHc: 'จำนวนอัตราว่าง (คน) · Open Vacancy HC',
-    noBudgetHc: (n: number) => `ไม่มี Budget ${n} คน`,
-    noRegion: 'ไม่ระบุ Region',
-    noBudgetTitle: 'ตำแหน่งที่ไม่มี Budget',
-    noBudgetEmpty: 'ทุกตำแหน่งมี Budget รองรับแล้ว',
-    rate: 'Vacancy Rate · อัตราว่างเทียบ Budget',
-    overBudget: 'กลุ่มที่อัตราว่างเกิน Budget',
-    byLevel: 'อัตราว่างเทียบกับ Budget แยกตามระดับตำแหน่ง (คลิกเพื่อดูรายการ)',
-    colLevel: 'ระดับตำแหน่ง', colBudget: 'อัตรา Budget (คน)', colOpenHc: 'อัตราว่าง (คน)', colRate: 'อัตราว่าง (%)',
-    noBudgetOfLevel: (n: number) => ` (ไม่มี Budget ${n} คน)`,
-    noBudgetCard: (groups: number, hc: number) => `ตำแหน่งที่ไม่มี Budget · ${groups} รายการ · อัตราว่าง ${hc} คน`,
-    colStore: 'สาขา', colDept: 'แผนก', colOpenHcShort: 'อัตราว่าง (คน)', colAllPositions: 'ตำแหน่งทั้งหมด (รายการ)',
-    aging: 'ระยะเวลาที่เปิดสรรหา (วัน) · รายการที่ยังไม่ปิด',
-    notStarted: 'ยังไม่เริ่มสรรหา',
-    pipeline: 'Pipeline (TA) · External Recruit ที่ยังไม่ปิด (รายการ)',
-    internal: 'Internal (Promote / Transfer) (รายการ)',
-    byRegion: 'ตำแหน่งตาม Region (รายการ)',
-    byPlan: 'สรุปตามแผนการเติมอัตรา (รายการ · ที่ยังเปิดอยู่ + ไม่ว่าง)',
-    asOf: (t: string) => `ข้อมูล ณ ${t}`,
-    loadError: 'โหลด Dashboard ไม่สำเร็จ กรุณาลองใหม่',
-    drillHint: 'คลิกที่รายการเพื่อดูรายการ →',
-    dqBasis: 'รายการที่ข้อมูลไม่ครบ ÷ ตำแหน่งในระบบทั้งหมด',
-    timeToFillBasis: (n: number) => `เฉลี่ยจาก ${n} รอบการสรรหาที่ปิดแล้ว`,
-    rateBasis: 'อัตราว่างที่มี Budget ÷ อัตรา Budget',
+    voidTitle: p('ยกเลิกการแจ้งตามสาขา (90 วัน)', 'Cancelled reports by store (90 days)'), voidEmpty: p('ยังไม่มีการยกเลิกการแจ้งใน 90 วันที่ผ่านมา', 'No reports were cancelled in the last 90 days'), voidHint: p('คลิกสาขาเพื่อดูรายการ', 'Click a store to filter'),
+    voidColStore: p('สาขา', 'Store'), voidColCount: p('จำนวน (รายการ)', 'Count (records)'), voidColPos: p('ตำแหน่ง', 'Position'), voidColBy: p('ผู้ยกเลิก', 'Cancelled by'), voidColAt: p('เวลา', 'Time'), voidColNote: p('หมายเหตุ', 'Note'), voidAll: p('ทุกสาขา', 'All stores'), voidLatest: p('รายการล่าสุด', 'Latest'),
+    total: p('ตำแหน่งในระบบ (รายการ)', 'Positions in the system (records)'),
+    open: p('ตำแหน่งที่ยังเปิดอยู่ (รายการ)', 'Open positions (records)'),
+    openHcHint: p('1 รายการอาจมีมากกว่า 1 คน ตัวเลข 2 การ์ดนี้จึงไม่จำเป็นต้องเท่ากัน', 'One record can cover more than one person, so these two cards need not match'),
+    dq: (n: number) => p(`รายการข้อมูลไม่ครบ (${n} รายการ)`, `Records with incomplete data (${n})`),
+    timeToFill: p('Time to Fill เฉลี่ย (วัน)', 'Average Time to Fill (days)'),
+    budgetHc: p('อัตรา Budget (คน) · Section Manager ขึ้นไป', 'Budget HC (people) · Section Manager and above'),
+    openHc: p('จำนวนอัตราว่าง (คน) · Open Vacancy HC', 'Open Vacancy HC (people)'),
+    noBudgetHc: (n: number) => p(`ไม่มี Budget ${n} คน`, `${n} HC without a Budget`),
+    noRegion: p('ไม่ระบุ Region', 'No Region'),
+    noBudgetTitle: p('ตำแหน่งที่ไม่มี Budget', 'Positions without a Budget'),
+    noBudgetEmpty: p('ทุกตำแหน่งมี Budget รองรับแล้ว', 'Every position is covered by a Budget'),
+    rate: p('Vacancy Rate · อัตราว่างเทียบ Budget', 'Vacancy Rate · open HC vs Budget'),
+    overBudget: p('กลุ่มที่อัตราว่างเกิน Budget', 'Groups with open HC above Budget'),
+    byLevel: p('อัตราว่างเทียบกับ Budget แยกตามระดับตำแหน่ง (คลิกเพื่อดูรายการ)', 'Open HC vs Budget by position level (click to see the list)'),
+    colLevel: p('ระดับตำแหน่ง', 'Position Level'), colBudget: p('อัตรา Budget (คน)', 'Budget HC (people)'), colOpenHc: p('อัตราว่าง (คน)', 'Open HC (people)'), colRate: p('อัตราว่าง (%)', 'Vacancy Rate (%)'),
+    noBudgetOfLevel: (n: number) => p(` (ไม่มี Budget ${n} คน)`, ` (${n} HC without a Budget)`),
+    noBudgetCard: (groups: number, hc: number) => p(`ตำแหน่งที่ไม่มี Budget · ${groups} รายการ · อัตราว่าง ${hc} คน`, `Positions without a Budget · ${groups} records · ${hc} open HC`),
+    colStore: p('สาขา', 'Store'), colDept: p('แผนก', 'Department'), colOpenHcShort: p('อัตราว่าง (คน)', 'Open HC (people)'), colAllPositions: p('ตำแหน่งทั้งหมด (รายการ)', 'All positions (records)'),
+    aging: p('ระยะเวลาที่เปิดสรรหา (วัน) · รายการที่ยังไม่ปิด', 'Days since recruiting started · records still open'),
+    notStarted: p('ยังไม่เริ่มสรรหา', 'Recruiting not started'),
+    pipeline: p('Pipeline (TA) · External Recruit ที่ยังไม่ปิด (รายการ)', 'Pipeline (TA) · open External Recruit (records)'),
+    internal: p('Internal (Promote / Transfer) (รายการ)', 'Internal (Promote / Transfer) (records)'),
+    byRegion: p('ตำแหน่งตาม Region (รายการ)', 'Positions by Region (records)'),
+    byPlan: p('สรุปตามแผนการเติมอัตรา (รายการ · ที่ยังเปิดอยู่ + ไม่ว่าง)', 'By Fulfillment Plan (records · open + not vacant)'),
+    asOf: (t: string) => p(`ข้อมูล ณ ${t}`, `Data as of ${t}`),
+    loadError: p('โหลด Dashboard ไม่สำเร็จ กรุณาลองใหม่', 'Could not load the Dashboard. Please try again'),
+    drillHint: p('คลิกที่รายการเพื่อดูรายการ →', 'Click an item to see the list →'),
+    dqBasis: p('รายการที่ข้อมูลไม่ครบ ÷ ตำแหน่งในระบบทั้งหมด', 'Records with incomplete data ÷ all positions in the system'),
+    timeToFillBasis: (n: number) => p(`เฉลี่ยจาก ${n} รอบการสรรหาที่ปิดแล้ว`, `Average of ${n} closed recruiting cycles`),
+    rateBasis: p('อัตราว่างที่มี Budget ÷ อัตรา Budget', 'Open HC with a Budget ÷ Budget HC'),
+    noStatus: p('ยังไม่ระบุสถานะ', 'No status yet'), noPlan: p('ยังไม่ระบุแผนการเติมอัตรา (ที่ยังเปิดอยู่)', 'No Fulfillment Plan (still open)'), closedPlan: p('ไม่ว่าง (ปิดแล้ว)', 'Not vacant (closed)'), noRecruiterBar: p('ยังไม่มี Recruiter', 'No Recruiter'),
+    internalKeys: { 'In Progress': p('In Progress', 'In Progress'), 'Done (รอมีผล)': p('Done (รอมีผล)', 'Done (pending effective date)'), Done: p('Done', 'Done') },
   },
   list: {
-    truncated: (shown: number, total: number) => `แสดง ${shown.toLocaleString('th-TH')} จาก ${total.toLocaleString('th-TH')} รายการ — ข้อมูลเกินขีดจำกัดของหน้ารายการ กรุณาเพิ่มตัวกรอง (เช่น สาขา แผนก) เพื่อดูครบ`,
-    count: (open: number, total: number) => `ว่าง ${open} · ทั้งหมด ${total} ตำแหน่ง`,
-    rows: (n: number) => `${n} รายการ`,
-    stale: 'มีคนแก้ตำแหน่งนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว กรุณาลองอีกครั้ง',
-    staleDrawer: 'มีคนแก้ตำแหน่งนี้ไปก่อนแล้ว — โหลดค่าล่าสุดให้แล้ว กรุณาตรวจและกดบันทึกอีกครั้ง',
-    staleReopen: 'มีคนแก้ตำแหน่งนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว',
-    saving: 'กำลังบันทึก…', saved: 'บันทึกเรียบร้อยแล้ว', exported: 'Export Excel เรียบร้อยแล้ว', loadError: 'โหลดรายการไม่สำเร็จ กรุณาลองใหม่', empty: 'ยังไม่มีตำแหน่งในขอบเขตของคุณ',
-    closedNoEdit: 'ตำแหน่งนี้ปิดแล้ว แก้ไขไม่ได้ — ใช้ "แจ้งตำแหน่งว่าง" เพื่อเปิดรอบใหม่',
-    budgetOnlyHint: 'เพิ่มเฉพาะ Budget — ตำแหน่งจะแสดงเป็น "ไม่ว่าง" จนกว่าจะแจ้งตำแหน่งว่าง',
+    truncated: (shown: number, total: number) => p(`แสดง ${shown.toLocaleString('th-TH')} จาก ${total.toLocaleString('th-TH')} รายการ — ข้อมูลเกินขีดจำกัดของหน้ารายการ กรุณาเพิ่มตัวกรอง (เช่น สาขา แผนก) เพื่อดูครบ`, `Showing ${shown.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} records: the list limit was reached. Add filters (for example store or department) to see everything.`),
+    count: (open: number, total: number) => p(`ว่าง ${open} · ทั้งหมด ${total} ตำแหน่ง`, `${open} vacant · ${total} positions in total`),
+    filtering: (shown: number, total: number, names: string) => p(`แสดง ${shown} จาก ${total} ตำแหน่ง · กำลังกรอง ${names}`, `Showing ${shown} of ${total} positions · filtering by ${names}`),
+    rows: (n: number) => p(`${n} รายการ`, `${n} records`),
+    stale: p('มีคนแก้ตำแหน่งนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว กรุณาลองอีกครั้ง', 'Someone changed this position first. The latest values are loaded; please try again.'),
+    staleDrawer: p('มีคนแก้ตำแหน่งนี้ไปก่อนแล้ว — โหลดค่าล่าสุดให้แล้ว กรุณาตรวจและกดบันทึกอีกครั้ง', 'Someone changed this position first. The latest values are loaded; please check and save again.'),
+    staleReopen: p('มีคนแก้ตำแหน่งนี้ไปก่อนแล้ว โหลดค่าล่าสุดให้แล้ว', 'Someone changed this position first. The latest values are loaded.'),
+    saving: p('กำลังบันทึก…', 'Saving…'), saved: p('บันทึกเรียบร้อยแล้ว', 'Saved'), exported: p('Export Excel เรียบร้อยแล้ว', 'Excel export done'), loadError: p('โหลดรายการไม่สำเร็จ กรุณาลองใหม่', 'Could not load the list. Please try again'), empty: p('ยังไม่มีตำแหน่งในขอบเขตของคุณ', 'There are no positions in your scope yet'),
+    closedNoEdit: p('ตำแหน่งนี้ปิดแล้ว แก้ไขไม่ได้ — ใช้ "แจ้งตำแหน่งว่าง" เพื่อเปิดรอบใหม่', 'This position is closed and cannot be edited. Use "Report a vacancy" to open a new cycle.'),
+    budgetOnlyHint: p('เพิ่มเฉพาะ Budget — ตำแหน่งจะแสดงเป็น "ไม่ว่าง" จนกว่าจะแจ้งตำแหน่งว่าง', 'Budget only: the position shows as "Not vacant" until a vacancy is reported'),
+    filledBadge: (have: number, budget: number) => p(`ไม่ว่าง · มีคน ${have}/${budget}`, `Not vacant · ${have}/${budget} filled`), openTitle: p('เลือกสาขาก่อน', 'Choose a store first'), storeLine: (c: string, n?: string) => p(`สาขา ${c}${n ? ` ${n}` : ''}`, `Store ${c}${n ? ` ${n}` : ''}`),
+    addPosition: p('+ เพิ่มตำแหน่ง', '+ Add position'), exportExcel: p('Export Excel', 'Export Excel'), report: p('แจ้งตำแหน่งว่าง', 'Report a vacancy'), historyFail: p('เปิดประวัติตำแหน่งไม่ได้', 'Could not open the position history'),
+    startFrom: (d: string) => p(` · เริ่มสรรหา ${d}`, ` · recruiting from ${d}`), planChanged: p('เปลี่ยนแผนการเติมอัตราแล้ว ระบบตั้งสถานะเริ่มต้นให้ตามแผนใหม่', 'Plan changed: the default status of the new plan was set'),
+    effective: (d: string) => p(`มีผล ${d}`, `effective ${d}`), unlistedOpt: (n: string) => p(`${n} (ไม่อยู่ในรายชื่อ)`, `${n} (not in the list)`),
   },
+  /** TA / HR note dialog (Hold plan, Promote / Transfer Done) */
+  note: {
+    needNote: p('กรุณากรอก Note/Comment', 'Please write a Note / Comment'), needDate: p('กรุณาระบุวันที่มีผล', 'Please enter the effective date'), dateLabel: p('วันที่มีผล (จำเป็น)', 'Effective date (required)'),
+    dateHint: p('ก่อนถึงวันที่มีผล ตำแหน่งยังนับเป็นตำแหน่งว่าง · วันนี้หรือย้อนหลังจะปิดทันที', 'Until the effective date the position still counts as vacant. Today or an earlier date closes it at once.'),
+    bodyLabel: p('Note / Comment (จำเป็น)', 'Note / Comment (required)'),
+    holdTitle: p('เปลี่ยนแผนการเติมอัตราเป็น Hold', 'Change the plan to Hold'), holdMsg: p('กรุณาระบุเหตุผลที่ชะลอการเติมอัตรา (Note/Comment จำเป็น)', 'Please give the reason for holding the vacancy (a Note / Comment is required)'), holdOk: p('บันทึก Hold', 'Save Hold'),
+    holdPlanTitle: p('แผนการเติมอัตรา Hold', 'Fulfillment Plan: Hold'),
+    doneTitle: (s: string) => p(`เปลี่ยนสถานะเป็น ${s}`, `Change status to ${s}`), doneMsg: p('ระบุวันที่มีผลและ Note/Comment', 'Enter the effective date and a Note / Comment'), doneOk: (s: string) => p(`บันทึก ${s}`, `Save ${s}`),
+    add: p('เพิ่ม Note', 'Add Note'), placeholder: p('เพิ่ม Note (ระบบบันทึกชื่อผู้เขียนและเวลา)', 'Add a Note (the author and time are recorded)'),
+  },
+  /** form for opening a position */
+  form: {
+    reason: p('สาเหตุที่ว่าง (จำเป็น)', 'Reason for the vacancy (required)'), reasonOther: p('ระบุสาเหตุ', 'Describe the reason'),
+    effective: p('วันที่มีผลของพนักงาน (จำเป็น)', 'Employee effective date (required)'),
+    effectiveHelp: p('วันที่พนักงานคนเดิมพ้นตำแหน่ง ย้าย หรือโอนมีผลจริง', 'The date the current employee actually leaves, moves or transfers out of the position'),
+    start: p('วันที่ต้องการให้เริ่มสรรหา (จำเป็น)', 'Requested recruiting start date (required)'),
+    startHelp: p('วันที่อยากให้ TA เริ่มสรรหา อาจเร็วกว่าวันที่มีผลเพื่อหาคนล่วงหน้า', 'The date you want TA to start recruiting; it can be earlier than the effective date so someone is found in advance'),
+    problems: { reason: p('กรุณาเลือกสาเหตุที่ว่าง', 'Please choose the reason for the vacancy'), effective: p('กรุณาระบุวันที่มีผลของพนักงาน', 'Please enter the employee effective date'), start: p('กรุณาระบุวันที่ต้องการให้เริ่มสรรหา', 'Please enter the requested recruiting start date'), reasonOther: p('สาเหตุที่ว่าง (อื่นๆ)', 'Reason (Other)'), budgetHc: p('Budget HC ต้องเป็นจำนวนเต็มตั้งแต่ 1', 'Budget HC must be a whole number, 1 or more'), pickOne: p('เลือกอย่างน้อย 1 อย่าง: สร้าง Vacancy หรือ เพิ่มเข้า Budget', 'Choose at least one: create a Vacancy or add to the Budget') },
+    openInfo: p('ข้อมูลการเปิดตำแหน่ง', 'Opening details'), store: p('สาขา', 'Store'), department: p('แผนก', 'Department'), departmentHint: p(' · เลือกจาก Budget ของสาขา หรือพิมพ์ค่าอื่น', ' · pick from the store Budget or type another'), level: p('ระดับตำแหน่ง', 'Position Level'), title: p('ชื่อตำแหน่ง', 'Position title'),
+    makeVacancy: p('สร้าง Vacancy (แจ้งตำแหน่งว่าง)', 'Create a Vacancy (report as vacant)'), addBudget: p('เพิ่มเข้า Budget ด้วย', 'Also add to the Budget'), budgetHc: p('Budget HC (เพิ่ม)', 'Budget HC (to add)'),
+    noBudgetHint: p('ตำแหน่งนี้จะแสดงเป็น "ไม่มี Budget" ถ้าไม่อยู่ใน Budget', 'The position shows as "No Budget" when it is not in the Budget'),
+    hadClosed: p('กลุ่มนี้เคยมีตำแหน่งที่ปิดแล้ว — ระบบจะเปิดรอบใหม่ของ Vacancy เดิม (เก็บประวัติรอบก่อนไว้)', 'This group had a closed position: a new cycle of the same Vacancy is opened (earlier cycles are kept)'),
+  },
+  /** what the person sees right after reporting a vacancy */
+  reported: {
+    title: p('แจ้งตำแหน่งว่างเรียบร้อยแล้ว', 'Vacancy reported'), summary: p('สรุปที่บันทึก', 'What was saved'),
+    store: p('สาขา', 'Store'), position: p('ตำแหน่ง', 'Position'), hc: p('จำนวน', 'Headcount'), hcValue: (n: number) => p(`${n} คน`, `${n} ${n === 1 ? 'person' : 'people'}`), effective: p('วันที่มีผลของพนักงาน', 'Employee effective date'), start: p('วันที่ต้องการให้เริ่มสรรหา', 'Requested recruiting start'), plan: p('แผนการเติมอัตรา', 'Fulfillment Plan'), planNone: p('ยังไม่ระบุ (TA จะกำหนด)', 'Not set yet (TA will set it)'), reason: p('สาเหตุที่ว่าง', 'Reason'),
+    nextTitle: p('ขั้นตอนต่อไป', 'What happens next'), next: p('TA จะรับเรื่องและเริ่มสรรหา คุณดูความคืบหน้าได้ในรายการตำแหน่ง', 'TA will pick this up and start recruiting. You can follow the progress in the vacancy list.'),
+    undoTitle: p('แจ้งผิด?', 'Reported by mistake?'), undo: p('เปิดตำแหน่งนี้ในรายการ แล้วกดปุ่ม "ยกเลิกการแจ้ง" ระบบจะคืนตำแหน่งกลับเป็นก่อนแจ้ง (ไม่ลบข้อมูล)', 'Open this position in the list and press "Cancel report". The position goes back to how it was before the report (nothing is deleted).'),
+    done: p('เสร็จสิ้น', 'Done'),
+  },
+  /** drawer */
+  drawer: {
+    open: p('ว่าง', 'Vacant'), closed: p('ไม่ว่าง (ปิดแล้ว)', 'Not vacant (closed)'), statusAuto: p('สถานะ (ตั้งอัตโนมัติ)', 'Status (set automatically)'), statusInternal: p('สถานะ Promote/Transfer', 'Promote / Transfer status'),
+    changedLast: (at: string, by: string) => p(`เปลี่ยนล่าสุด ${at} โดย ${by}`, `Last changed ${at} by ${by}`), neverChanged: p('ยังไม่เคยบันทึกการเปลี่ยนสถานะ', 'No status change recorded yet'),
+    noStatusPlan: p('แผนการเติมอัตรานี้ไม่มีสถานะ', 'This plan has no status'), holdAuto: p('ตั้งอัตโนมัติเมื่อเลือกแผนการเติมอัตรา Hold', 'Set automatically when the plan is Hold'), defaultAfterSave: p('ระบบตั้งสถานะเริ่มต้นตาม แผนการเติมอัตรา เมื่อบันทึก', 'The default status of the plan is set when you save'), externalByTa: p('สถานะ External จัดการโดย TA / ADMIN', 'External status is managed by TA / ADMIN'),
+    startDate: p('วันเริ่มงาน', 'Start date'), startDateLine: p('วันเริ่มงาน:', 'Start date:'), internalStatus: p('สถานะ Promote/Transfer', 'Promote / Transfer status'),
+    reopenRound: (n: number) => p(`เปิดหาทดแทน (รอบที่ ${n})`, `Reopen for replacement (cycle ${n})`), reopenNote: p('ระบบจะล้างแผนการเติมอัตรา / สถานะ / Recruiter (Recruiter เติมจาก Default Owner ของแผนก) และเริ่มรอบใหม่ ประวัติรอบเดิมยังอยู่', 'The plan, status and Recruiter are cleared (Recruiter is filled from the department\'s Default Owner) and a new cycle starts. Earlier cycles are kept.'),
+    budgetOf: (c: string) => p(`Budget vs Vacancy ของสาขา ${c} (แผนก × Level)`, `Budget vs Vacancy of store ${c} (department × level)`), colDept: p('Department', 'Department'), colLevel: p('Level', 'Level'), colBudget: p('Budget (คน)', 'Budget (people)'), colOpen: p('อัตราว่าง (คน)', 'Open HC (people)'), colRate: p('อัตราว่าง (%)', 'Vacancy Rate (%)'), noBudget: p('ไม่มี Budget', 'No Budget'), over: p('เกิน', 'Over'),
+    openInfoTitle: p('ข้อมูลการเปิดตำแหน่ง', 'Opening details'), cycleN: (n: number) => p(`รอบที่ ${n}`, `Cycle ${n}`), current: p(' (ปัจจุบัน)', ' (current)'),
+    cyclesTitle: p('รอบการสรรหา', 'Recruiting cycles'), cCycle: p('รอบ', 'Cycle'), cOpened: p('เปิดรอบ', 'Opened'), cStarted: p('เริ่มสรรหา', 'Recruiting started'), cClosed: p('ปิด', 'Closed'), cDays: p('วัน', 'Days'),
+    notesTitle: p('Note / Comment', 'Notes / Comments'), historyTitle: p('ประวัติการแก้ไข', 'Change history'), beforeVoid: (v: string) => p(` (ก่อนยกเลิก: ${v})`, ` (before cancellation: ${v})`),
+    infoLine: { other: (n: string) => p(`อื่นๆ: ${n}`, `Other: ${n}`), effective: p('มีผล', 'effective'), start: p('เริ่มสรรหา', 'recruiting from') },
+    doneBadge: (d: string) => p(`มีผล ${d}`, `effective ${d}`), setBy: (n: string) => p(`ตั้งโดย ${n}`, `set by ${n}`),
+  },
+  /** audit log wording (action / field) */
+  audit: {
+    actions: { CREATE: p('สร้างตำแหน่ง', 'Created'), UPDATE: p('แก้ไข', 'Updated'), CONFIRM: p('ยืนยันข้อมูลสาขา', 'Store data confirmed'), REOPEN: p('เปิดหาทดแทน', 'Reopened'), VOID: p('ยกเลิกการแจ้ง', 'Report cancelled') },
+    fields: {
+      vacancy_info: p('ข้อมูลการเปิดตำแหน่ง', 'Opening details'), recruitment_status: p('สถานะความคืบหน้า', 'Progress Status'), effective_date: p('วันที่มีผล', 'Effective date'), fulfillment_plan: p('แผนการเติมอัตรา', 'Fulfillment Plan'), internal_status: p('สถานะ Promote/Transfer', 'Promote / Transfer status'), recruiter: p('Recruiter', 'Recruiter'),
+      start_date: p('วันเริ่มงาน', 'Start date'), headcount: p('จำนวน (HC)', 'Headcount (HC)'), department: p('แผนก', 'Department'), level: p('Position Level', 'Position Level'), position_title: p('ตำแหน่ง', 'Position'), store: p('สาขา', 'Store'), cycle: p('รอบการสรรหา', 'Recruiting cycle'),
+      vacancy_confirmed: p('ยืนยัน Vacancy (เดิม)', 'Vacancy confirmed (legacy)'), current_coverage: p('Coverage ปัจจุบัน (เดิม)', 'Current coverage (legacy)'), internal_decision_date: p('วันที่ตัดสินใจ (เดิม)', 'Decision date (legacy)'),
+      external_required: p('ต้องสรรหาภายนอก (เดิม)', 'External hire needed (legacy)'), offer_date: p('วันที่เสนอ Offer (เดิม)', 'Offer date (legacy)'), hr_remark: p('หมายเหตุ HR (เดิม)', 'HR remark (legacy)'), recruit_remark: p('หมายเหตุ TA (เดิม)', 'TA remark (legacy)'),
+      hiring_priority: p('ความเร่งด่วน (เดิม)', 'Hiring priority (legacy)'),
+    } as Record<string, Bi>,
+  },
+  /** why a record is flagged (code from the API's data-quality rules; the API text is Thai only) */
+  dq: { HEADCOUNT: p('Headcount ต้องมากกว่า 0', 'Headcount must be above 0'), NO_PLAN: p('ยังไม่ระบุแผนการเติมอัตรา', 'No Fulfillment Plan yet'), INT_STATUS: p('Internal plan ต้องระบุสถานะ Promote/Transfer', 'An Internal plan needs a Promote / Transfer status'), EXT_STATUS: p('External Recruit ต้องระบุสถานะ', 'External Recruit needs a status'), STATUS_MISMATCH: p('สถานะไม่ตรงกับ Plan', 'The status does not match the plan') } as Record<string, Bi>,
+  /** vacancy reasons (code from the lookup table) */
+  reasons: { Resignation: p('พนักงานลาออก (Resignation)', 'Resignation'), 'Transfer Out': p('โอนย้าย (Transfer Out)', 'Transfer Out'), Promotion: p('ปรับตำแหน่ง/เลื่อนตำแหน่ง (Promotion)', 'Promotion'), Other: p('อื่นๆ (ระบุ)', 'Other (please specify)') } as Record<string, Bi>,
+  reasonShort: { Resignation: p('ลาออก', 'Resignation'), 'Transfer Out': p('โอนย้าย', 'Transfer Out'), Promotion: p('เลื่อนตำแหน่ง', 'Promotion'), Other: p('อื่นๆ', 'Other') } as Record<string, Bi>,
+  /** Recruiter / Default Owner settings (ADMIN) */
+  owners: {
+    listTitle: p('รายชื่อ Recruiter', 'Recruiter list'), listHelp: p('ช่อง Recruiter ในรายการ / drawer / Default Owner เลือกได้เฉพาะชื่อที่ใช้งานอยู่ในรายชื่อนี้ · เปลี่ยนชื่อ = อัปเดตทุกตำแหน่งที่ใช้ชื่อนั้นพร้อมบันทึกประวัติ · ลบได้เมื่อไม่มีตำแหน่งใช้ชื่อนั้น (ไม่เช่นนั้นให้ปิดใช้งาน)', 'The Recruiter field in the list, the drawer and Default Owner only offers the active names here. Renaming updates every position that uses the name and is logged. A name can be deleted only when no position uses it; otherwise deactivate it.'),
+    newName: p('ชื่อ Recruiter ใหม่', 'New Recruiter name'), newEmail: p('อีเมล (ถ้ามี)', 'Email (optional)'), add: p('+ เพิ่ม', '+ Add'),
+    unlistedWarn: (names: string) => p(`มีชื่อในตำแหน่งงานที่ไม่อยู่ในรายชื่อ: ${names} — เพิ่มชื่อเหล่านี้ในรายชื่อ หรือเปลี่ยน Recruiter ของตำแหน่งนั้น`, `Names used on positions but missing from the list: ${names}. Add them to the list or change the Recruiter on those positions.`),
+    colName: p('ชื่อ', 'Name'), colEmail: p('อีเมล', 'Email'), colUsage: p('ตำแหน่งที่ใช้', 'Positions'), colOwnerOf: p('Owner ของแผนก', 'Owner of departments'), colState: p('สถานะ', 'Status'),
+    usage: (open: number, total: number) => p(`${open} เปิดอยู่ · ${total} ทั้งหมด`, `${open} open · ${total} total`),
+    usageTip: p('open = ตำแหน่งที่ยังเปิดอยู่ที่ Recruiter คนนี้ถืออยู่ · total = ตำแหน่งทั้งหมดที่ใช้ชื่อนี้ รวมที่ปิดแล้ว', 'open = positions still open that this Recruiter holds · total = every position using this name, closed ones included'), usageInfo: p('คำอธิบายคอลัมน์', 'What this column means'),
+    active: p('ใช้งาน', 'Active'), inactive: p('ปิดใช้งาน', 'Inactive'), edit: p('แก้ไข', 'Edit'), activate: p('เปิดใช้งาน', 'Activate'), deactivate: p('ปิดใช้งาน', 'Deactivate'), delete: p('ลบ', 'Delete'), inUse: p('ยังมีตำแหน่ง/แผนกใช้ชื่อนี้ — ปิดใช้งานแทน', 'Positions or departments still use this name: deactivate it instead'),
+    deleteTitle: p('ลบ Recruiter', 'Delete Recruiter'), deleteMsg: (n: string) => p(`ลบ ${n} ออกจากรายชื่อ?`, `Remove ${n} from the list?`),
+    added: (n: string) => p(`เพิ่ม ${n} แล้ว`, `${n} added`), renamed: (n: string, k: number) => p(`เปลี่ยนชื่อเป็น ${n} และอัปเดต ${k} ตำแหน่งแล้ว`, `Renamed to ${n}; ${k} positions updated`), saved: p('บันทึกแล้ว', 'Saved'),
+    toggled: (on: boolean, n: string) => p(`${on ? 'ปิดใช้งาน' : 'เปิดใช้งาน'} ${n} แล้ว`, `${n} ${on ? 'deactivated' : 'activated'}`), deleted: (n: string) => p(`ลบ ${n} แล้ว`, `${n} deleted`),
+    defTitle: p('Default Recruiter (Owner) ตามแผนก', 'Default Recruiter (Owner) by department'), defHelp: p('ตำแหน่งใหม่ของแผนกจะได้ Recruiter นี้อัตโนมัติ และเมื่อบันทึก ระบบจะเติมให้ตำแหน่งที่ยังไม่มี Recruiter (ไม่รวม CLOSED) ตำแหน่งที่มี Recruiter อยู่แล้วจะไม่ถูกทับ เลือก "- ไม่ระบุ -" แล้วบันทึกเพื่อยกเลิก', 'New positions of a department get this Recruiter automatically, and saving fills the open positions that have no Recruiter yet (closed ones excluded). Positions that already have a Recruiter are never overwritten. Choose "- None -" and save to clear it.'),
+    colDept: p('Department', 'Department'), colAll: p('ตำแหน่งทั้งหมด', 'All positions'), colUnassigned: p('ยังไม่มี Recruiter', 'Without a Recruiter'), colOwner: p('Default Owner', 'Default Owner'),
+    ownerSet: (d: string, r: string, n: number) => p(`${d}: ตั้ง Owner = ${r} และเติม Recruiter ให้ ${n} ตำแหน่งที่ยังว่าง`, `${d}: Owner set to ${r}; Recruiter filled on ${n} open positions`), ownerCleared: (d: string) => p(`${d}: ยกเลิกค่า Default Owner แล้ว`, `${d}: Default Owner cleared`),
+    setBy: (n: string) => p(`ตั้งโดย ${n}`, `set by ${n}`),
+    // save-all
+    filter: p('ค้นหา Department', 'Search department'), filterLabel: p('ค้นหาแผนก', 'Search departments'), noMatch: p('ไม่พบแผนกตามคำค้น', 'No department matches the search'),
+    unsaved: (n: number) => p(`${n} รายการที่ยังไม่ได้บันทึก`, `${n} unsaved ${n === 1 ? 'change' : 'changes'}`), noChanges: p('ไม่มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก', 'No unsaved changes'),
+    saveAll: p('บันทึกทั้งหมด', 'Save all changes'), saveRow: p('บันทึก', 'Save'), discardAll: p('ยกเลิกการแก้ไข', 'Discard edits'),
+    rowSaving: p('กำลังบันทึก…', 'Saving…'), rowOk: (n: number) => p(`บันทึกแล้ว · เติม ${n} ตำแหน่ง`, `Saved · ${n} positions filled`), rowCleared: p('ยกเลิก Default Owner แล้ว', 'Default Owner cleared'), rowFail: (why: string) => p(`ไม่สำเร็จ: ${why}`, `Failed: ${why}`),
+    summary: (ok: number, fail: number) => p(`บันทึกสำเร็จ ${ok} · ไม่สำเร็จ ${fail}`, `Saved ${ok} · failed ${fail}`), failedRows: p('แผนกที่ไม่สำเร็จคงค่าที่แก้ไว้ และไฮไลต์ไว้ แก้แล้วกดบันทึกอีกครั้งได้', 'Departments that failed keep your edits and are highlighted; fix them and save again.'),
+  },
+  errors: { generic: p('เกิดข้อผิดพลาด กรุณาลองใหม่', 'Something went wrong. Please try again'), unknownScope: p('ไม่ทราบสาขา', 'Unknown store') },
+  role: { ADMIN: p('ผู้ดูแลระบบ (ADMIN)', 'Administrator (ADMIN)'), TA: p('ทีมสรรหา (TA)', 'Talent Acquisition (TA)'), EXEC: p('ผู้บริหาร (EXEC)', 'Executive (EXEC)'), AREA_HR: p('HR เขต (AREA_HR)', 'Area HR (AREA_HR)'), HR_STORE: p('HR สาขา (HR_STORE)', 'Store HR (HR_STORE)') } as Record<string, Bi>,
+  scope: { all: p('ข้อมูลทุกสาขา', 'All stores'), one: (c: string, n?: string) => p(`สาขา ${c}${n ? ` ${n}` : ''}`, `Store ${c}${n ? ` ${n}` : ''}`), many: (k: number) => p(`ข้อมูล ${k} สาขาในความรับผิดชอบ`, `${k} stores in your care`) },
+  skeleton: p('กำลังโหลดข้อมูล…', 'Loading…'),
+  date: { notYet: p('ยังไม่ระบุ', 'Not set'), clock: (hhmm: string) => p(`${hhmm} น.`, hhmm) },
+  /** text-check messages for Note / free text (same rules as the API) */
+  check: { min2: (label: string) => p(`${label}ต้องมีอย่างน้อย 2 ตัวอักษร`, `${label} must have at least 2 characters`), letters2: (label: string) => p(`${label}ต้องมีตัวอักษรอย่างน้อย 2 ตัว`, `${label} must have at least 2 letters`), invalid: (label: string) => p(`${label}ไม่ถูกต้อง กรุณากรอกข้อความจริง (ห้ามพิมพ์ตัวอักษรซ้ำหรือกดคีย์บอร์ดมั่ว)`, `${label} is not valid: please enter real text (no repeated letters or keyboard mashing)`) },
 };
+export const T = localize(TB);
+/** true when the viewer reads Thai first (store HR) or nobody is signed in yet */
+export const isThaiView = () => viewerRole === '' || thaiFirst();
+export const roleName = (role: string) => T.role[role] ?? role;
+/** one-line "what am I looking at" for the header */
+export const scopeText = (stores: string[] | null, storeName?: string) => (stores === null ? T.scope.all : stores.length === 1 ? T.scope.one(stores[0], storeName) : T.scope.many(stores.length));
+/** vacancy reason text of a lookup code; other values (unknown code) fall back to the label the API sent */
+export const reasonName = (code: string, fallback?: string) => T.reasons[code] ?? fallback ?? code;
+/** data-quality message of a code from the API (the API sends Thai text only) */
+export const dqText = (code: string, fallback: string) => T.dq[code] ?? fallback;
+

@@ -118,7 +118,7 @@ test('labels.ts: every plan / status has a Thai text identical to the lookup.csv
   const codes = lk.filter(r => ['fulfillment_plan', 'recruitment_status', 'internal_progress', 'hold_status'].includes(r.domain));
   assert.ok(codes.length >= 13);
   for (const r of codes) { assert.ok(th[r.code], `labels.ts has no Thai text for ${r.code}`); assert.equal(r.label, `${r.code} · ${th[r.code]}`, r.code); }
-  assert.ok(labels.includes("progress: 'สถานะความคืบหน้า (Progress Status)'"));
+  assert.ok(labels.includes("progress: p('สถานะความคืบหน้า (Progress Status)', 'Progress Status')"));
   assert.ok(!labels.includes('Recruitment Status'));
 });
 

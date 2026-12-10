@@ -2,7 +2,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { Briefcase, CheckCircle2, CircleDot, FileSearch, Hourglass, Lock, MessageSquare, PauseCircle, Rocket, Search, Handshake, ArrowRightLeft, TrendingUp, Minus } from 'lucide-react';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
-import { codeParts } from '@/labels';
+import { codeParts, T } from '@/labels';
 
 type Icon = LucideIcon;
 const LOOK: Record<string, { variant: NonNullable<BadgeProps['variant']>; icon: Icon }> = {
@@ -16,10 +16,10 @@ const FALLBACK = { variant: 'neutral', icon: CircleDot } as const;
 
 /** Status badge: main text + small second language underneath (store HR: Thai main; others: English main). */
 export function StatusBadge({ code, role }: { code?: string | null; role?: string }) {
-  if (!code) return <Badge variant="neutral" aria-label="ไม่มีสถานะ"><Minus aria-hidden="true" />-</Badge>;
+  if (!code) return <Badge variant="neutral" aria-label={T.common.noStatusLabel}><Minus aria-hidden="true" />-</Badge>;
   const { main, sub } = codeParts(code, role);
   const { variant, icon: I } = LOOK[code] ?? FALLBACK;
   return <span className="inline-flex flex-col items-start gap-px"><Badge variant={variant}><I aria-hidden="true" />{main}</Badge>{sub && <small className="text-[10.5px] leading-tight text-muted-foreground">{sub}</small>}</span>;
 }
 /** "ไม่ว่าง": the position is filled / closed */
-export const ClosedBadge = ({ text = 'ไม่ว่าง' }: { text?: string }) => <Badge variant="neutral"><CircleDot aria-hidden="true" />{text}</Badge>;
+export const ClosedBadge = ({ text }: { text?: string }) => <Badge variant="neutral"><CircleDot aria-hidden="true" />{text ?? T.common.notVacant}</Badge>;

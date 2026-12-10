@@ -23,7 +23,7 @@ async function open(b, role, w = 1440) {
       const trig = pg.locator('[data-filter-trigger]'); await trig.click();
       const fields = (await pg.getByRole('menuitem').allInnerTexts()).join('|');
       if (w === 1440) {
-        check(`${role}: fields = ${fields.replace(/\n/g, ' ')}`, fields.includes('แผนการเติมอัตรา') && fields.includes('Region') && fields.includes('สาขา') === (role !== 'HR_STORE' && role !== 'AREA_HR'));
+        check(`${role}: fields = ${fields.replace(/\n/g, ' ')}`, /แผนการเติมอัตรา|Fulfillment Plan/.test(fields) && fields.includes('Region') && /สาขา|Store/.test(fields) === (role !== 'HR_STORE' && role !== 'AREA_HR'));
       }
       await pg.keyboard.press('Escape');
       if (w === 1440 && role === 'ADMIN') {
@@ -32,24 +32,24 @@ async function open(b, role, w = 1440) {
         await trig.press('ArrowDown'); await pg.waitForTimeout(100);
         check('ArrowDown opens the menu with focus on the first field', await pg.getByRole('menuitem').first().evaluate(e => e === document.activeElement));
         await pg.keyboard.type('Reg'); await pg.waitForTimeout(50);
-        check('type-ahead jumps to "Region"', (await pg.evaluate(() => document.activeElement.dataset.text)) === 'Region'); await pg.keyboard.press('Home'); await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('ArrowDown'); check('Home + 2x ArrowDown reaches แผนการเติมอัตรา', (await pg.evaluate(() => document.activeElement.dataset.text)) === 'แผนการเติมอัตรา');
+        check('type-ahead jumps to "Region"', (await pg.evaluate(() => document.activeElement.dataset.text)) === 'Region'); await pg.keyboard.press('Home'); await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('ArrowDown'); check('Home + 2x ArrowDown reaches Fulfillment Plan', (await pg.evaluate(() => document.activeElement.dataset.text)) === 'Fulfillment Plan');
         await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(100);
         check('ArrowRight drills into values', await pg.getByRole('menuitemradio').count() === 2);
         await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(100);
         check('ArrowLeft goes back to the field list', await pg.getByRole('menuitem').count() >= 5);
         await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
-        const chip = pg.getByRole('listitem').filter({ hasText: 'แผนการเติมอัตรา' });
+        const chip = pg.getByRole('listitem').filter({ hasText: 'Fulfillment Plan' });
         check('value picked -> chip shown and panel closed', await chip.count() === 1 && await pg.getByRole('dialog').count() === 0);
         check('API called with plan=Hold', pg.urls.some(u => u.includes('plan=Hold')));
-        check('screen-reader announcement', (await pg.getByRole('status').filter({ hasText: 'เพิ่มตัวกรอง' }).count()) === 1);
+        check('screen-reader announcement', (await pg.getByRole('status').filter({ hasText: 'Filter added' }).count()) === 1);
         check('URL keeps the filter', (await pg.evaluate(() => location.search)).includes('plan=Hold'));
         // remove chip with keyboard: focus goes to the Add filter trigger (list becomes empty besides open=1 default which is not a chip)
         await pg.locator('[data-chip-remove="plan"]').focus(); await pg.keyboard.press('Enter'); await pg.waitForTimeout(300);
         check('removing the last chip hands focus to the Add filter trigger', await trig.evaluate(e => e === document.activeElement));
-        check('announcement of the removal', (await pg.getByRole('status').filter({ hasText: 'ลบตัวกรอง' }).count()) === 1);
+        check('announcement of the removal', (await pg.getByRole('status').filter({ hasText: 'Filter removed' }).count()) === 1);
       }
       if (w === 390) { const sw = await pg.evaluate(() => document.documentElement.scrollWidth); check(`${role}: no horizontal page overflow at 390 (${sw})`, sw <= 392); }
-      if (role === 'TA' && w === 1440) check('TA quick chips still present', await pg.getByRole('group', { name: 'รายการที่ต้องดำเนินการ' }).count() === 1);
+      if (role === 'TA' && w === 1440) check('TA quick chips still present', await pg.getByRole('group', { name: 'Needs action' }).count() === 1);
       await pg.close();
     }
   }

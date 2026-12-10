@@ -298,6 +298,22 @@ export async function createApp(): Promise<FastifyInstance> {
       fulfillment_plan: null, recruitment_status: null, recruiter: null, is_open: null, headcount: r.filled_hc, has_budget: true, dq: [] }));
   };
 
+  /**
+   * Counts for the TA quick chips (?facets=1): the same scope, voided / is_test exclusion and filters as the list, except the chip's own filter.
+   * by_status ignores the status filter (its sum is `total`, the count of the same filters); no_recruiter ignores the recruiter and open filters.
+   */
+  const listFacets = async (p: Principal, q: Record<string, unknown>) => {
+    const without = (...keys: string[]) => Object.fromEntries(Object.entries(q).filter(([k]) => !keys.includes(k)));
+    const pool = await getPool();
+    const r1 = pool.request(); const w1 = filterWhere(p, without('status'), r1);
+    const st = await r1.query(`SELECT v.recruitment_status AS status, COUNT(*) AS n ${FROM} WHERE ${w1.join(' AND ')} GROUP BY v.recruitment_status`);
+    const by_status: Record<string, number> = {}; let total = 0;
+    for (const r of st.recordset) { by_status[r.status ?? NONE] = Number(r.n); total += Number(r.n); }
+    const r2 = pool.request(); const w2 = filterWhere(p, { ...without('recruiter', 'open'), recruiter: NONE, open: '1' }, r2);
+    const nr = await r2.query(`SELECT COUNT(*) AS n ${FROM} WHERE ${w2.join(' AND ')}`);
+    return { total, by_status, no_recruiter: Number(nr.recordset[0].n) };
+  };
+
   app.get('/api/vacancies', async req => {
     const p = req.principal; const q = req.query as Record<string, unknown>; const rq = (await getPool()).request();
     const where = filterWhere(p, q, rq);
@@ -307,7 +323,8 @@ export async function createApp(): Promise<FastifyInstance> {
     const truncated = rs.recordset.length > cap;
     const rows = rs.recordset.slice(0, cap).map(r => shape(p, r));
     const vacTotal = truncated ? Number((await rq.query(`SELECT COUNT(*) AS n ${FROM} WHERE ${where.join(' AND ')}`)).recordset[0].n) : rows.length;
-    if (q.include_filled !== '1') return { rows, total: vacTotal, truncated };
+    const facets = q.facets === '1' ? await listFacets(p, q) : undefined;
+    if (q.include_filled !== '1') return { rows, total: vacTotal, truncated, ...(facets ? { facets } : {}) };
     // include_filled=1: rows get a row_type (open first, then closed, then the "not vacant" budget positions)
     for (const r of rows) { r.row_type = r.is_open ? 'open' : 'closed'; r.row_key = `v:${r.vacancy_id}`; }
     const filled = VACANCY_ONLY.some(k => typeof q[k] === 'string' && q[k]) ? [] : await filledRows(p, q);
@@ -316,7 +333,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const merged = new Set(filled.filter(f => f.closed_vacancy_id).map(gk));
     const shown = rows.filter(r => !(r.row_type === 'closed' && r.has_budget && merged.has(gk(r))));
     const rank = (r: Row) => (r.row_type === 'open' ? 0 : r.row_type === 'closed' ? 1 : 2);
-    return { rows: [...shown, ...filled].map((r, i) => [i, r] as const).sort((a, b) => rank(a[1]) - rank(b[1]) || a[0] - b[0]).map(x => x[1]), total: vacTotal + filled.length, truncated };
+    return { rows: [...shown, ...filled].map((r, i) => [i, r] as const).sort((a, b) => rank(a[1]) - rank(b[1]) || a[0] - b[0]).map(x => x[1]), total: vacTotal + filled.length, truncated, ...(facets ? { facets } : {}) };
   });
 
   // Excel export of the current filter: same scope / RBAC as the list; contains no notes (EXEC-safe)

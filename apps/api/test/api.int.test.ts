@@ -1292,3 +1292,65 @@ describe('is_test flag (V019): flagged cycles / audit rows are hidden from every
     for (const w of k.workload) { assert.ok(Number.isInteger(w.aging_n) && w.aging_n >= 0); assert.equal(w.avg_aging === null, w.aging_n === 0, `${w.recruiter}: avg is null exactly when no cycle was averaged`); }
   });
 });
+
+describe('list facets (?facets=1): TA quick-chip counts', () => {
+  const TA = 'ta.test@cpaxtra.co.th', ADMIN = 'admin.test@cpaxtra.co.th';
+  const get = async (who: string, qs: string) => (await app.inject({ url: `/api/vacancies?${qs}`, headers: as(who) })).json() as { rows: any[]; total: number; facets: { total: number; by_status: Record<string, number>; no_recruiter: number } };
+  const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+
+  it('by_status adds up to total, equals the list of the same filters, and ignores its own (status) filter', async () => {
+    for (const extra of ['', `store=${hrStore}`, 'level=Section%20Manager', 'q=a', 'open=1', `store=${hrStore}&open=0`]) {
+      const base = await get(TA, `facets=1${extra ? `&${extra}` : ''}`);
+      assert.ok(base.facets, extra);
+      assert.equal(sum(base.facets.by_status), base.facets.total, `sum == total (${extra})`);
+      assert.equal(base.facets.total, base.rows.length, `total == rows of the same filters (${extra})`);
+      for (const [st, n] of Object.entries(base.facets.by_status)) {
+        const one = await get(TA, `status=${encodeURIComponent(st)}${extra ? `&${extra}` : ''}`);
+        assert.equal(one.rows.length, n, `status ${st} (${extra})`);
+      }
+      // a status filter does not change the facets (the chip shows what switching to another status would give)
+      const withStatus = await get(TA, `facets=1&status=Recruiting${extra ? `&${extra}` : ''}`);
+      assert.deepEqual(withStatus.facets, base.facets, `own filter ignored (${extra})`);
+    }
+  });
+
+  it('no_recruiter == list recruiter=__none__&open=1 under the other filters; the recruiter / open filters themselves are ignored', async () => {
+    for (const extra of ['', `store=${hrStore}`, 'status=Recruiting']) {
+      const f = await get(TA, `facets=1${extra ? `&${extra}` : ''}`);
+      const l = await get(TA, `recruiter=__none__&open=1${extra ? `&${extra}` : ''}`);
+      assert.equal(f.facets.no_recruiter, l.rows.length, extra);
+      const ignoring = await get(TA, `facets=1&recruiter=Someone&open=0${extra ? `&${extra}` : ''}`);
+      assert.equal(ignoring.facets.no_recruiter, f.facets.no_recruiter, 'recruiter / open filters ignored');
+    }
+  });
+
+  it('without ?facets=1 the answer is unchanged (no facets key); HR sees counts of its own store only', async () => {
+    const plain = (await app.inject({ url: '/api/vacancies', headers: as(TA) })).json();
+    assert.equal(plain.facets, undefined);
+    const hr = await get(hrEmail, 'facets=1');
+    assert.equal(hr.facets.total, hr.rows.length);
+    assert.ok(hr.rows.every(r => String(r.store_code).trim() === hrStore));
+    const other = await get(hrEmail, `facets=1&store=${otherStore}`);
+    assert.equal(other.facets.total, 0, 'a store outside the scope is never counted');
+    assert.equal(sum(other.facets.by_status), 0);
+  });
+
+  it('voided and is_test cycles are not counted; counts come back when the flag is cleared', async () => {
+    const dept = 'Test Dept Facet ' + uniq();
+    const v = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(ADMIN), payload: { store_code: hrStore, department: dept, level: 'Test Level', position_title: 'Facet Test', ...INFO } });
+    assert.equal(v.statusCode, 201, v.body); const id = v.json().vacancy_id as number;
+    const pool = await getPool(); const setFlag = (n: number) => pool.request().input('id', id).input('n', n).query(`UPDATE vm.vacancy_cycle SET is_test = @n WHERE vacancy_id = @id`);
+    try {
+      const withIt = (await get(TA, `facets=1&store=${hrStore}&q=Facet`)).facets;
+      assert.equal(withIt.total, 1);
+      await setFlag(1);
+      const hidden = (await get(TA, `facets=1&store=${hrStore}&q=Facet`)).facets;
+      assert.equal(hidden.total, 0, 'is_test cycle not counted'); assert.equal(sum(hidden.by_status), 0); assert.equal(hidden.no_recruiter, 0);
+      await setFlag(0);
+      assert.equal((await get(TA, `facets=1&store=${hrStore}&q=Facet`)).facets.total, 1);
+      const vd = await app.inject({ method: 'POST', url: `/api/vacancies/${id}/void`, headers: as(ADMIN), payload: { note: 'facet test' } });
+      assert.equal(vd.statusCode, 200, vd.body);
+      assert.equal((await get(TA, `facets=1&store=${hrStore}&q=Facet`)).facets.total, 0, 'voided cycle not counted');
+    } finally { await setFlag(0); }
+  });
+});

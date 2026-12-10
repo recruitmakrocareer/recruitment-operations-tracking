@@ -111,7 +111,7 @@ Principle: nothing is deleted. A cycle that HR reported by mistake is marked voi
 ## Dashboard definitions, data status, AREA_HR picker, test-data flag (V019)
 
 **Bilingual KPI text** — `KPI` / `FRESH` / `AREA` in `labels.ts` are `{ th, en }` pairs; `biParts()` puts the viewer's language first (Thai for HR_STORE / AREA_HR, English for ADMIN / EXEC / TA) and the other language second (tooltip / `title`). Business terms (Time to Fill, Vacancy Rate, HC) stay English in both. Every KPI card has the unit/scope line and an ⓘ button (`KpiCard info`, a real `<button>` so the tooltip opens on keyboard focus). Numbers always come from the API (`/api/kpi`, `/api/budget/summary`).
-- "ตำแหน่งในระบบ" = every position ever reported vacant, closed ones included; beside it: Budget positions (`budget_positions_total` = SUM `budget_hc` of the stores in the user's scope, additive field — no existing number changed).
+- "ตำแหน่งในระบบ" = every position ever reported vacant, closed ones included; beside it: "out of N budgeted headcount" (people, not a ratio of the record count; `budget_positions_total` = SUM `budget_hc` of the stores in the user's scope, additive field — no existing number changed).
 - Open positions (records) vs Open Vacancy HC (people) are described separately; Vacancy Rate shows its formula; a scope line says which stores are counted.
 - Time to Fill: "เฉลี่ย 10.9 วัน (วันปฏิทิน) จาก 4 รอบ" / "Average 10.9 calendar days from 4 cycles"; fewer than `TTF_MIN_SAMPLE` (10) cycles adds a small-sample warning.
 - Recruiter card = average age of open positions (calendar days since recruiting started) with the cycle count (`workload[].aging_n`); "-" when none has started.
@@ -123,3 +123,10 @@ Principle: nothing is deleted. A cycle that HR reported by mistake is marked voi
 **V019 `is_test`** — `vm.vacancy_cycle.is_test` and `vm.audit_log.is_test` (default 0; set by hand, no API / UI). A flagged cycle is treated exactly like a voided one everywhere (`CYCLE_OK` in `app.ts`, `jobs.ts`, `rpt.v_vacancy`, `rpt.v_budget_vs_vacancy`, `/api/admin/voids`, Excel). The drawer's cycle table and history hide flagged rows from non-ADMIN; ADMIN sees them with a "ทดสอบ" badge. Nothing is deleted.
 
 **Seed** — `seed.ts` no longer creates "Recruiter Demo A/B/C" (existing rows are left alone).
+
+## Round 2 UX notes
+- Wording: all text in `apps/web/src/labels.ts` as Thai/English pairs `p(th,en)`; `localize()` resolves by viewer role (HR_STORE/AREA_HR Thai first; ADMIN/TA/EXEC English first). `test/labels-audit.test.tsx` iterates every key per role; allowlist = `grid.*.tip` ("EN · TH" tooltips) + data names, user notes, stored audit rows, API validation messages, lookup labels, API keys, second-language tooltips. `test/lang-audit.e2e.cjs` checks the rendered pages.
+- TA chips: counts from `GET /api/vacancies?facets=1` (`facets.by_status`, `no_recruiter`), computed under all other active filters, excluding voided / is_test. Each chip changes only its own filter.
+- Owners (ADMIN): usage "N open · M total"; "Save all" sends one existing `PUT /api/admin/owners` per edited row and shows per-row results.
+- Reported panel after HR creates a vacancy: summary, next step, how to cancel (ยกเลิกการแจ้ง).
+- Responsive: `test/responsive.e2e.cjs` (375/768/1280/1920 × HR_STORE/AREA_HR/ADMIN) checks no horizontal overflow, ≥44px touch targets at ≤768px, long text inside cells; screenshots go to `apps/web/test-results/responsive/` (git-ignored).

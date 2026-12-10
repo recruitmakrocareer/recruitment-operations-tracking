@@ -44,31 +44,31 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
       // TA Connect clean-up: brand, no checkbox, no store confirmation, no acting name, Dashboard menu per role
       check(`${role}/${sz}: header brand = TA Connect logo (alt) + page title`, (await pg.locator('header img[alt="TA Connect"]').count()) === 1 && (await pg.title()).startsWith('TA Connect') && !(await pg.locator('body').innerText()).includes('Vacancy Management'));
       check(`${role}/${sz}: no show-filled checkbox, no store-confirm button/date, no acting name`, (await pg.getByRole('checkbox').count()) === 0 && !body.includes('ยืนยันข้อมูลสาขา') && !body.includes('ยืนยันข้อมูลล่าสุด') && !body.includes('ผู้ดำเนินการ') && !body.includes('งานของสาขา') && !body.includes('มีคนครบตาม Budget'));
-      check(`${role}/${sz}: Dashboard menu ${role === 'HR_STORE' ? 'hidden' : 'present'}`, (await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).count() > 0) === (role !== 'HR_STORE'));
+      check(`${role}/${sz}: Dashboard menu ${role === 'HR_STORE' ? 'hidden' : 'present'}`, (await pg.getByRole('button', { name: /^Dashboard/ }).count() > 0) === (role !== 'HR_STORE'));
       check(`${role}/${sz}: no "รอ TA" status anywhere`, !(await pg.locator('body').innerText()).includes('รอ TA'));
       if (sz === 'mobile') check(`${role}: mobile header shows icon + TA Connect text`, await pg.locator('header .brandname').isVisible());
       if (sz === 'desktop') {
         check(`${role}: header shows role`, /ADMIN|TA|EXEC|AREA_HR|HR_STORE/.test(body));
-        check(`${role}: + เพิ่มตำแหน่ง only for ADMIN`, (await pg.getByText('+ เพิ่มตำแหน่ง').count() > 0) === (role === 'ADMIN'));
-        check(`${role}: แจ้งตำแหน่งว่าง button only when can_report_vacancy`, (await pg.getByRole('button', { name: 'แจ้งตำแหน่งว่าง' }).count() > 0) === perms.can_report_vacancy);
-        check(`${role}: อ่านอย่างเดียว badge only for EXEC`, body.includes('อ่านอย่างเดียว') === (role === 'EXEC'));
+        check(`${role}: + เพิ่มตำแหน่ง only for ADMIN`, (await pg.getByText(/^\+ (เพิ่มตำแหน่ง|Add position)$/).count() > 0) === (role === 'ADMIN'));
+        check(`${role}: แจ้งตำแหน่งว่าง button only when can_report_vacancy`, (await pg.getByRole('button', { name: /^(แจ้งตำแหน่งว่าง|Report a vacancy)$/ }).count() > 0) === perms.can_report_vacancy);
+        check(`${role}: อ่านอย่างเดียว badge only for EXEC`, /อ่านอย่างเดียว|Read-only/.test(body) === (role === 'EXEC'));
         const sels = await pg.locator('.qe').count();
         check(`${role}: quick-edit selects ${sels > 0 ? 'present' : 'absent'}`, role === 'EXEC' ? sels === 0 : sels > 0);
-        check(`${role}: TA quick chips only for TA`, (await pg.getByRole('group', { name: 'รายการที่ต้องดำเนินการ' }).count() > 0) === (role === 'TA'));
+        check(`${role}: TA quick chips only for TA`, (await pg.getByRole('group', { name: /รายการที่ต้องดำเนินการ|Needs action/ }).count() > 0) === (role === 'TA'));
         check(`${role}: store box for HR_STORE, store picker for AREA_HR, neither for the rest`, (await pg.locator('.storebox').count() > 0) === (role === 'HR_STORE') && (await pg.locator('.areapick').count() > 0) === (role === 'AREA_HR'));
-        check(`${role}: Owners menu only for ADMIN`, (await pg.getByRole('button', { name: 'ตั้งค่า Owner / Recruiter' }).count() > 0) === (role === 'ADMIN'));
+        check(`${role}: Owners menu only for ADMIN`, (await pg.getByRole('button', { name: /ตั้งค่า Owner \/ Recruiter|Owner \/ Recruiter settings/ }).count() > 0) === (role === 'ADMIN'));
         if (role === 'HR_STORE') check('HR_STORE: no store selector (own store only)', !body.includes('ทุกสาขา') && body.includes('สาขา 001 ลาดพร้าว'));
         if (role === 'TA') { // TA can set Progress Status / Recruiter on an open External row
           const st = pg.locator('tbody tr', { hasText: 'Butchery Manager' }).locator('.qe');
           check('TA: Progress Status + Recruiter editable on External row', (await st.count()) === 2);
-          check('TA: no "รอ TA" quick chip', (await pg.getByRole('button', { name: 'รอ TA' }).count()) === 0); await pg.getByRole('button', { name: 'ยังไม่มี Recruiter' }).click(); await pg.waitForTimeout(150);
+          check('TA: no "รอ TA" quick chip', (await pg.getByRole('button', { name: 'รอ TA' }).count()) === 0); await pg.getByRole('button', { name: /^(ยังไม่มี Recruiter|No Recruiter)/ }).click(); await pg.waitForTimeout(150);
         }
         // mobile-style labels exist for the card view
         check(`${role}: cells carry data-label for card view`, (await pg.locator('td[data-label]').count()) > 0);
-        if (out && role !== 'HR_STORE') { await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).click(); await pg.waitForSelector('.tile'); await pg.waitForTimeout(250);
+        if (out && role !== 'HR_STORE') { await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('.tile'); await pg.waitForTimeout(250);
           const dbody = await pg.locator('body').innerText();
-          check(`${role}: dashboard has as-of time, units and "ข้อมูลไม่เพียงพอ" for Time to Fill`, dbody.includes('ข้อมูล ณ') && dbody.includes('ข้อมูลไม่เพียงพอ') && dbody.includes('รายการ') && !dbody.includes('แถว'));
-          await pg.screenshot({ path: `${out}/${role}-dashboard-${sz}.png` }); await pg.getByRole('button', { name: 'รายการตำแหน่ง' }).click(); await pg.waitForSelector('td[data-label]'); }
+          check(`${role}: dashboard has as-of time, units and "ข้อมูลไม่เพียงพอ" for Time to Fill`, /ข้อมูล ณ|Data as of/.test(dbody) && /ข้อมูลไม่เพียงพอ|Not enough data/.test(dbody) && /รายการ|records/.test(dbody) && !dbody.includes('แถว'));
+          await pg.screenshot({ path: `${out}/${role}-dashboard-${sz}.png` }); await pg.getByRole('button', { name: /^(รายการตำแหน่ง|Vacancies)$/ }).click(); await pg.waitForSelector('td[data-label]'); }
       }
       if (out) await pg.screenshot({ path: `${out}/${role}-list-${sz}.png`, fullPage: sz !== 'desktop' ? false : false });
       if (sz === 'mobile') check(`${role}: mobile shows cards (thead hidden, td display:flex)`, await pg.evaluate(() => getComputedStyle(document.querySelector('table.dt td')).display === 'flex'));
