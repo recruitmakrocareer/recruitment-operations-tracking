@@ -1,5 +1,5 @@
 export type Row = Record<string, any>;
-export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_report_vacancy: boolean; can_add_position: boolean; can_comment: boolean; can_config_owners: boolean; can_reopen: boolean; status_edit: { external: boolean; internal: boolean } }
+export interface Me { email: string; name: string; role: string; stores: string[] | null; editable: string[]; can_report_vacancy: boolean; can_add_position: boolean; can_comment: boolean; can_config_owners: boolean; can_reopen: boolean; can_void: boolean; status_edit: { external: boolean; internal: boolean } }
 export class ApiError extends Error { constructor(public status: number, public body: any) { super(body?.message ?? body?.error ?? `HTTP ${status}`); } }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -31,6 +31,8 @@ export const api = {
   setOwner: (department: string, recruiter: string) => call<{ department: string; recruiter: string | null; filled: number }>('/api/admin/owners', { method: 'PUT', body: JSON.stringify({ department, recruiter }) }),
   cycles: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/cycles`),
   /** info = { vacancy_reason, vacancy_reason_note, incumbent_effective_date, requested_start_date } (all mandatory) */
+  voidCycle: (id: number, note: string) => call<{ vacancy_id: number; cycle_no: number; restored: 'filled' | 'closed' }>(`/api/vacancies/${id}/void`, { method: 'POST', body: JSON.stringify({ note }) }),
+  voids: (store = '') => call<{ days: number; total: number; by_store: { store_code: string; store_name: string; count: number }[]; recent: Row[] }>(`/api/admin/voids${store ? `?store=${encodeURIComponent(store)}` : ''}`),
   reopen: (id: number, row_version: string, info: Row) => call<Row>(`/api/vacancies/${id}/reopen`, { method: 'POST', body: JSON.stringify({ ...info, row_version }) }),
   vacancy: (id: number) => call<Row>(`/api/vacancies/${id}`),
   recruiters: () => call<{ rows: Row[]; unlisted: { display_name: string; vacancies: number }[] }>('/api/admin/recruiters'),

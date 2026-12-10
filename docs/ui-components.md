@@ -72,3 +72,32 @@ Fonts: Noto Sans Thai woff2 files (self-hosted, loaded by unicode-range).
 - List scroll: list starts at the top (`history.scrollRestoration = 'manual'` + `scrollTo(0,0)` on mount); closing a Drawer restores the previous scroll position (`ScrollKeeper`). Covered in `test/grid-perf.e2e.cjs`.
 - Data grid readability pass: row text 14px / header 13px (600, dark grey), `tabular-nums` on the grid (`align:'right'` column option for numbers; the list has none today), cell padding 6px 10px, fixed column widths (`colgroup`; store 11, dept 9, position 20, level 11, plan 19, status 18, recruiter 12 %), store name `nowrap` + ellipsis + `title`, inline-edit trigger = plain text + chevron (h-32px desktop, h-44px on cards), hover / focus background + 2px ring, read-only cells have no chevron. Grid column headers are Thai with a tooltip holding the full / English name (`T.grid` in `labels.ts`); Drawer, filters and Excel keep the full names. Empty states: `T.emptyState` (filtered = "ไม่พบตำแหน่งตามตัวกรองที่เลือก" + hint + "ล้างตัวกรอง"; no data = distinct text). Screenshots before the pass: `docs/ui-screenshots/before/`, after: `docs/ui-screenshots/`.
 - Plan / status cells (table only): one short language per role via `cellLabel` in `labels.ts` - HR_STORE / AREA_HR Thai (สรรหาภายนอก · เลื่อนตำแหน่งภายใน · โยกย้ายภายใน · ชะลอ), ADMIN / TA / EXEC English code. Dropdown options, filters, Drawer and Excel keep the full `optLabel` ("EN · ไทย"); the cell tooltip (`title`) shows the full name.
+
+## ยกเลิกการแจ้ง (void a cycle reported by mistake)
+
+Principle: nothing is deleted. A cycle that HR reported by mistake is marked voided and, for every calculation, **never existed**.
+
+**DB (V018)** — `vm.vacancy_cycle.voided_at / voided_by / void_note`. A vacancy whose every cycle is voided (cycle 1 voided) is hidden from the list, the KPIs and the report views; its Budget group is "ไม่ว่าง" again and can be reported again (the next `cycle_no` is `MAX + 1`, voided numbers are never reused).
+
+**Where voided cycles are skipped**
+| Place | Change |
+|---|---|
+| `apps/api/src/app.ts` `FROM` (current cycle `c`) | latest cycle with `voided_at IS NULL` (list, KPI aging / pipeline / workload, drill-down filters, Excel export) |
+| `app.ts` `NOT_VOID_ONLY('v')` | added to `filterWhere` (list / export) and `/api/kpi` (total, open, by_plan, ...) |
+| `app.ts` `filledRows` | a void-only vacancy is not the group's "closed vacancy" |
+| `app.ts` `/api/kpi` Time to Fill | `cy.voided_at IS NULL` |
+| `app.ts` `startNewCycle` / `syncCycle` / `POST .../reopen` | "current cycle" = latest non-voided; new `cycle_no` = `MAX(cycle_no) + 1` over all cycles |
+| `apps/api/src/jobs.ts` `closeDueCycles` | skips voided cycles |
+| `rpt.v_vacancy` (V018) | current cycle = latest non-voided; void-only vacancies excluded |
+| `rpt.v_budget_vs_vacancy` (V018) | `vacancy_rows` / `vacancy_hc` exclude void-only vacancies (so Vacancy Rate matches) |
+| `rpt.v_vacancy_dq` | unchanged (row level; closed rows never warn) — `npm run db:parity` stays 0 mismatches |
+
+**API**
+- `POST /api/vacancies/:id/void` `{ note? }` — HR_STORE / AREA_HR (own stores), TA, ADMIN; EXEC and other stores 403. Only the still-open current cycle: closed → 409 "รอบนี้ปิดแล้ว ยกเลิกการแจ้งไม่ได้", already voided → 409 "รอบนี้ถูกยกเลิกการแจ้งไปแล้ว". One transaction: set `voided_*` → restore the vacancy → audit `VOID` (`old_value` = plan / status / recruiter before, `new_value` = "ยกเลิกการแจ้งรอบที่ N · สาขา xxx", `note`).
+- Restore: cycle 1 → plan / status / recruiter cleared and `closed_on` = today (Budget group "ไม่ว่าง"). Cycle 2+ → closed as the previous cycle left it: `closed_on` = previous cycle's effective date (or its close day) and plan / status / recruiter / HC / start date from the `REOPEN` audit snapshot (`apps/api/src/voidCycle.ts`; older audits carry plan / status / recruiter only). The earlier cycle's rows are not touched.
+- `GET /api/admin/voids` (ADMIN, TA) — counts per store for the last 90 days + latest 50 (`?store=` filters the latest list).
+- `/api/me` has `can_void`.
+
+**UI** — button "ยกเลิกการแจ้ง" in the position drawer (open current cycle + `can_void`, `apps/web/src/voidCycle.ts`) → `ConfirmDialog` (optional note box; amber "TA เริ่มดำเนินการแล้ว" when a recruiter is assigned or the status is past Recruiting — warning only). The cycle table marks voided cycles; the history shows `VOID`. Dashboard (ADMIN / TA): card "ยกเลิกการแจ้งตามสาขา (90 วัน)" (EmptyState when none; click a store to filter the latest list). All text in `labels.ts` (`T.voidCycle`, `T.dash.void*`).
+
+**Tests** — `api.int.test.ts` ("ยกเลิกการแจ้ง"), `apps/api/test/voidCycle.test.ts`, `apps/web/test/components.test.tsx`, `apps/web/test/void-cycle.e2e.cjs`.

@@ -37,7 +37,7 @@ export const FIELD_TH: Record<string, string> = {
   external_required: 'ต้องสรรหาภายนอก (เดิม)', offer_date: 'วันที่เสนอ Offer (เดิม)', hr_remark: 'หมายเหตุ HR (เดิม)', recruit_remark: 'หมายเหตุ TA (เดิม)',
   hiring_priority: 'ความเร่งด่วน (เดิม)',
 };
-export const ACTION_TH: Record<string, string> = { CREATE: 'สร้างตำแหน่ง', UPDATE: 'แก้ไข', CONFIRM: 'ยืนยันข้อมูลสาขา', REOPEN: 'เปิดหาทดแทน' };
+export const ACTION_TH: Record<string, string> = { CREATE: 'สร้างตำแหน่ง', UPDATE: 'แก้ไข', CONFIRM: 'ยืนยันข้อมูลสาขา', REOPEN: 'เปิดหาทดแทน', VOID: 'ยกเลิกการแจ้ง' };
 /** "dd/mm/พ.ศ. HH:mm น." in Bangkok time, for "ข้อมูล ณ ..." */
 export function fmtAsOf(d: Date): string {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d).map(x => [x.type, x.value]));

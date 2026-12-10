@@ -4,6 +4,7 @@ import { clearActing } from './acting';
 import { ACTION_TH, FIELD_TH, fmtAsOf, fmtDate, fmtDmy, fmtDt } from './format';
 import { textProblem } from './validate';
 import { ConfirmDialog, type ConfirmOpts } from './components/ConfirmDialog';
+import { canShowVoid, taStarted } from './voidCycle';
 import { StatusBadge, ClosedBadge } from './components/StatusBadge';
 import { KpiCard } from './components/KpiCard';
 import { BarCard } from './components/BarCard';
@@ -228,6 +229,8 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   const [loadErr, setLoadErr] = useState(''); const [asOf, setAsOf] = useState<Date | null>(null); const [reload, setReload] = useState(0);
   const [nb, setNb] = useState<{ rows: Row[]; groups: number; open_vacancy_hc: number } | null>(null);
   const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null);
+  const [vd, setVd] = useState<Awaited<ReturnType<typeof api.voids>> | null>(null); const [vdStore, setVdStore] = useState('');
+  useEffect(() => { if (me.role === 'ADMIN' || me.role === 'TA') api.voids(vdStore).then(r => setVd(Array.isArray(r?.by_store) && Array.isArray(r?.recent) ? r : null)).catch(() => setVd(null)); }, [tick, me.role, reload, vdStore]);
   useEffect(() => {
     setLoadErr('');
     api.kpi().then(r => { setK(r); setAsOf(new Date()); }).catch(e => setLoadErr(e instanceof ApiError ? e.message : String(e)));
@@ -275,6 +278,13 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
         <div className="tablewrap" style={{ maxHeight: 320 }}><table><thead><tr><th>{T.dash.colStore}</th><th>{T.dash.colDept}</th><th>{T.dash.colLevel}</th><th>{T.dash.colOpenHcShort}</th><th>{T.dash.colAllPositions}</th></tr></thead>
           <tbody>{nb.rows.map(r => <tr key={`${r.store_code}|${r.department}|${r.level}`} className="row" onClick={() => onDrill(q({ store: r.store_code, department: r.department, level: r.level }))}>
             <td>{r.store_code} {r.store_name}</td><td>{r.department}</td><td>{r.level}</td><td>{r.vacancy_hc}</td><td>{r.vacancy_rows}</td></tr>)}</tbody></table></div></div>}
+      {vd && (me.role === 'ADMIN' || me.role === 'TA') && <div className="card"><h3>{T.dash.voidTitle} {vd.total > 0 && <small className="cta-inline">{T.dash.voidHint}</small>}</h3>
+        {vd.total === 0 ? <EmptyState kind="empty" message={T.dash.voidEmpty} className="min-h-0 py-4" /> : <>
+          <div className="tablewrap" style={{ maxHeight: 240 }}><table><thead><tr><th>{T.dash.voidColStore}</th><th>{T.dash.voidColCount}</th></tr></thead>
+            <tbody>{vd.by_store.map(r => <tr key={r.store_code} className="row" tabIndex={0} aria-selected={vdStore === r.store_code} onClick={() => setVdStore(vdStore === r.store_code ? '' : r.store_code)} onKeyDown={e => { if (e.key === 'Enter') setVdStore(vdStore === r.store_code ? '' : r.store_code); }}><td>{r.store_code} {r.store_name}</td><td>{r.count}</td></tr>)}</tbody></table></div>
+          <h3>{T.dash.voidLatest} {vdStore ? `· ${vdStore}` : `· ${T.dash.voidAll}`}</h3>
+          <div className="tablewrap" style={{ maxHeight: 280 }}><table><thead><tr><th>{T.dash.voidColStore}</th><th>{T.dash.voidColPos}</th><th>{T.dash.voidColBy}</th><th>{T.dash.voidColAt}</th><th>{T.dash.voidColNote}</th></tr></thead>
+            <tbody>{vd.recent.map(r => <tr key={`${r.vacancy_id}-${r.cycle_no}`}><td>{r.store_code} {r.store_name}</td><td>{r.position_title}</td><td>{r.voided_by}</td><td>{fmtDt(r.voided_at)}</td><td>{r.void_note ?? ''}</td></tr>)}</tbody></table></div></>}</div>}
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
         {bars(T.dash.aging, k.aging, 'var(--yellow)', true, key => q({ aging: key === 'ยังไม่เริ่มสรรหา' ? 'not_started' : key }))}
         {bars(T.dash.pipeline, k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }), key => (key === NONE_ST ? NONE_ST : optLabel(key)))}
@@ -528,6 +538,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
   const [audit, setAudit] = useState<Row[]>([]);
   const [cycles, setCycles] = useState<Row[]>([]);
   const [reopening, setReopening] = useState<Row | null>(null);
+  const [voidAsk, setVoidAsk] = useState(false);
   const [notes, setNotes] = useState<Row[]>([]);
   const [note, setNote] = useState('');
   const loadNotes = useCallback(() => { if (row && me.can_comment) api.comments(row.vacancy_id).then(r => setNotes(r.rows)).catch(() => setNotes([])); }, [row, me.can_comment]);
@@ -590,6 +601,12 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
       if (e instanceof ApiError && e.status === 409 && e.body?.current) { setCur(e.body.current); setErr([T.list.staleReopen]); }
       else setErr(e instanceof ApiError ? (e.body?.errors ?? [e.message]) : [String(e)]);
     } finally { setBusy(false); }
+  };
+  const doVoid = async (note: string) => {
+    setVoidAsk(false); setBusy(true); setErr([]);
+    try { await api.voidCycle(cur.vacancy_id, note); onDone?.(T.voidCycle.done); onClose(); } // the list reloads on close
+    catch (e) { setErr(e instanceof ApiError ? (e.body?.errors ?? [e.message]) : [String(e)]); }
+    finally { setBusy(false); }
   };
   const addNote = async () => {
     setBusy(true); setErr([]);
@@ -674,16 +691,18 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
             <small>ระบบจะล้างแผนการเติมอัตรา / สถานะ / Recruiter (Recruiter เติมจาก Default Owner ของแผนก) และเริ่มรอบใหม่ ประวัติรอบเดิมยังอยู่</small>
             <p><Button disabled={busy || openInfoProblems(reopening).length > 0} onClick={doReopen}>ยืนยันเปิดหาทดแทน</Button> <Button variant="secondary" onClick={() => setReopening(null)}>ยกเลิก</Button></p></div>
         : <p><Button onClick={() => setReopening({})}>เปิดหาทดแทน</Button></p>)}
+      {!isNew && canShowVoid(me, cur, readonly) && <p><Button variant="destructive" disabled={busy} onClick={() => setVoidAsk(true)}>{T.voidCycle.button}</Button></p>}
+      {voidAsk && <ConfirmDialog opts={{ title: T.voidCycle.title, message: T.voidCycle.message, warning: taStarted(cur) ? T.voidCycle.taStarted : undefined, noteLabel: T.voidCycle.noteLabel, noteMax: 300, confirmLabel: T.voidCycle.confirm, cancelLabel: T.confirm.cancel, danger: true }} onAnswer={(yes, note) => { if (yes) void doVoid(note ?? ''); else setVoidAsk(false); }} />}
       {!isNew && budget && budget.length > 0 && <details className="budget"><summary>Budget vs Vacancy ของสาขา {cur.store_code} (แผนก × Level)</summary>
         <table><thead><tr><th>Department</th><th>Level</th><th>Budget (คน)</th><th>อัตราว่าง (คน)</th><th>อัตราว่าง (%)</th></tr></thead>
           <tbody>{budget.map(b => <tr key={`${b.department}|${b.level}`} className={b.department === cur.department && b.level === cur.level ? 'me' : ''}>
             <td>{b.department}</td><td>{b.level}</td><td>{b.no_budget ? <Badge variant="destructive">ไม่มี Budget</Badge> : b.budget_hc}</td><td>{b.vacancy_hc}</td>
             <td>{b.vacancy_rate === null ? '-' : `${(b.vacancy_rate * 100).toFixed(0)}%`}{!b.no_budget && b.vacancy_hc > b.budget_hc && <Badge variant="destructive" className="ml-1">เกิน</Badge>}</td></tr>)}</tbody></table></details>}
-      {!isNew && cycles.some(c => c.vacancy_reason) && <><h3>ข้อมูลการเปิดตำแหน่ง</h3><table className="cycles"><tbody>
-        {cycles.filter(c => c.vacancy_reason).map(c => <tr key={c.cycle_no}><td>รอบที่ {c.cycle_no}{c.cycle_no === cur.cycle_no && !cur.cycle_closed_at ? ' (ปัจจุบัน)' : ''}</td><td>{infoLine(lk, c)}</td></tr>)}</tbody></table></>}
+      {!isNew && cycles.some(c => c.vacancy_reason && !c.voided_at) && <><h3>ข้อมูลการเปิดตำแหน่ง</h3><table className="cycles"><tbody>
+        {cycles.filter(c => c.vacancy_reason && !c.voided_at).map(c => <tr key={c.cycle_no}><td>รอบที่ {c.cycle_no}{c.cycle_no === cur.cycle_no && !cur.cycle_closed_at ? ' (ปัจจุบัน)' : ''}</td><td>{infoLine(lk, c)}</td></tr>)}</tbody></table></>}
       {cycles.length > 0 && <><h3>รอบการสรรหา</h3><table className="cycles"><thead><tr><th>รอบ</th><th>เปิดรอบ</th><th>เริ่มสรรหา</th><th>ปิด</th><th>วัน</th></tr></thead>
-        <tbody>{cycles.map(c => <tr key={c.cycle_no}><td>{c.cycle_no}</td><td>{fmtDt(c.opened_at)}{c.reopen_reason && <div><small>{c.reopen_reason}{c.reopened_by ? ` · ${c.reopened_by}` : ''}</small></div>}</td>
-          <td>{c.recruiting_started_at ? fmtDt(c.recruiting_started_at) : 'ยังไม่เริ่ม'}</td><td>{c.closed_at ? fmtDt(c.closed_at) : 'ยังไม่ปิด'}</td><td>{c.days ?? '-'}</td></tr>)}</tbody></table></>}
+        <tbody>{cycles.map(c => <tr key={c.cycle_no} className={c.voided_at ? 'opacity-60' : undefined}><td>{c.cycle_no}{c.voided_at && <div><Badge variant="neutral">{T.voidCycle.badge}</Badge></div>}</td><td>{fmtDt(c.opened_at)}{c.reopen_reason && <div><small>{c.reopen_reason}{c.reopened_by ? ` · ${c.reopened_by}` : ''}</small></div>}</td>
+          <td>{c.recruiting_started_at ? fmtDt(c.recruiting_started_at) : 'ยังไม่เริ่ม'}</td><td>{c.voided_at ? <small>{fmtDt(c.voided_at)}{c.voided_by ? ` · ${T.voidCycle.by(c.voided_by)}` : ''}{c.void_note ? ` · ${c.void_note}` : ''}</small> : c.closed_at ? fmtDt(c.closed_at) : 'ยังไม่ปิด'}</td><td>{c.voided_at ? '-' : (c.days ?? '-')}</td></tr>)}</tbody></table></>}
       {!isNew && me.can_comment && <>
         <h3>Note / Comment</h3>
         <textarea rows={3} value={note} maxLength={2000} placeholder="เพิ่ม Note (ระบบบันทึกชื่อผู้เขียนและเวลา)" onChange={e => setNote(e.target.value)} />
@@ -691,7 +710,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
         {noteProblem && <div className="err">{noteProblem}</div>}
         {notes.map(n => <div className="note" key={n.comment_id}><div className="meta"><b>{n.author_name}</b> <Badge variant="neutral">{n.author_role}</Badge> · {fmtDt(n.created_at)}</div><div>{n.body}</div></div>)}
       </>}
-      {audit.length > 0 && <><h3>ประวัติการแก้ไข</h3><table><tbody>{audit.map((a, i) => <tr key={i}><td>{fmtDt(a.at_utc)}</td><td>{a.acting_name}</td><td>{ACTION_TH[a.action] ?? a.action}{a.field ? ` · ${FIELD_TH[a.field] ?? a.field}` : ''}</td><td>{a.action === 'UPDATE' ? `${a.old_value ?? '-'} → ${a.new_value ?? '-'}` : a.action === 'REOPEN' ? `${a.new_value ?? ''}` : (a.new_value ?? '')}{a.note && <div><small>{a.note}</small></div>}</td></tr>)}</tbody></table></>}
+      {audit.length > 0 && <><h3>ประวัติการแก้ไข</h3><table><tbody>{audit.map((a, i) => <tr key={i}><td>{fmtDt(a.at_utc)}</td><td>{a.acting_name}</td><td>{ACTION_TH[a.action] ?? a.action}{a.field ? ` · ${FIELD_TH[a.field] ?? a.field}` : ''}</td><td>{a.action === 'UPDATE' ? `${a.old_value ?? '-'} → ${a.new_value ?? '-'}` : a.action === 'REOPEN' ? `${a.new_value ?? ''}` : a.action === 'VOID' ? `${a.new_value ?? ''}${a.old_value ? ` (ก่อนยกเลิก: ${a.old_value})` : ''}` : (a.new_value ?? '')}{a.note && <div><small>{a.note}</small></div>}</td></tr>)}</tbody></table></>}
     </div>
     </>
   );

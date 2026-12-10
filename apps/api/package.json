@@ -7,7 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "test": "node --experimental-strip-types --test test/rules.test.ts test/validate.test.ts",
+    "test": "node --experimental-strip-types --test test/rules.test.ts test/validate.test.ts test/voidCycle.test.ts",
     "test:int": "tsx --test test/api.int.test.ts",
     "db:create": "tsx scripts/createdb.ts",
     "db:migrate": "tsx scripts/migrate.ts",

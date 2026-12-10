@@ -14,6 +14,7 @@ import {
 import { textProblem } from './validate.js';
 import { allowedStatuses, defaultStatus, dqIssues, isActiveStatus, isInternalDone, statusGroup, type VacancyRules } from './rules.js';
 import { bangkokDay } from './jobs.js';
+import { canVoid, parseSnapshot, snapshotText, VOID_DAYS, VOID_MSG } from './voidCycle.js';
 
 declare module 'fastify' { interface FastifyRequest { principal: Principal } }
 
@@ -30,7 +31,9 @@ const COLS = `v.vacancy_id, v.vacancy_no, v.store_code, s.name_th AS store_name,
   CAST(CAST(v.row_version AS bigint) AS varchar(20)) AS row_version`;
 // c = current (latest) recruitment cycle of the vacancy
 const FROM = `FROM vm.vacancy v JOIN core.store s ON s.store_code = v.store_code
-  OUTER APPLY (SELECT TOP 1 cycle_no, opened_at, recruiting_started_at, closed_at, effective_date, vacancy_reason, vacancy_reason_note, incumbent_effective_date, requested_start_date FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id ORDER BY cycle_no DESC) c`;
+  OUTER APPLY (SELECT TOP 1 cycle_no, opened_at, recruiting_started_at, closed_at, effective_date, vacancy_reason, vacancy_reason_note, incumbent_effective_date, requested_start_date FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id AND voided_at IS NULL ORDER BY cycle_no DESC) c`;
+/** a voided cycle never existed: a vacancy whose every cycle is voided (cycle 1 voided) is not a vacancy any more - hidden from the list, the KPIs and the report views */
+const NOT_VOID_ONLY = (a: string) => `NOT (EXISTS (SELECT 1 FROM vm.vacancy_cycle z WHERE z.vacancy_id = ${a}.vacancy_id AND z.voided_at IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM vm.vacancy_cycle z WHERE z.vacancy_id = ${a}.vacancy_id AND z.voided_at IS NULL))`;
 /** max vacancy rows one GET /api/vacancies returns (LIST_CAP overrides; the integration test lowers it to prove the truncated answer) */
 const listCap = () => { const n = Number(process.env.LIST_CAP); return Number.isInteger(n) && n > 0 ? n : 10000; };
 const BKK_TODAY = `CONVERT(date, SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')`;
@@ -73,10 +76,11 @@ const reasonLabel = (lk: { list: Record<string, { code: string; label: string }[
  * Returns null when the current cycle is still open. Plan / status / recruiter reset (recruiter = department default owner), history is kept in vm.vacancy_cycle.
  */
 async function startNewCycle(tx: sql.Transaction, id: number, o: { info: OpenInfo; label: string; name: string; p: Principal; ip: string; plan?: string | null; status?: string | null; headcount?: number }): Promise<{ no: number } | null> {
-  const last = (await new sql.Request(tx).input('id', sql.Int, id).query(`SELECT TOP 1 cycle_no, closed_at FROM vm.vacancy_cycle WITH (UPDLOCK) WHERE vacancy_id = @id ORDER BY cycle_no DESC`)).recordset[0];
-  const cur = (await new sql.Request(tx).input('id', sql.Int, id).query(`SELECT department, fulfillment_plan, recruitment_status, recruiter, is_open FROM vm.vacancy WHERE vacancy_id = @id`)).recordset[0];
+  const last = (await new sql.Request(tx).input('id', sql.Int, id).query(`SELECT TOP 1 cycle_no, closed_at FROM vm.vacancy_cycle WITH (UPDLOCK) WHERE vacancy_id = @id AND voided_at IS NULL ORDER BY cycle_no DESC`)).recordset[0];
+  const maxNo = (await new sql.Request(tx).input('id', sql.Int, id).query(`SELECT MAX(cycle_no) AS n FROM vm.vacancy_cycle WITH (UPDLOCK) WHERE vacancy_id = @id`)).recordset[0]?.n as number | null; // voided cycle numbers are never reused
+  const cur = (await new sql.Request(tx).input('id', sql.Int, id).query(`SELECT department, fulfillment_plan, recruitment_status, recruiter, headcount, CONVERT(varchar(10), start_date, 23) AS start_date, is_open FROM vm.vacancy WHERE vacancy_id = @id`)).recordset[0];
   if (!cur || (last ? !last.closed_at : !!cur.is_open)) return null;
-  const no = (last?.cycle_no ?? 1) + 1; const reason = o.info.reason === OTHER_REASON && o.info.note ? `อื่นๆ: ${o.info.note}` : o.label;
+  const no = (maxNo ?? last?.cycle_no ?? 1) + 1; const reason = o.info.reason === OTHER_REASON && o.info.note ? `อื่นๆ: ${o.info.note}` : o.label;
   const ownerRaw = (await new sql.Request(tx).input('d', sql.NVarChar(80), cur.department).query(`SELECT recruiter FROM vm.department_owner WHERE department = @d`)).recordset[0]?.recruiter;
   const owner = ownerRaw ? (recruiterCache.byLower.get(String(ownerRaw).trim().toLowerCase()) ?? null) : null; // inactive owner is not applied
   const status = o.status ?? null;
@@ -93,7 +97,7 @@ async function startNewCycle(tx: sql.Transaction, id: number, o: { info: OpenInf
   const au = (action: string, field: string, oldV: string | null, newV: string) => new sql.Request(tx).input('id', sql.Int, id).input('e', sql.NVarChar(256), o.p.email).input('n', sql.NVarChar(200), o.name)
     .input('r', sql.VarChar(20), o.p.role).input('ip', sql.VarChar(64), o.ip).input('o', sql.NVarChar(1000), oldV).input('nv', sql.NVarChar(1000), newV.slice(0, 1000))
     .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, old_value, new_value) VALUES (@e, @n, @r, @ip, @id, '${action}', '${field}', @o, @nv)`);
-  await au('REOPEN', 'cycle', `แผนการเติมอัตรา=${cur.fulfillment_plan ?? '-'}; สถานะ=${cur.recruitment_status ?? '-'}; Recruiter=${cur.recruiter ?? '-'}`, `รอบที่ ${no}: ${reason}`);
+  await au('REOPEN', 'cycle', snapshotText({ plan: cur.fulfillment_plan ?? null, status: cur.recruitment_status ?? null, recruiter: cur.recruiter ?? null, headcount: cur.headcount ?? null, startDate: cur.start_date ?? null }), `รอบที่ ${no}: ${reason}`);
   await au('UPDATE', 'vacancy_info', null, infoText(o.info, o.label));
   return { no };
 }
@@ -110,7 +114,7 @@ async function syncCycle(tx: sql.Transaction, id: number, o: { closed: boolean; 
     .input('eff', sql.Date, o.effective).input('con', sql.Date, o.closedOn ?? null).query(`
     IF NOT EXISTS (SELECT 1 FROM vm.vacancy_cycle WHERE vacancy_id = @id)
       INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at) SELECT vacancy_id, 1, CAST(CAST(opened_on AS datetime2) AT TIME ZONE 'SE Asia Standard Time' AT TIME ZONE 'UTC' AS datetime2) FROM vm.vacancy WHERE vacancy_id = @id;
-    DECLARE @c int = (SELECT MAX(cycle_no) FROM vm.vacancy_cycle WHERE vacancy_id = @id);
+    DECLARE @c int = (SELECT MAX(cycle_no) FROM vm.vacancy_cycle WHERE vacancy_id = @id AND voided_at IS NULL);
     UPDATE vm.vacancy_cycle SET
       recruiting_started_at = CASE WHEN @started = 1 AND recruiting_started_at IS NULL THEN SYSUTCDATETIME() ELSE recruiting_started_at END,
       closed_at = CASE WHEN @closed = 1 THEN COALESCE(closed_at, SYSUTCDATETIME()) ELSE NULL END,
@@ -210,7 +214,7 @@ export async function createApp(): Promise<FastifyInstance> {
 
   app.get('/api/me', async req => {
     const p = req.principal;
-    return { email: p.email, name: p.displayName, role: p.role, stores: p.stores, editable: editableFields(p.role), can_report_vacancy: canReportVacancy(p.role), can_add_position: canAddPosition(p.role), can_comment: canComment(p.role), can_config_owners: canConfigureOwners(p.role), can_reopen: canReopen(p.role),
+    return { email: p.email, name: p.displayName, role: p.role, stores: p.stores, editable: editableFields(p.role), can_report_vacancy: canReportVacancy(p.role), can_add_position: canAddPosition(p.role), can_comment: canComment(p.role), can_config_owners: canConfigureOwners(p.role), can_reopen: canReopen(p.role), can_void: canVoid(p.role),
       status_edit: { external: canEditStatus(p.role, 'external'), internal: canEditStatus(p.role, 'internal') } };
   });
 
@@ -234,7 +238,7 @@ export async function createApp(): Promise<FastifyInstance> {
   const NONE = '__none__';
   const filterWhere = (p: Principal, q: Record<string, unknown>, rq: sql.Request): string[] => {
     const str = (k: string, max: number) => (typeof q[k] === 'string' && q[k] ? (q[k] as string).slice(0, max) : '');
-    const where = [scopeSql(p, rq)];
+    const where = [scopeSql(p, rq), NOT_VOID_ONLY('v')];
     const store = str('store', 3), text = str('q', 100), plan = str('plan', 60), status = str('status', 60),
       recruiter = str('recruiter', 100), level = str('level', 80), region = str('region', 60), subregion = str('subregion', 60),
       department = str('department', 80), aging = str('aging', 12), group = str('group', 10), cycle = str('cycle', 10), open = str('open', 2);
@@ -278,7 +282,7 @@ export async function createApp(): Promise<FastifyInstance> {
     if (region === NONE) where.push('s.regional_group IS NULL'); else if (region) { rq.input('region', sql.NVarChar(60), region); where.push('s.regional_group = @region'); }
     if (subregion === NONE) where.push('s.subregion IS NULL'); else if (subregion) { rq.input('subregion', sql.NVarChar(60), subregion); where.push('s.subregion = @subregion'); }
     if (text) { rq.input('q', sql.NVarChar(100), `%${text.replace(/[\\%_[]/g, '\\$&')}%`); where.push(`(COALESCE(t.position_title, b.level) LIKE @q ESCAPE '\\' OR b.department LIKE @q ESCAPE '\\' OR s.name_th LIKE @q ESCAPE '\\')`); }
-    const rs = await rq.query(`WITH g AS (SELECT store_code, department, level, SUM(CASE WHEN is_open = 1 THEN headcount ELSE 0 END) AS hc, MAX(CASE WHEN is_open = 0 THEN vacancy_id END) AS closed_id FROM vm.vacancy GROUP BY store_code, department, level),
+    const rs = await rq.query(`WITH g AS (SELECT store_code, department, level, SUM(CASE WHEN is_open = 1 THEN headcount ELSE 0 END) AS hc, MAX(CASE WHEN is_open = 0 AND ${NOT_VOID_ONLY('vv')} THEN vacancy_id END) AS closed_id FROM vm.vacancy vv GROUP BY store_code, department, level),
         t AS (SELECT department, level, position_title, ROW_NUMBER() OVER (PARTITION BY department, level ORDER BY COUNT(*) DESC, position_title) AS rn FROM vm.vacancy GROUP BY department, level, position_title)
       SELECT TOP (5000) b.store_code, s.name_th AS store_name, s.subregion, s.regional_group, s.area_hr, b.department, b.level, b.budget_hc,
              b.budget_hc - COALESCE(g.hc, 0) AS filled_hc, g.closed_id AS closed_vacancy_id, COALESCE(cv.position_title, t.position_title, b.level) AS position_title
@@ -574,7 +578,7 @@ export async function createApp(): Promise<FastifyInstance> {
         DATEDIFF(day, v.last_confirmed_on, ${BKK_TODAY}) AS since_confirm,
         v.recruiter, c.recruiting_started_at, c.closed_at,
         ${AGING_DAYS} AS aging_days
-      ${FROM} WHERE ${scopeSql(p, rq)}`);
+      ${FROM} WHERE ${scopeSql(p, rq)} AND ${NOT_VOID_ONLY('v')}`);
     const rows = rs.recordset; const by = (f: (r: Row) => string) => rows.reduce((m: Record<string, number>, r) => { const k = f(r); m[k] = (m[k] ?? 0) + 1; return m; }, {});
     const open = rows.filter(r => r.is_open);
     const dqRows = rows.filter(r => dqIssues(r as unknown as VacancyRules).length > 0).length;
@@ -596,7 +600,7 @@ export async function createApp(): Promise<FastifyInstance> {
     const rq2 = (await getPool()).request();
     const ttf = await rq2.query(`SELECT COUNT(*) AS n, AVG(CAST(DATEDIFF(minute, cy.recruiting_started_at, cy.closed_at) AS float)) / 1440.0 AS avg_days
       FROM vm.vacancy_cycle cy JOIN vm.vacancy v ON v.vacancy_id = cy.vacancy_id
-      WHERE cy.closed_at IS NOT NULL AND cy.recruiting_started_at IS NOT NULL AND ${scopeSql(p, rq2)}`);
+      WHERE cy.closed_at IS NOT NULL AND cy.voided_at IS NULL AND cy.recruiting_started_at IS NOT NULL AND ${scopeSql(p, rq2)}`);
     const t = ttf.recordset[0];
     // Workload per Recruiter: open vacancies and the average aging of their started, still-open cycles
     const wl = new Map<string, { n: number; ag: number[] }>();
@@ -688,11 +692,12 @@ export async function createApp(): Promise<FastifyInstance> {
     const rs = await (await getPool()).request().input('id', sql.Int, id).query(`SELECT cycle_no, CONVERT(varchar(33), opened_at, 127) AS opened_at, reopen_reason, reopened_by, vacancy_reason, vacancy_reason_note,
         CONVERT(varchar(10), incumbent_effective_date, 23) AS incumbent_effective_date, CONVERT(varchar(10), requested_start_date, 23) AS requested_start_date,
         CONVERT(varchar(33), recruiting_started_at, 127) AS recruiting_started_at, CONVERT(varchar(33), closed_at, 127) AS closed_at,
+        CONVERT(varchar(33), voided_at, 127) AS voided_at, voided_by, void_note,
         CASE WHEN recruiting_started_at IS NULL THEN NULL
              ELSE DATEDIFF(day, ${BKK_DATE('recruiting_started_at')}, COALESCE(${BKK_DATE('closed_at')}, ${BKK_TODAY})) END AS days
       FROM vm.vacancy_cycle WHERE vacancy_id = @id ORDER BY cycle_no DESC`);
     // the free-text "other" reason may name people (PDPA): hidden from EXEC like notes
-    return { rows: rs.recordset.map(r => (canSeeRemark(p.role) ? r : { ...r, reopen_reason: r.reopen_reason ? 'เปิดหาทดแทน' : null, vacancy_reason_note: null })) };
+    return { rows: rs.recordset.map(r => (canSeeRemark(p.role) ? r : { ...r, reopen_reason: r.reopen_reason ? 'เปิดหาทดแทน' : null, vacancy_reason_note: null, void_note: null })) };
   });
 
   // reopen a closed vacancy as a new cycle ("เปิดหาทดแทน"): plan / status / recruiter reset, recruiter from the department default owner
@@ -708,8 +713,8 @@ export async function createApp(): Promise<FastifyInstance> {
     const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
     try {
       // "cycle still open" (409) is answered before the Budget cap (422): an open vacancy counts itself in the group's open HC
-      const st0 = (await new sql.Request(tx).input('id', sql.Int, id).query(`SELECT (SELECT TOP 1 closed_at FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id ORDER BY cycle_no DESC) AS closed_at,
-          (SELECT COUNT(*) FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id) AS cycles, v.is_open FROM vm.vacancy v WHERE v.vacancy_id = @id`)).recordset[0];
+      const st0 = (await new sql.Request(tx).input('id', sql.Int, id).query(`SELECT (SELECT TOP 1 closed_at FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id AND voided_at IS NULL ORDER BY cycle_no DESC) AS closed_at,
+          (SELECT COUNT(*) FROM vm.vacancy_cycle WHERE vacancy_id = v.vacancy_id AND voided_at IS NULL) AS cycles, v.is_open FROM vm.vacancy v WHERE v.vacancy_id = @id`)).recordset[0];
       if (st0 && (st0.cycles ? !st0.closed_at : !!st0.is_open)) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_open', message: 'รอบปัจจุบันยังไม่ปิด เปิดหาทดแทนไม่ได้' }); }
       // same Budget rule as reporting a new position: the open vacancies of the group plus this one must fit budget_hc (ADMIN is not limited)
       if (!canAddPosition(p.role)) {
@@ -724,6 +729,69 @@ export async function createApp(): Promise<FastifyInstance> {
     } catch (e) { await tx.rollback(); throw e; }
     publish({ type: 'vacancy.updated', id, store_code: cur.store_code.trim(), by: actor(p), at: new Date().toISOString() });
     return reply.code(201).send(shape(p, (await getOne(id))!));
+  });
+
+
+  // ---- ยกเลิกการแจ้ง: void a still-open cycle that HR reported by mistake. Nothing is deleted; the cycle is marked voided and the vacancy goes back to its state before the report ----
+  app.post('/api/vacancies/:id/void', async (req, reply) => {
+    const p = req.principal; const id = Number((req.params as any).id); const b = (req.body ?? {}) as Row;
+    const cur = await getOne(id);
+    if (!cur) return reply.code(404).send({ error: 'not_found' });
+    const store = cur.store_code.trim();
+    if (!canVoid(p.role) || !canSeeStore(p, store)) return reply.code(403).send({ error: 'forbidden', message: VOID_MSG.forbidden });
+    const note = typeof b.note === 'string' ? b.note.trim() : '';
+    if (note.length > 300) return reply.code(422).send({ error: 'validation', message: VOID_MSG.noteTooLong, errors: [VOID_MSG.noteTooLong] });
+    const name = actor(p);
+    const pool = await getPool(); const tx = new sql.Transaction(pool); await tx.begin();
+    try {
+      const rq = () => new sql.Request(tx).input('id', sql.Int, id);
+      let last = (await rq().query(`SELECT TOP 1 cycle_no, closed_at, voided_at FROM vm.vacancy_cycle WITH (UPDLOCK, HOLDLOCK) WHERE vacancy_id = @id ORDER BY cycle_no DESC`)).recordset[0];
+      const v = (await rq().query(`SELECT fulfillment_plan, recruitment_status, recruiter, is_open FROM vm.vacancy WITH (UPDLOCK, HOLDLOCK) WHERE vacancy_id = @id`)).recordset[0];
+      if (!last && v?.is_open) { // legacy open vacancy without a cycle row yet: it is cycle 1
+        await rq().query(`INSERT INTO vm.vacancy_cycle (vacancy_id, cycle_no, opened_at) SELECT vacancy_id, 1, CAST(CAST(opened_on AS datetime2) AT TIME ZONE 'SE Asia Standard Time' AT TIME ZONE 'UTC' AS datetime2) FROM vm.vacancy WHERE vacancy_id = @id`);
+        last = { cycle_no: 1, closed_at: null, voided_at: null };
+      }
+      if (last?.voided_at) { await tx.rollback(); return reply.code(409).send({ error: 'already_voided', message: VOID_MSG.already }); }
+      if (!last || last.closed_at || !v?.is_open) { await tx.rollback(); return reply.code(409).send({ error: 'cycle_closed', message: VOID_MSG.closed }); }
+      const no: number = last.cycle_no;
+      const prev = (await rq().input('no', sql.Int, no).query(`SELECT TOP 1 CONVERT(varchar(10), effective_date, 23) AS eff, CONVERT(varchar(10), ${BKK_DATE('closed_at')}, 23) AS closed_day
+        FROM vm.vacancy_cycle WHERE vacancy_id = @id AND cycle_no < @no AND voided_at IS NULL ORDER BY cycle_no DESC`)).recordset[0];
+      await rq().input('no', sql.Int, no).input('n', sql.NVarChar(200), name).input('note', sql.NVarChar(300), note || null)
+        .query(`UPDATE vm.vacancy_cycle SET voided_at = SYSUTCDATETIME(), voided_by = @n, void_note = @note WHERE vacancy_id = @id AND cycle_no = @no`);
+      // back to the state before the report: cycle 1 -> "ไม่ว่าง" of its Budget group (no plan / status); cycle 2+ -> closed as the previous cycle left it
+      let snap = parseSnapshot(null); let closedDay: string | null = null;
+      if (prev) {
+        const r0 = (await rq().input('pat', sql.NVarChar(40), `รอบที่ ${no}:%`).query(`SELECT TOP 1 old_value FROM vm.audit_log WHERE vacancy_id = @id AND action = 'REOPEN' AND new_value LIKE @pat ORDER BY audit_id DESC`)).recordset[0];
+        snap = parseSnapshot(r0?.old_value); closedDay = prev.eff ?? prev.closed_day ?? null;
+      }
+      await rq().input('plan', sql.NVarChar(60), snap.plan).input('st', sql.NVarChar(60), snap.status).input('rec', sql.NVarChar(100), snap.recruiter)
+        .input('hc', sql.Int, snap.headcount).input('sd', sql.Date, snap.startDate).input('cd', sql.Date, closedDay).input('by', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), name)
+        .query(`UPDATE vm.vacancy SET fulfillment_plan = @plan, recruitment_status = @st, internal_status = NULL, recruiter = @rec, start_date = @sd, headcount = COALESCE(@hc, headcount),
+            recruitment_status_changed_at = CASE WHEN @st IS NULL THEN NULL ELSE SYSUTCDATETIME() END, recruitment_status_changed_by = CASE WHEN @st IS NULL THEN NULL ELSE @n END,
+            closed_on = COALESCE(@cd, ${BKK_TODAY}), updated_at = SYSUTCDATETIME(), updated_by = @by, acting_name = @n WHERE vacancy_id = @id`);
+      await rq().input('e', sql.NVarChar(256), p.email).input('n', sql.NVarChar(200), name).input('r', sql.VarChar(20), p.role).input('ip', sql.VarChar(64), req.ip)
+        .input('o', sql.NVarChar(1000), snapshotText({ plan: v.fulfillment_plan ?? null, status: v.recruitment_status ?? null, recruiter: v.recruiter ?? null, headcount: null, startDate: null }).replace(/; HC=-; เริ่มงาน=-$/, ''))
+        .input('nv', sql.NVarChar(1000), `ยกเลิกการแจ้งรอบที่ ${no} · สาขา ${store}`).input('note', sql.NVarChar(300), note || null)
+        .query(`INSERT INTO vm.audit_log (user_email, acting_name, role, ip, vacancy_id, action, field, old_value, new_value, note) VALUES (@e, @n, @r, @ip, @id, 'VOID', 'cycle', @o, @nv, @note)`);
+      await tx.commit();
+      publish({ type: 'vacancy.updated', id, store_code: store, by: name, at: new Date().toISOString() });
+      return { vacancy_id: id, store_code: store, cycle_no: no, restored: prev ? 'closed' : 'filled' };
+    } catch (e) { await tx.rollback(); throw e; }
+  });
+
+  // voids per store, last 90 days (ADMIN / TA): who reports wrongly. The list shows the latest ones with the note.
+  app.get('/api/admin/voids', async (req, reply) => {
+    const p = req.principal;
+    if (p.role !== 'ADMIN' && p.role !== 'TA') return reply.code(403).send({ error: 'forbidden' });
+    const pool = await getPool();
+    const base = `FROM vm.vacancy_cycle cy JOIN vm.vacancy v ON v.vacancy_id = cy.vacancy_id JOIN core.store s ON s.store_code = v.store_code WHERE cy.voided_at >= DATEADD(day, -${VOID_DAYS}, SYSUTCDATETIME())`;
+    const by = await pool.request().query(`SELECT v.store_code, s.name_th AS store_name, COUNT(*) AS n ${base} GROUP BY v.store_code, s.name_th ORDER BY COUNT(*) DESC, v.store_code`);
+    const store = typeof (req.query as Row).store === 'string' ? String((req.query as Row).store).slice(0, 3) : '';
+    const rq = pool.request(); if (store) rq.input('s', sql.Char(3), store);
+    const recent = await rq.query(`SELECT TOP (50) v.vacancy_id, v.store_code, s.name_th AS store_name, v.department, v.level, v.position_title, cy.cycle_no, cy.voided_by, CONVERT(varchar(33), cy.voided_at, 127) AS voided_at, cy.void_note
+      ${base} ${store ? 'AND v.store_code = @s' : ''} ORDER BY cy.voided_at DESC`);
+    const stores = by.recordset.map(r => ({ store_code: String(r.store_code).trim(), store_name: r.store_name, count: r.n as number }));
+    return { days: VOID_DAYS, total: stores.reduce((a, r) => a + r.count, 0), by_store: stores, recent: recent.recordset.map(r => ({ ...r, store_code: String(r.store_code).trim() })) };
   });
 
   // notes / comments (replace hr_remark / recruit_remark); author is recorded; hidden from EXEC (PDPA)

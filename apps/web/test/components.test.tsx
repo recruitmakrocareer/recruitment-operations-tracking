@@ -8,7 +8,8 @@ import { EmptyState } from '../src/components/EmptyState';
 import { SkeletonTable } from '../src/components/Skeleton';
 import { Skeleton } from '../src/components/ui/skeleton';
 import { ConfirmDialog } from '../src/components/ConfirmDialog';
-import { TH, cellLabel, optLabel } from '../src/labels';
+import { TH, T, cellLabel, optLabel } from '../src/labels';
+import { canShowVoid, taStarted } from '../src/voidCycle';
 
 const text = (h: string) => h.replace(/<[^>]+>/g, '');
 
@@ -75,4 +76,27 @@ test('cellLabel: short single-language plan names by role; optLabel stays full',
   assert.equal(cellLabel('Hold', 'HR_STORE'), 'ชะลอ');
   for (const r of ['ADMIN', 'TA', 'EXEC']) assert.equal(cellLabel('External Recruit', r), 'External Recruit');
   assert.equal(optLabel('External Recruit', 'ADMIN'), 'External Recruit · สรรหาจากภายนอก');
+});
+
+test('ยกเลิกการแจ้ง button: shown by role (can_void) and by cycle state, never on a closed / filled / read-only position', () => {
+  const open = { is_open: true, cycle_closed_at: null, row_type: 'open' };
+  const roles: Record<string, boolean> = { HR_STORE: true, AREA_HR: true, TA: true, ADMIN: true, EXEC: false }; // can_void comes from /api/me
+  for (const [r, can] of Object.entries(roles)) assert.equal(canShowVoid({ can_void: can }, open), can, r);
+  assert.equal(canShowVoid({ can_void: true }, { ...open, cycle_closed_at: '2026-01-01T00:00:00Z' }), false, 'closed cycle');
+  assert.equal(canShowVoid({ can_void: true }, { ...open, is_open: false }), false, 'closed vacancy');
+  assert.equal(canShowVoid({ can_void: true }, { ...open, row_type: 'filled' }), false, 'not-vacant Budget row');
+  assert.equal(canShowVoid({ can_void: true }, open, true), false, 'read-only drawer');
+  assert.equal(canShowVoid({ can_void: true }, null), false);
+});
+test('ยกเลิกการแจ้ง: TA-started warning when a recruiter is assigned or the status is beyond Recruiting (warn only)', () => {
+  assert.equal(taStarted({ recruiter: null, recruitment_status: 'Recruiting' }), false);
+  assert.equal(taStarted({ recruiter: '  ', recruitment_status: null }), false);
+  assert.equal(taStarted({ recruiter: 'Somchai', recruitment_status: 'Recruiting' }), true);
+  for (const st of ['Review CV', 'Interview', 'Hiring', 'Onboarding', 'In Progress']) assert.equal(taStarted({ recruiter: null, recruitment_status: st }), true, st);
+});
+test('ยกเลิกการแจ้ง labels: title / description / note / warning wording, no "แถว" / "Queue" (the dialog itself is checked in confirm-flows.e2e)', () => {
+  assert.equal(T.voidCycle.title, 'ยกเลิกการแจ้งตำแหน่งงานว่าง?');
+  assert.equal(T.voidCycle.message, 'ใช้เมื่อแจ้งผิด ตำแหน่งจะกลับเป็นสถานะก่อนแจ้ง และระบบจะบันทึกว่าสาขาใดเป็นผู้ยกเลิก');
+  assert.equal(T.voidCycle.button, 'ยกเลิกการแจ้ง'); assert.equal(T.voidCycle.noteLabel, 'หมายเหตุ (ไม่บังคับ)'); assert.equal(T.voidCycle.taStarted, 'TA เริ่มดำเนินการแล้ว');
+  assert.ok(!/แถว|Queue/.test(JSON.stringify(T.voidCycle) + JSON.stringify(T.dash)));
 });
