@@ -54,9 +54,9 @@ export const T = {
   plan: 'แผนการเติมอัตรา',
   progress: 'สถานะความคืบหน้า (Progress Status)',
   emptyState: {
-    // headings only where they add meaning (empty / error / unconfigured); filtered and ok show just the description
-    title: { empty: 'ไม่มีข้อมูล', error: 'เกิดข้อผิดพลาด', unconfigured: 'ยังไม่ได้กำหนดค่า' },
-    empty: 'ยังไม่มีรายการให้แสดงในส่วนนี้', filtered: 'ไม่พบตำแหน่งตามตัวกรองที่เลือก', filteredHint: 'ลองเปลี่ยนเงื่อนไข หรือล้างตัวกรองเพื่อดูตำแหน่งทั้งหมด', error: 'โหลดข้อมูลไม่สำเร็จ', unconfigured: 'โปรดติดต่อผู้ดูแลระบบเพื่อกำหนดค่า',
+    // headings only for empty / error / unconfigured; filtered and ok show the description alone
+    title: { empty: 'ยังไม่มีรายการ', error: 'โหลดข้อมูลไม่สำเร็จ', unconfigured: 'ยังไม่ได้ตั้งค่าข้อมูล' },
+    empty: 'ยังไม่มีข้อมูลให้แสดงในส่วนนี้', filtered: 'ไม่พบตำแหน่งตามตัวกรองที่เลือก', filteredHint: 'ลองเปลี่ยนเงื่อนไข หรือล้างตัวกรองเพื่อดูตำแหน่งทั้งหมด', error: 'กรุณาลองใหม่อีกครั้ง', unconfigured: 'โปรดติดต่อผู้ดูแลระบบเพื่อกำหนดค่า',
     clear: 'ล้างตัวกรอง', retry: 'ลองใหม่',
   },
   progressShort: 'สถานะความคืบหน้า',
