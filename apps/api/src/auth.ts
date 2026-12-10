@@ -37,7 +37,9 @@ interface Identity { email: string; name?: string; groups: string[] }
 
 function readIdentity(req: FastifyRequest): Identity | null {
   if (config.authMode === 'dev') {
-    const e = req.headers['x-dev-user'];
+    // EventSource cannot send headers: the live-update stream (/api/events) takes the dev user from the query string (dev mode only)
+    const q = req.url.startsWith('/api/events') ? (new URL(req.url, 'http://x').searchParams.get('dev_user') ?? undefined) : undefined;
+    const e = req.headers['x-dev-user'] ?? q;
     return typeof e === 'string' && e ? { email: e, name: e, groups: [] } : null;
   }
   // Azure App Service Authentication (Entra ID) injects and signs these headers; clients cannot forge them there.

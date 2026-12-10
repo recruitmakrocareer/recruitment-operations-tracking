@@ -8,7 +8,9 @@ import { EmptyState } from '../src/components/EmptyState';
 import { SkeletonTable } from '../src/components/Skeleton';
 import { Skeleton } from '../src/components/ui/skeleton';
 import { ConfirmDialog } from '../src/components/ConfirmDialog';
-import { TH, T, cellLabel, optLabel } from '../src/labels';
+import { TH, T, KPI, FRESH, AREA, TTF_MIN_SAMPLE, biParts, setViewerRole, cellLabel, optLabel } from '../src/labels';
+import { TooltipProvider } from '../src/components/ui/tooltip';
+import { DataStatus } from '../src/components/DataStatus';
 import { canShowVoid, taStarted } from '../src/voidCycle';
 
 const text = (h: string) => h.replace(/<[^>]+>/g, '');
@@ -103,4 +105,24 @@ test('ยกเลิกการแจ้ง labels: title / description / note
   assert.equal(T.voidCycle.message, 'ใช้เมื่อแจ้งผิด ตำแหน่งจะกลับเป็นสถานะก่อนแจ้ง และระบบจะบันทึกว่าสาขาใดเป็นผู้ยกเลิก');
   assert.equal(T.voidCycle.button, 'ยกเลิกการแจ้ง'); assert.equal(T.voidCycle.noteLabel, 'หมายเหตุ (ไม่บังคับ)'); assert.equal(T.voidCycle.taStarted, 'TA เริ่มดำเนินการแล้ว');
   assert.ok(!/แถว|Queue/.test(JSON.stringify(T.voidCycle) + JSON.stringify(T.dash)));
+});
+
+test('KPI definitions are bilingual: viewer language first (Thai for store HR, English for ADMIN / EXEC / TA), the other language as the second line', () => {
+  const defs = [KPI.total(3008), KPI.open, KPI.openHc, KPI.dq, KPI.ttf(10.9, 4), KPI.ttf(null, 0), KPI.ttfSmall, KPI.budgetHc, KPI.rate, KPI.overBudget, KPI.scope(true), KPI.scope(false), KPI.workloadTitle, KPI.workloadNote(12.5, 3), KPI.workloadNote(null, 0), FRESH.live('14:05'), FRESH.snapshot('14:05'), FRESH.refresh, AREA.pickEmpty, AREA.all];
+  for (const d of defs) { assert.ok(d.th.trim() && d.en.trim()); assert.ok(/[ก-๙]/.test(d.th) && !/[ก-๙]/.test(d.en.replace(/Vacancy|HC/g, '')), d.en); for (const r of ['HR_STORE', 'AREA_HR']) assert.equal(biParts(d, r).main, d.th, r); for (const r of ['ADMIN', 'EXEC', 'TA']) assert.equal(biParts(d, r).main, d.en, r); }
+  assert.equal(KPI.ttf(10.9, 4).th, 'เฉลี่ย 10.9 วัน (วันปฏิทิน) จาก 4 รอบ'); assert.equal(KPI.ttf(10.9, 4).en, 'Average 10.9 calendar days from 4 cycles');
+  assert.ok(KPI.rate.th.includes('อัตราว่างที่มี Budget ÷ อัตรา Budget') && KPI.rate.en.includes('Vacancy Rate') && KPI.total(3008).th.includes('3,008') && KPI.openHc.th.includes('จำนวนคน') && KPI.open.th.includes('รายการ'));
+  assert.equal(TTF_MIN_SAMPLE, 10); assert.ok(KPI.workloadNote(null, 0).th.includes('ยังไม่มี'));
+});
+test('KpiCard info: an ⓘ button with an accessible name carries the tooltip; no button without info; class "tile" stays', () => {
+  const withInfo = html(<TooltipProvider><KpiCard label="Time to Fill" value={10.9} info="def" infoLabel="คำอธิบายตัวเลข" /></TooltipProvider>);
+  assert.ok(withInfo.includes('aria-label="คำอธิบายตัวเลข"') && withInfo.includes('<button') && /class="[^"]*\btile\b/.test(withInfo));
+  assert.ok(!html(<TooltipProvider><KpiCard label="x" value={1} /></TooltipProvider>).includes('<button'));
+});
+test('DataStatus: auto-updating when live, "ข้อมูล ณ <time> (snapshot)" otherwise; time and a refresh button always shown; language by role', () => {
+  setViewerRole('HR_STORE'); const at = new Date('2026-12-09T07:05:00Z'); // 14:05 Bangkok
+  const live = html(<DataStatus live at={at} onRefresh={() => undefined} />); const snap = html(<DataStatus live={false} at={at} onRefresh={() => undefined} />);
+  assert.ok(text(live).includes('อัปเดตอัตโนมัติ') && text(live).includes('14:05') && live.includes('<button') && text(live).includes('รีเฟรช'));
+  assert.ok(text(snap).includes('ข้อมูล ณ 14:05 (snapshot)') && snap.includes('<button') && !text(snap).includes('อัปเดตอัตโนมัติ'));
+  setViewerRole('TA'); assert.ok(text(html(<DataStatus live={false} at={at} onRefresh={() => undefined} />)).includes('Data as of 14:05 (snapshot)')); setViewerRole('');
 });

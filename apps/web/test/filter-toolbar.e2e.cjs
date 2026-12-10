@@ -13,7 +13,7 @@ async function open(b, role, w = 1440) {
     if (u.pathname === '/api/lookups') return j(lk);
     if (u.pathname === '/api/vacancies') { pg.urls.push(u.search); return j({ rows: [row] }); }
     return j({ rows: [] }); });
-  await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label]'); return pg;
+  await pg.goto('http://localhost:4173/'); if (role === 'AREA_HR') await pg.locator('.areapick button').first().click(); await pg.waitForSelector('td[data-label]'); return pg;
 }
 (async () => {
   const b = await chromium.launch();
@@ -23,7 +23,7 @@ async function open(b, role, w = 1440) {
       const trig = pg.locator('[data-filter-trigger]'); await trig.click();
       const fields = (await pg.getByRole('menuitem').allInnerTexts()).join('|');
       if (w === 1440) {
-        check(`${role}: fields = ${fields.replace(/\n/g, ' ')}`, fields.includes('แผนการเติมอัตรา') && fields.includes('Region') && fields.includes('สาขา') === (role !== 'HR_STORE'));
+        check(`${role}: fields = ${fields.replace(/\n/g, ' ')}`, fields.includes('แผนการเติมอัตรา') && fields.includes('Region') && fields.includes('สาขา') === (role !== 'HR_STORE' && role !== 'AREA_HR'));
       }
       await pg.keyboard.press('Escape');
       if (w === 1440 && role === 'ADMIN') {

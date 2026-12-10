@@ -39,7 +39,7 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
         if (u.includes('/api/budget')) return r.fulfill({ status: 404, json: {} });
         if (u.includes('/api/vacancies')) return j({ rows: role === 'EXEC' || role === 'TA' || role === 'ADMIN' ? rows : rows });
         return j({ rows: [] }); });
-      await pg.goto('http://localhost:4173/'); await pg.waitForSelector('td[data-label], .empty', { timeout: 5000 });
+      await pg.goto('http://localhost:4173/'); if (role === 'AREA_HR') await pg.locator('.areapick button').first().click(); await pg.waitForSelector('td[data-label], .empty', { timeout: 5000 });
       const body = await pg.locator('body').innerText();
       // TA Connect clean-up: brand, no checkbox, no store confirmation, no acting name, Dashboard menu per role
       check(`${role}/${sz}: header brand = TA Connect logo (alt) + page title`, (await pg.locator('header img[alt="TA Connect"]').count()) === 1 && (await pg.title()).startsWith('TA Connect') && !(await pg.locator('body').innerText()).includes('Vacancy Management'));
@@ -55,7 +55,7 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
         const sels = await pg.locator('.qe').count();
         check(`${role}: quick-edit selects ${sels > 0 ? 'present' : 'absent'}`, role === 'EXEC' ? sels === 0 : sels > 0);
         check(`${role}: TA quick chips only for TA`, (await pg.getByRole('group', { name: 'รายการที่ต้องดำเนินการ' }).count() > 0) === (role === 'TA'));
-        check(`${role}: store box only for HR roles`, (await pg.locator('.storebox').count() > 0) === (role === 'HR_STORE' || role === 'AREA_HR'));
+        check(`${role}: store box for HR_STORE, store picker for AREA_HR, neither for the rest`, (await pg.locator('.storebox').count() > 0) === (role === 'HR_STORE') && (await pg.locator('.areapick').count() > 0) === (role === 'AREA_HR'));
         check(`${role}: Owners menu only for ADMIN`, (await pg.getByRole('button', { name: 'ตั้งค่า Owner / Recruiter' }).count() > 0) === (role === 'ADMIN'));
         if (role === 'HR_STORE') check('HR_STORE: no store selector (own store only)', !body.includes('ทุกสาขา') && body.includes('สาขา 001 ลาดพร้าว'));
         if (role === 'TA') { // TA can set Progress Status / Recruiter on an open External row

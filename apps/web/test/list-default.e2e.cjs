@@ -60,7 +60,7 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
     if (!hr) {
       await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).click(); await pg.waitForSelector('.tile');
       const dt = await pg.locator('main').innerText();
-      check(`${role}: Vacancy Rate card shows basis once`, (dt.match(/อัตราว่างที่มี Budget ÷ อัตรา Budget/g) || []).length === 1 && !dt.includes('อัตราว่าง (กลุ่มที่มี Budget)'));
+      check(`${role}: Vacancy Rate card shows basis once`, (dt.match(/open HC with a Budget ÷ Budget HC/g) || []).length === 1 && !dt.includes('อัตราว่าง (กลุ่มที่มี Budget)'));
       await pg.locator('.tile', { hasText: 'ตำแหน่งในระบบ' }).first().click(); await pg.waitForSelector('td[data-label]'); await pg.waitForTimeout(400);
       check(`${role}: total card drill has no filled param`, last().includes('include_filled=1') && !(await pg.evaluate(() => location.search)).includes('filled='));
       await pg.getByRole('button', { name: 'Dashboard ภาพรวม' }).click(); await pg.waitForSelector('.tile');

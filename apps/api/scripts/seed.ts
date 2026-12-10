@@ -98,10 +98,6 @@ if (process.env.AUTH_MODE === 'dev') {
     SELECT u.user_id, s.store_code FROM core.app_user u CROSS APPLY (SELECT TOP 4 store_code FROM core.store st WHERE st.is_active = 1 AND EXISTS (SELECT 1 FROM core.manpower_budget b WHERE b.store_code = st.store_code) ORDER BY store_code) s
     WHERE u.email = N'areahr@demo.local' AND NOT EXISTS (SELECT 1 FROM core.user_store_scope x WHERE x.user_id = u.user_id AND x.store_code = s.store_code)`);
 }
-if (process.env.AUTH_MODE === 'dev') {
-  // demo Recruiter master list (production starts from the names found in the data by migration V013)
-  for (const n of ['Recruiter Demo A', 'Recruiter Demo B', 'Recruiter Demo C'])
-    await pool.request().input('n', n).query(`IF NOT EXISTS (SELECT 1 FROM vm.recruiter WHERE display_name = @n) INSERT INTO vm.recruiter (display_name, created_by) VALUES (@n, N'seed')`);
-}
+// (no demo Recruiter names are seeded any more: the Recruiter master list comes from migration V013 and from ADMIN)
 console.log(`seed ok: lookup ${lookup.length}, stores ${stores.length}, vacancies new ${inserted}/${vac.length}`);
 await closePool();

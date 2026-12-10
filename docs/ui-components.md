@@ -107,3 +107,19 @@ Principle: nothing is deleted. A cycle that HR reported by mistake is marked voi
 - [Empty primitives](https://ui.shadcn.com/docs/components/empty): source adapted from shadcn/ui's official composable Empty component. Applied to EmptyState so empty, filtered, error, and completed states share consistent layout, icon treatment, message hierarchy, and action placement. Existing role announcements and Thai actions are preserved.
 - KPI cards now compose the project's shadcn Card and Skeleton primitives directly; values, loading behavior, tones, and drill-down actions stay the same.
 - ReUI badge and 21st.dev FilterToolbar were already ported in earlier commits; DataGrid keeps its existing TanStack v8 virtualization and URL/API sorting contract.
+
+## Dashboard definitions, data status, AREA_HR picker, test-data flag (V019)
+
+**Bilingual KPI text** — `KPI` / `FRESH` / `AREA` in `labels.ts` are `{ th, en }` pairs; `biParts()` puts the viewer's language first (Thai for HR_STORE / AREA_HR, English for ADMIN / EXEC / TA) and the other language second (tooltip / `title`). Business terms (Time to Fill, Vacancy Rate, HC) stay English in both. Every KPI card has the unit/scope line and an ⓘ button (`KpiCard info`, a real `<button>` so the tooltip opens on keyboard focus). Numbers always come from the API (`/api/kpi`, `/api/budget/summary`).
+- "ตำแหน่งในระบบ" = every position ever reported vacant, closed ones included; beside it: Budget positions (`budget_positions_total` = SUM `budget_hc` of the stores in the user's scope, additive field — no existing number changed).
+- Open positions (records) vs Open Vacancy HC (people) are described separately; Vacancy Rate shows its formula; a scope line says which stores are counted.
+- Time to Fill: "เฉลี่ย 10.9 วัน (วันปฏิทิน) จาก 4 รอบ" / "Average 10.9 calendar days from 4 cycles"; fewer than `TTF_MIN_SAMPLE` (10) cycles adds a small-sample warning.
+- Recruiter card = average age of open positions (calendar days since recruiting started) with the cycle count (`workload[].aging_n`); "-" when none has started.
+
+**Data status** — the old green/yellow "live" dot was the only signal and, in dev mode, was always "not connected": `EventSource` cannot send the `x-dev-user` header, so `/api/events` answered 401. Dev mode now passes the user as `?dev_user=` for that one URL (`auth.ts`; production still uses the App Service identity cookie). The header shows `DataStatus`: "อัปเดตอัตโนมัติ · ล่าสุด HH:mm" when the stream is open, otherwise "ข้อมูล ณ HH:mm (snapshot)", plus a refresh button; the data reloads when the tab becomes visible again. Behind a proxy that buffers or drops SSE (some Codespaces ports) the status simply stays on "snapshot" and the refresh / tab-return reload keeps the data fresh.
+
+**AREA_HR** — store chips (code + name) on top; nothing is listed until a store is chosen (EmptyState "เลือกสาขาเพื่อดูรายการ"; the last store is remembered in `localStorage`, errors ignored); the secondary link "ดูรวมทุกสาขาของฉัน" asks without a store — the API still limits every answer to the user's own stores.
+
+**V019 `is_test`** — `vm.vacancy_cycle.is_test` and `vm.audit_log.is_test` (default 0; set by hand, no API / UI). A flagged cycle is treated exactly like a voided one everywhere (`CYCLE_OK` in `app.ts`, `jobs.ts`, `rpt.v_vacancy`, `rpt.v_budget_vs_vacancy`, `/api/admin/voids`, Excel). The drawer's cycle table and history hide flagged rows from non-ADMIN; ADMIN sees them with a "ทดสอบ" badge. Nothing is deleted.
+
+**Seed** — `seed.ts` no longer creates "Recruiter Demo A/B/C" (existing rows are left alone).

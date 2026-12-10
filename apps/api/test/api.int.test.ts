@@ -1133,6 +1133,16 @@ describe('Demo AREA_HR (seed, AUTH_MODE=dev)', () => {
     const dev = await app.inject({ method: 'GET', url: '/api/dev-users' });
     assert.ok((dev.json().users as { email: string }[]).some(u => u.email === AREA), 'listed in the dev login picker');
   });
+  it('"all my stores" (no store param) and an explicit store outside the scope never show a store outside the AREA_HR scope', async () => {
+    const m = (await app.inject({ method: 'GET', url: '/api/me', headers: as(AREA) })).json(); const mine = new Set<string>(m.stores);
+    const all = (await app.inject({ method: 'GET', url: '/api/vacancies?include_filled=1', headers: as(AREA) })).json().rows as { store_code: string }[];
+    assert.ok(all.length > 0 && all.every(r => mine.has(String(r.store_code).trim())), 'all-my-stores stays inside the scope');
+    const outside = (await (await getPool()).request().query(`SELECT TOP 1 store_code FROM core.store WHERE is_active = 1 AND store_code NOT IN (${[...mine].map(x => `'${x}'`).join(',')}) AND EXISTS (SELECT 1 FROM core.manpower_budget b WHERE b.store_code = core.store.store_code) ORDER BY store_code`)).recordset[0].store_code.trim();
+    for (const qs of [`store=${outside}`, `store=${outside}&include_filled=1`]) assert.equal(((await app.inject({ method: 'GET', url: `/api/vacancies?${qs}`, headers: as(AREA) })).json().rows as unknown[]).length, 0, qs);
+    const k = (await app.inject({ url: '/api/kpi', headers: as(AREA) })).json();
+    const bp = (await (await getPool()).request().query(`SELECT COALESCE(SUM(budget_hc), 0) n FROM core.manpower_budget WHERE store_code IN (${[...mine].map(x => `'${x}'`).join(',')})`)).recordset[0].n;
+    assert.equal(k.budget_positions_total, bp, 'Budget positions are counted over the stores in scope only');
+  });
   it('default (open only) list: open=1 returns no closed vacancy for ADMIN', async () => {
     const r = await app.inject({ method: 'GET', url: '/api/vacancies?open=1', headers: as('admin@demo.local') });
     const rows = r.json().rows as { is_open: boolean }[]; assert.ok(rows.length > 0);
@@ -1229,5 +1239,56 @@ describe('ยกเลิกการแจ้ง (void a cycle reported by mist
       assert.equal(r.total, r.by_store.reduce((a: number, x: any) => a + x.count, 0)); assert.ok(r.recent.length >= 2 && r.recent[0].voided_by && r.recent[0].position_title);
     }
     const one = (await app.inject({ url: `/api/admin/voids?store=${hrStore}`, headers: as(TA) })).json(); assert.ok(one.recent.every((x: any) => x.store_code === hrStore));
+  });
+});
+
+describe('is_test flag (V019): flagged cycles / audit rows are hidden from everybody but ADMIN; nothing is deleted', () => {
+  const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th';
+  const DEPT = 'Test Dept Flag ' + uniq();
+  const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
+  const budget = async (level: string) => { const r = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(ADMIN), payload: { store_code: hrStore, department: DEPT, level, add_to_budget: true, budget_hc: 1, create_vacancy: false } }); assert.equal(r.statusCode, 201, r.body); };
+  const report = async (level: string) => { const r = await app.inject({ method: 'POST', url: '/api/vacancies', headers: as(ADMIN), payload: { store_code: hrStore, department: DEPT, level, position_title: 'Flag Test ' + level, fulfillment_plan: 'External Recruit', ...INFO } }); assert.equal(r.statusCode, 201, r.body); return r.json().vacancy_id as number; };
+  const voidIt = (who: string, id: number) => app.inject({ method: 'POST', url: `/api/vacancies/${id}/void`, headers: as(who), payload: { note: 'ทดสอบ' } });
+  const voids = async (who = TA) => (await app.inject({ url: '/api/admin/voids', headers: as(who) })).json();
+  const cnt = (v: any) => (v.by_store as any[]).find(r => r.store_code === hrStore)?.count ?? 0;
+
+  it('a flagged void is not counted in /api/admin/voids (total, per store, latest list); history hides it from non-ADMIN, ADMIN sees it flagged', async () => {
+    const level = 'Test Level F1 ' + uniq(); await budget(level);
+    const v0 = await voids(); const id = await report(level);
+    assert.equal((await voidIt(hrEmail, id)).statusCode, 200);
+    const v1 = await voids(); assert.equal(cnt(v1), cnt(v0) + 1); assert.equal(v1.total, v0.total + 1); assert.ok(v1.recent.some((r: any) => r.vacancy_id === id));
+    await q(`UPDATE vm.vacancy_cycle SET is_test = 1 WHERE vacancy_id = @id; UPDATE vm.audit_log SET is_test = 1 WHERE vacancy_id = @id AND action = 'VOID'`, { id });
+    for (const who of [TA, ADMIN]) { const v2 = await voids(who); assert.equal(cnt(v2), cnt(v0), `${who}: not counted`); assert.equal(v2.total, v0.total); assert.ok(!v2.recent.some((r: any) => r.vacancy_id === id), `${who}: not in the latest list`); }
+    assert.equal((await voids(ADMIN)).days, 90);
+    const cyc = async (who: string) => (await app.inject({ url: `/api/vacancies/${id}/cycles`, headers: as(who) })).json().rows as any[];
+    const aud = async (who: string) => (await app.inject({ url: `/api/vacancies/${id}/audit`, headers: as(who) })).json().rows as any[];
+    for (const who of [hrEmail, TA]) { assert.equal((await cyc(who)).length, 0, `${who}: no flagged cycle`); assert.ok((await aud(who)).every(a => !a.is_test) && !(await aud(who)).some(a => a.action === 'VOID'), `${who}: no flagged audit row`); }
+    const ac = await cyc(ADMIN); assert.equal(ac.length, 1); assert.ok(ac[0].is_test && ac[0].voided_at); assert.ok((await aud(ADMIN)).some(a => a.action === 'VOID' && a.is_test), 'ADMIN sees the flagged VOID row');
+    assert.equal((await q(`SELECT COUNT(*) n FROM vm.vacancy_cycle WHERE vacancy_id = @id`, { id }))[0].n, 1, 'nothing deleted');
+    assert.equal((await q(`SELECT COUNT(*) n FROM vm.audit_log WHERE vacancy_id = @id AND action = 'VOID'`, { id }))[0].n, 1);
+  });
+
+  it('a flagged (not voided) open cycle counts nowhere: list, KPI, Budget summary, rpt views; clearing the flag brings it back', async () => {
+    const level = 'Test Level F2 ' + uniq(); await budget(level);
+    const sum = async () => (await app.inject({ url: `/api/budget/summary?department=${encodeURIComponent(DEPT)}`, headers: as(ADMIN) })).json();
+    const k0 = (await app.inject({ url: '/api/kpi', headers: as(ADMIN) })).json(); const s0 = await sum();
+    const id = await report(level);
+    assert.equal((await app.inject({ url: '/api/kpi', headers: as(ADMIN) })).json().open, k0.open + 1);
+    await q(`UPDATE vm.vacancy_cycle SET is_test = 1 WHERE vacancy_id = @id`, { id });
+    const k1 = (await app.inject({ url: '/api/kpi', headers: as(ADMIN) })).json(); assert.equal(k1.open, k0.open); assert.equal(k1.total, k0.total); assert.deepEqual(k1.aging, k0.aging); assert.deepEqual(k1.time_to_fill, k0.time_to_fill);
+    assert.equal((await sum()).open_vacancy_hc, s0.open_vacancy_hc);
+    const rows = (await app.inject({ url: `/api/vacancies?include_filled=1&department=${encodeURIComponent(DEPT)}&store=${hrStore}`, headers: as(ADMIN) })).json().rows as any[]; assert.ok(!rows.some(r => r.vacancy_id === id));
+    const ex = await app.inject({ url: `/api/vacancies/export.xlsx?department=${encodeURIComponent(DEPT)}&store=${hrStore}`, headers: as(ADMIN) }); assert.equal(ex.statusCode, 200);
+    assert.equal((await q(`SELECT COUNT(*) n FROM rpt.v_vacancy WHERE vacancy_id = @id`, { id }))[0].n, 0);
+    await q(`UPDATE vm.vacancy_cycle SET is_test = 0 WHERE vacancy_id = @id`, { id });
+    assert.equal((await app.inject({ url: '/api/kpi', headers: as(ADMIN) })).json().open, k0.open + 1, 'back after un-flagging');
+  });
+
+  it('KPI: budget_positions_total = Budget HC of the stores in scope; Recruiter age card carries the cycle count it averages', async () => {
+    const k = (await app.inject({ url: '/api/kpi', headers: as(TA) })).json();
+    assert.equal(k.budget_positions_total, (await q(`SELECT COALESCE(SUM(budget_hc), 0) n FROM core.manpower_budget`))[0].n);
+    const kh = (await app.inject({ url: '/api/kpi', headers: as(hrEmail) })).json();
+    assert.equal(kh.budget_positions_total, (await q(`SELECT COALESCE(SUM(budget_hc), 0) n FROM core.manpower_budget WHERE store_code = @s`, { s: hrStore }))[0].n);
+    for (const w of k.workload) { assert.ok(Number.isInteger(w.aging_n) && w.aging_n >= 0); assert.equal(w.avg_aging === null, w.aging_n === 0, `${w.recruiter}: avg is null exactly when no cycle was averaged`); }
   });
 });

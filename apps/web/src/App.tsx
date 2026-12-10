@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type Me, type Row } from './api';
 import { clearActing } from './acting';
-import { ACTION_TH, FIELD_TH, fmtAsOf, fmtDate, fmtDmy, fmtDt } from './format';
+import { ACTION_TH, FIELD_TH, fmtAsOf, fmtClock, fmtDate, fmtDmy, fmtDt } from './format';
 import { textProblem } from './validate';
 import { ConfirmDialog, type ConfirmOpts } from './components/ConfirmDialog';
 import { canShowVoid, taStarted } from './voidCycle';
+import { DataStatus } from './components/DataStatus';
 import { StatusBadge, ClosedBadge } from './components/StatusBadge';
 import { KpiCard } from './components/KpiCard';
 import { BarCard } from './components/BarCard';
@@ -21,7 +22,7 @@ import { toast } from 'sonner';
 import { DataGrid, type GridColumn } from './components/DataGrid';
 import { InlineSelect, type CellState } from './components/InlineSelect';
 import { sortRows, type SortState } from './gridSort';
-import { ROLE_TH, scopeText, codeParts, optLabel, cellLabel, APP, setViewerRole, T } from './labels';
+import { ROLE_TH, scopeText, codeParts, optLabel, cellLabel, APP, setViewerRole, T, KPI, FRESH, AREA, TTF_MIN_SAMPLE, biParts, type Bi } from './labels';
 import { allowedStatuses, defaultStatus, isInternalDone, OTHER_REASON, SHORT_REASON, statusGroup } from './plans';
 
 const FIELD_LABEL: Record<string, string> = {
@@ -103,6 +104,7 @@ export default function App() {
   const [devUsers, setDevUsers] = useState<{ email: string; role: string }[] | null>(null);
   const [tab, setTab] = useState<'list' | 'dash' | 'owners'>('list');
   const [live, setLive] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState(() => new Date()); // last time the data was (re)loaded: shown to every role
   const [tick, setTick] = useState(0);
   const flash = useRef<Set<number>>(new Set());
   const [confirmAsk, setConfirmAsk] = useState<{ opts: ConfirmOpts; resolve: (yes: boolean) => void } | null>(null);
@@ -113,9 +115,13 @@ export default function App() {
     if (e instanceof ApiError && e.status === 401) { try { setDevUsers((await api.devUsers()).users); return; } catch { /* not dev mode */ } }
     setErr(e instanceof ApiError ? e.message : String(e));
   }); }, []);
+  useEffect(() => { setUpdatedAt(new Date()); }, [tick]);
+  // coming back to the tab: reload (the stream may have been paused while the tab was hidden)
+  useEffect(() => { const onVis = () => { if (document.visibilityState === 'visible') setTick(t => t + 1); }; document.addEventListener('visibilitychange', onVis); return () => document.removeEventListener('visibilitychange', onVis); }, []);
   useEffect(() => {
     if (!me) return;
-    const es = new EventSource('/api/events');
+    const dev = localStorage.getItem('devUser'); // EventSource cannot send the x-dev-user header: dev mode passes it in the query string
+    const es = new EventSource(`/api/events${dev ? `?dev_user=${encodeURIComponent(dev)}` : ''}`);
     es.onopen = () => setLive(true); es.onerror = () => setLive(false);
     es.onmessage = ev => { try { const e = JSON.parse(ev.data); flash.current.add(e.id); setTick(t => t + 1); setTimeout(() => flash.current.delete(e.id), 2500); } catch { /* ignore */ } };
     return () => es.close();
@@ -142,7 +148,7 @@ export default function App() {
           <button aria-current={view === 'list' ? 'page' : undefined} className={view === 'list' ? 'on' : ''} onClick={() => setTab('list')}>{T.nav.list}</button>
           {hasDash && <button aria-current={view === 'dash' ? 'page' : undefined} className={view === 'dash' ? 'on' : ''} onClick={() => setTab('dash')}>{T.nav.dash}</button>}
           {me.can_config_owners && <button aria-current={view === 'owners' ? 'page' : undefined} className={view === 'owners' ? 'on' : ''} onClick={() => setTab('owners')}>{T.nav.owners}</button>}</nav>
-        <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>สลับผู้ใช้</button>}<i className={`live ${live ? 'ok' : ''}`} role="img" aria-label={live ? 'เชื่อมต่อข้อมูลสดอยู่' : 'ไม่ได้เชื่อมต่อข้อมูลสด'} />
+        <span className="who">{localStorage.getItem('devUser') && <button onClick={() => { localStorage.removeItem('devUser'); location.reload(); }} style={{ marginRight: 8 }}>สลับผู้ใช้</button>}<DataStatus live={live} at={updatedAt} onRefresh={() => setTick(t => t + 1)} />
           <span><b>{me.name}</b> · <span className="scope">{scopeText(me.role, me.stores, me.stores?.length === 1 ? hdrStores.find(x => x.code === me.stores![0])?.name : undefined)}</span></span>
         </span>
       </header>
@@ -240,6 +246,8 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   if (loadErr) return <EmptyState kind="error" message={T.dash.loadError} onRetry={() => setReload(n => n + 1)} />;
   if (!k) return <><div className="pagehead"><h2>{T.nav.dash}</h2></div><SkeletonCards n={5} /><SkeletonCards n={4} /></>;
   const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
+  /** ⓘ tooltip body: the definition in both languages (viewer's language first) + where the numbers are counted from */
+  const tip = (b: Bi, withScope = true) => { const m = biParts(b); const sc = biParts(KPI.scope(me.stores === null)); return <div className="grid gap-0.5"><span>{m.main}</span><span className="opacity-80">{m.sub}</span>{withScope && <span className="mt-1 border-t border-white/30 pt-1">{sc.main} · {sc.sub}</span>}</div>; };
   /** every bar / card opens the list with the filter that yields exactly the same rows */
   const bars = (title: string, m: Record<string, number>, color: string, keepOrder: boolean, drill: (key: string) => string, label: (key: string) => string = x => x) =>
     <BarCard title={title} color={color} items={(keepOrder ? Object.entries(m) : Object.entries(m).sort((a, b) => b[1] - a[1])).map(([n, v]) => ({ key: n, label: label(n), value: v, unit: T.units.item, drill: () => onDrill(drill(n)) }))} />;
@@ -252,20 +260,23 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
     <>
       <div className="pagehead"><h2>{T.nav.dash}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}
         {asOf && <span className="asof">{T.dash.asOf(fmtAsOf(asOf))}</span>}</div>
+      <p className="scopeline text-xs text-muted-foreground" title={`${biParts(KPI.scope(me.stores === null)).sub}`}>{biParts(KPI.scope(me.stores === null)).main}</p>
       <div className="tiles">
-        <KpiCard label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => onDrill('')} />
-        <KpiCard tone="green" label={T.dash.open} value={k.open} unit={T.units.item} onClick={() => onDrill(q({ open: '1' }))} basis={T.dash.openHcHint} />
-        <KpiCard tone="yellow" label={T.dash.dq(k.dq_rows)} value={`${(k.dq_rate * 100).toFixed(1)}%`} basis={T.dash.dqBasis} />
-        <KpiCard tone="green" label={T.dash.timeToFill} value={k.time_to_fill.avg_days} unit={T.units.day} basis={T.dash.timeToFillBasis(k.time_to_fill.cycles)} />
+        <KpiCard label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => onDrill('')} basis={biParts(KPI.total(k.budget_positions_total ?? 0)).main} info={tip(KPI.total(k.budget_positions_total ?? 0))} infoLabel={biParts(KPI.info).main} />
+        <KpiCard tone="green" label={T.dash.open} value={k.open} unit={T.units.item} onClick={() => onDrill(q({ open: '1' }))} basis={biParts(KPI.open).main} info={tip(KPI.open)} infoLabel={biParts(KPI.info).main} />
+        <KpiCard tone="yellow" label={T.dash.dq(k.dq_rows)} value={`${(k.dq_rate * 100).toFixed(1)}%`} basis={biParts(KPI.dq).main} info={tip(KPI.dq)} infoLabel={biParts(KPI.info).main} />
+        <KpiCard tone="green" label={T.dash.timeToFill} value={k.time_to_fill.avg_days} unit={T.units.day} infoLabel={biParts(KPI.info).main}
+          basis={<>{biParts(KPI.ttf(k.time_to_fill.avg_days, k.time_to_fill.cycles)).main}{k.time_to_fill.cycles < TTF_MIN_SAMPLE && <b className="mt-1 block font-semibold text-warning-foreground" title={biParts(KPI.ttfSmall).sub}>{biParts(KPI.ttfSmall).main}</b>}</>}
+          info={<>{tip(KPI.ttf(k.time_to_fill.avg_days, k.time_to_fill.cycles))}{k.time_to_fill.cycles < TTF_MIN_SAMPLE && tip(KPI.ttfSmall, false)}</>} />
       </div>
       {bud === undefined && <SkeletonCards n={4} />}
       {bud && <>
         <div className="tiles">
-          <KpiCard label={T.dash.budgetHc} value={bud.budget_hc.toLocaleString('th-TH')} unit={T.units.person} />
+          <KpiCard label={T.dash.budgetHc} value={bud.budget_hc.toLocaleString('th-TH')} unit={T.units.person} basis={biParts(KPI.budgetHc).main} info={tip(KPI.budgetHc)} infoLabel={biParts(KPI.info).main} />
           <KpiCard tone="green" label={T.dash.openHc} value={bud.open_vacancy_hc.toLocaleString('th-TH')} unit={T.units.person} onClick={() => onDrill(q({ open: '1' }))}
-            hints={<>{bud.no_budget_hc > 0 && <small className="block text-xs font-semibold text-destructive">{T.dash.noBudgetHc(bud.no_budget_hc)}</small>}<small className="block text-[11px] leading-snug text-muted-foreground" title={T.dash.openHcHint}>{T.dash.openHcHint}</small></>} />
-          <KpiCard tone="yellow" label={T.dash.rate} value={bud.vacancy_rate === null ? null : `${(bud.vacancy_rate * 100).toFixed(1)}%`} basis={T.dash.rateBasis} />
-          <KpiCard tone={bud.over_budget_groups > 0 ? 'red' : undefined} label={T.dash.overBudget} value={bud.over_budget_groups} unit={T.units.group} />
+            hints={<>{bud.no_budget_hc > 0 && <small className="block text-xs font-semibold text-destructive">{T.dash.noBudgetHc(bud.no_budget_hc)}</small>}<small className="block break-words text-[11px] leading-snug text-muted-foreground" title={biParts(KPI.openHc).sub}>{biParts(KPI.openHc).main}</small></>} info={tip(KPI.openHc)} infoLabel={biParts(KPI.info).main} />
+          <KpiCard tone="yellow" label={T.dash.rate} value={bud.vacancy_rate === null ? null : `${(bud.vacancy_rate * 100).toFixed(1)}%`} basis={biParts(KPI.rate).main} info={tip(KPI.rate)} infoLabel={biParts(KPI.info).main} />
+          <KpiCard tone={bud.over_budget_groups > 0 ? 'red' : undefined} label={T.dash.overBudget} value={bud.over_budget_groups} unit={T.units.group} basis={biParts(KPI.overBudget).main} info={tip(KPI.overBudget)} infoLabel={biParts(KPI.info).main} />
         </div>
         <div className="card"><h3>{T.dash.byLevel} <small className="cta-inline">{T.dash.drillHint}</small></h3>
           <div className="tablewrap" style={{ maxHeight: 'none' }}><table><thead><tr><th>{T.dash.colLevel}</th><th>{T.dash.colBudget}</th><th>{T.dash.colOpenHc}</th><th>{T.dash.colRate}</th><th></th></tr></thead>
@@ -291,14 +302,15 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
         {bars(T.dash.internal, k.pipeline_internal, 'var(--green)', true, key => (key === 'In Progress' ? q({ group: 'internal', status: 'In Progress' }) : key === 'Done' ? q({ group: 'internal', status: '__done__', open: '0' }) : q({ group: 'internal', status: '__done__', cycle: 'open' })))}
         {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }), key => (key === '-' ? T.dash.noRegion : key))}
         {bars(T.dash.byPlan, k.by_plan, 'var(--blue)', true, planDrill, planLabel)}
-        <BarCard title={T.dash.workload} color="var(--blue)" empty="ไม่มีตำแหน่งที่ยังเปิด"
-          items={wl.map(w => ({ key: w.recruiter ?? NONE, label: <>{w.recruiter ?? 'ยังไม่มี Recruiter'}{w.unlisted && <> <Unlisted /></>}</>, value: w.open, unit: T.units.item, drill: () => onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE })), note: T.dash.avgDays(w.avg_aging === null ? '-' : w.avg_aging) }))} />
+        <BarCard title={<span title={biParts(KPI.workloadTitle).sub}>{biParts(KPI.workloadTitle).main}</span>} color="var(--blue)" empty={biParts(KPI.workloadEmpty).main}
+          items={wl.map(w => { const nt = KPI.workloadNote(w.avg_aging, w.aging_n ?? 0); return { key: w.recruiter ?? NONE, label: <>{w.recruiter ?? 'ยังไม่มี Recruiter'}{w.unlisted && <> <Unlisted /></>}</>, title: `${w.recruiter ?? 'ยังไม่มี Recruiter'} · ${biParts(nt).main} / ${biParts(nt).sub}`, value: w.open, unit: T.units.item, drill: () => onDrill(q({ open: '1', recruiter: w.recruiter ?? NONE })), note: w.avg_aging === null ? '-' : biParts(nt).main }; })} />
       </div>
     </>
   );
 }
 
 const NONE = '__none__';
+const AREA_STORE_KEY = 'taconnect.areaStore';
 const FILTER_NAME: Record<string, string> = { q: 'คำค้น', plan: T.plan, status: 'สถานะ', recruiter: 'Recruiter', level: 'ระดับตำแหน่ง', region: 'Region', department: 'แผนก', aging: 'Aging', group: 'กลุ่ม', cycle: 'รอบ', open: 'สถานะตำแหน่ง' };
 const EMPTY_FILTERS = { q: '', store: '', plan: '', status: '', recruiter: '', level: '', region: '', department: '', aging: '', group: '', cycle: '', open: '' };
 /** filters that come from Dashboard drill-down: shown as removable chips instead of dropdowns */
@@ -341,15 +353,25 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     if (sort.key) { p.set('sort', sort.key); p.set('dir', sort.dir); }
     const qs = p.toString(); history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
   }, [f, sort]);
+  // AREA_HR: a store is chosen first (remembered); "all my stores" is the secondary link. The API limits every answer to the user's own stores either way.
+  const isArea = me.role === 'AREA_HR';
+  const [allScope, setAllScope] = useState(false);
+  const gated = isArea && !f.store && !allScope && !Object.entries(f).some(([k, v]) => v && k !== 'store'); // no store chosen and nothing else asked for: do not show a list
+  const pickStore = (code: string) => { setAllScope(code === ''); setF(x => ({ ...x, store: code })); try { if (code) localStorage.setItem(AREA_STORE_KEY, code); } catch { /* storage blocked: the choice is just not remembered */ } };
+  useEffect(() => {
+    if (!isArea || f.store || Object.entries(f).some(([k, v]) => v && k !== 'store')) return;
+    try { const v = localStorage.getItem(AREA_STORE_KEY); if (v && me.stores?.includes(v)) setF(x => ({ ...x, store: v })); } catch { /* ignore */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [sel, setSel] = useState<Row | null>(null);
   const [viewing, setViewing] = useState<Row | null>(null); // history of a closed vacancy, opened from its group's "ไม่ว่าง" row (read-only)
   const [adding, setAdding] = useState<false | Row>(false); // {} = blank form, otherwise prefilled ("แจ้งตำแหน่งว่าง")
   useEffect(() => { api.lookups().then(setLk); }, []);
   const load = useCallback(() => {
+    if (gated) { setRows([]); setCut(null); setLoadErr(''); setLoaded(true); return; }
     const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
     p.set('include_filled', '1'); // every role sees every position; the "สถานะตำแหน่ง" filter (open=1 / open=0) narrows it
     api.list(p.toString()).then(r => { setRows(r.rows); setCut(r.truncated ? (r.total ?? r.rows.length) : null); setLoadErr(''); setLoaded(true); }).catch(e => { setLoadErr(e instanceof ApiError ? e.message : String(e)); setLoaded(true); });
-  }, [f]);
+  }, [f, gated]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
   // size of the unfiltered Budget view of the same store, so the counter can say "N of M"
   const [baseTotal, setBaseTotal] = useState<number | null>(null);
@@ -454,7 +476,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   const statusOpts = withCur([...new Set([...(lk?.domains.recruitment_status ?? []), ...(lk?.domains.internal_progress ?? []), ...(lk?.domains.hold_status ?? [])].map(o => o.code))], f.status === NONE ? '' : f.status);
   const NOT_SET = 'ยังไม่ระบุ';
   const filterFields: FilterField[] = [
-    ...((me.stores === null || me.stores.length > 1) ? [{ id: 'store', label: T.filter.fields.store, options: (lk?.stores ?? []).map(x => ({ value: x.code, label: `${x.code} ${x.name}` })) }] : []),
+    ...((me.stores === null || me.stores.length > 1) && !isArea ? [{ id: 'store', label: T.filter.fields.store, options: (lk?.stores ?? []).map(x => ({ value: x.code, label: `${x.code} ${x.name}` })) }] : []),
     { id: 'open', label: T.filter.fields.open, options: [{ value: '1', label: T.filter.openYes }, { value: '0', label: T.filter.openNo }] },
     { id: 'plan', label: T.filter.fields.plan, options: withCur((lk?.domains.fulfillment_plan ?? []).map(o => o.code), f.plan).map(c => ({ value: c, label: optLabel(c) })) },
     { id: 'status', label: T.filter.fields.status, options: [{ value: NONE, label: NOT_SET }, ...statusOpts.map(c => ({ value: c, label: optLabel(c) }))] },
@@ -470,7 +492,13 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
   return (
     <>
       <div className="pagehead"><h2>{T.nav.list}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}</div>
-      {canConfirm && <div className="storebox"><b>{confirmStore ? `สาขา ${confirmStore}${confirmInfo?.name ? ` ${confirmInfo.name}` : ''}` : 'เลือกสาขาก่อน'}</b></div>}
+      {isArea && <div className="areapick mb-3" role="group" aria-label={biParts(AREA.pickTitle).main}>
+        <div className="mb-1 text-sm font-semibold" title={biParts(AREA.pickTitle).sub}>{biParts(AREA.pickTitle).main}</div>
+        <div className="flex flex-wrap items-center gap-2">
+          {(lk?.stores ?? []).filter(x => me.stores?.includes(x.code)).map(x => <Button key={x.code} size="sm" variant={f.store === x.code ? 'default' : 'secondary'} aria-pressed={f.store === x.code} onClick={() => pickStore(x.code)}><b>{x.code}</b> {x.name}</Button>)}
+          <button type="button" className={`ml-2 text-sm underline underline-offset-2 hover:text-primary ${allScope ? 'font-semibold text-primary' : 'text-muted-foreground'}`} aria-pressed={allScope} title={biParts(AREA.all).sub} onClick={() => pickStore('')}>{biParts(AREA.all).main}</button>
+        </div></div>}
+      {canConfirm && !isArea && <div className="storebox"><b>{confirmStore ? `สาขา ${confirmStore}${confirmInfo?.name ? ` ${confirmInfo.name}` : ''}` : 'เลือกสาขาก่อน'}</b></div>}
       {me.role === 'TA' && <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="รายการที่ต้องดำเนินการ">{QUICK.map(q => { const on = Object.entries(q.set).every(([k, v]) => f[k as keyof typeof f] === v); return <Button key={q.label} size="sm" variant={on ? 'default' : 'secondary'} className="rounded-full" aria-pressed={on} onClick={() => setF(on ? { ...f, ...Object.fromEntries(Object.keys(q.set).map(k => [k, ''])) } : { ...f, status: '', recruiter: '', plan: '', ...q.set })}>{q.label}</Button>; })}</div>}
       <FilterToolbar filters={chipsList} onRemove={removeChip} onClearAll={() => setF({ ...EMPTY_FILTERS })} canClear={hasFilter} alert={baseTotal !== null && posTotal < baseTotal}
         count={<span aria-live="polite">{loaded ? (baseTotal !== null && posTotal < baseTotal ? <b className="rounded-md border border-warning bg-[var(--st-wait-bg)] px-2 py-0.5 font-semibold text-warning-foreground">{`แสดง ${posTotal} จาก ${baseTotal} ตำแหน่ง · กำลังกรอง ${filterKeys.map(k => FILTER_NAME[k] ?? k).join(', ')}`}</b> : T.list.count(rows.filter(r => r.row_type === 'open').length, posTotal)) : <Skeleton className="h-4 w-32" />}</span>}
@@ -482,7 +510,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
         {me.can_add_position && <Button onClick={() => setAdding({})}>+ เพิ่มตำแหน่ง</Button>}
       </div>
       {loaded && cut !== null && <div role="alert" className="mb-3 rounded-md border border-warning bg-[var(--st-wait-bg)] px-3 py-2 text-sm font-semibold text-warning-foreground">{T.list.truncated(rows.filter(r => r.row_type !== 'filled').length, cut)}</div>}
-      {!loaded ? <SkeletonTable cols={7} /> : loadErr ? <EmptyState kind="error" message={T.list.loadError} onRetry={load} /> : sortedRows.length === 0 ? <DataGrid label="รายการตำแหน่ง" rows={sortedRows} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols}
+      {gated ? <EmptyState kind="filtered" message={biParts(AREA.pickEmpty).main}><small>{biParts(AREA.pickHint).main}</small></EmptyState> : !loaded ? <SkeletonTable cols={7} /> : loadErr ? <EmptyState kind="error" message={T.list.loadError} onRetry={load} /> : sortedRows.length === 0 ? <DataGrid label="รายการตำแหน่ง" rows={sortedRows} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols}
         empty={<EmptyState kind={hasFilter ? 'filtered' : 'empty'} message={hasFilter ? undefined : T.list.empty} onClear={() => setF({ ...EMPTY_FILTERS })} />} /> :
       <DataGrid label="รายการตำแหน่ง" rows={sortedRows} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols}
         rowClass={r => `${r.row_type === 'filled' ? `filled${r.closed_vacancy_id ? ' hasclosed' : ''}` : closedOf(r) ? 'closedrow' : ''} ${flash.has(r.vacancy_id) ? 'flash' : ''}`}
@@ -701,7 +729,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
       {!isNew && cycles.some(c => c.vacancy_reason && !c.voided_at) && <><h3>ข้อมูลการเปิดตำแหน่ง</h3><table className="cycles"><tbody>
         {cycles.filter(c => c.vacancy_reason && !c.voided_at).map(c => <tr key={c.cycle_no}><td>รอบที่ {c.cycle_no}{c.cycle_no === cur.cycle_no && !cur.cycle_closed_at ? ' (ปัจจุบัน)' : ''}</td><td>{infoLine(lk, c)}</td></tr>)}</tbody></table></>}
       {cycles.length > 0 && <><h3>รอบการสรรหา</h3><table className="cycles"><thead><tr><th>รอบ</th><th>เปิดรอบ</th><th>เริ่มสรรหา</th><th>ปิด</th><th>วัน</th></tr></thead>
-        <tbody>{cycles.map(c => <tr key={c.cycle_no} className={c.voided_at ? 'opacity-60' : undefined}><td>{c.cycle_no}{c.voided_at && <div><Badge variant="neutral">{T.voidCycle.badge}</Badge></div>}</td><td>{fmtDt(c.opened_at)}{c.reopen_reason && <div><small>{c.reopen_reason}{c.reopened_by ? ` · ${c.reopened_by}` : ''}</small></div>}</td>
+        <tbody>{cycles.map(c => <tr key={c.cycle_no} className={c.voided_at ? 'opacity-60' : undefined}><td>{c.cycle_no}{c.voided_at && <div><Badge variant="neutral">{T.voidCycle.badge}</Badge></div>}{!!c.is_test && <div><Badge variant="warning-light" title={biParts(FRESH.test).sub}>{biParts(FRESH.test).main}</Badge></div>}</td><td>{fmtDt(c.opened_at)}{c.reopen_reason && <div><small>{c.reopen_reason}{c.reopened_by ? ` · ${c.reopened_by}` : ''}</small></div>}</td>
           <td>{c.recruiting_started_at ? fmtDt(c.recruiting_started_at) : 'ยังไม่เริ่ม'}</td><td>{c.voided_at ? <small>{fmtDt(c.voided_at)}{c.voided_by ? ` · ${T.voidCycle.by(c.voided_by)}` : ''}{c.void_note ? ` · ${c.void_note}` : ''}</small> : c.closed_at ? fmtDt(c.closed_at) : 'ยังไม่ปิด'}</td><td>{c.voided_at ? '-' : (c.days ?? '-')}</td></tr>)}</tbody></table></>}
       {!isNew && me.can_comment && <>
         <h3>Note / Comment</h3>
@@ -710,7 +738,7 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
         {noteProblem && <div className="err">{noteProblem}</div>}
         {notes.map(n => <div className="note" key={n.comment_id}><div className="meta"><b>{n.author_name}</b> <Badge variant="neutral">{n.author_role}</Badge> · {fmtDt(n.created_at)}</div><div>{n.body}</div></div>)}
       </>}
-      {audit.length > 0 && <><h3>ประวัติการแก้ไข</h3><table><tbody>{audit.map((a, i) => <tr key={i}><td>{fmtDt(a.at_utc)}</td><td>{a.acting_name}</td><td>{ACTION_TH[a.action] ?? a.action}{a.field ? ` · ${FIELD_TH[a.field] ?? a.field}` : ''}</td><td>{a.action === 'UPDATE' ? `${a.old_value ?? '-'} → ${a.new_value ?? '-'}` : a.action === 'REOPEN' ? `${a.new_value ?? ''}` : a.action === 'VOID' ? `${a.new_value ?? ''}${a.old_value ? ` (ก่อนยกเลิก: ${a.old_value})` : ''}` : (a.new_value ?? '')}{a.note && <div><small>{a.note}</small></div>}</td></tr>)}</tbody></table></>}
+      {audit.length > 0 && <><h3>ประวัติการแก้ไข</h3><table><tbody>{audit.map((a, i) => <tr key={i} className={a.is_test ? 'opacity-60' : undefined}><td>{fmtDt(a.at_utc)}{!!a.is_test && <div><Badge variant="warning-light" title={biParts(FRESH.test).sub}>{biParts(FRESH.test).main}</Badge></div>}</td><td>{a.acting_name}</td><td>{ACTION_TH[a.action] ?? a.action}{a.field ? ` · ${FIELD_TH[a.field] ?? a.field}` : ''}</td><td>{a.action === 'UPDATE' ? `${a.old_value ?? '-'} → ${a.new_value ?? '-'}` : a.action === 'REOPEN' ? `${a.new_value ?? ''}` : a.action === 'VOID' ? `${a.new_value ?? ''}${a.old_value ? ` (ก่อนยกเลิก: ${a.old_value})` : ''}` : (a.new_value ?? '')}{a.note && <div><small>{a.note}</small></div>}</td></tr>)}</tbody></table></>}
     </div>
     </>
   );

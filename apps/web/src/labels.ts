@@ -47,6 +47,43 @@ export const scopeText = (role: string, stores: string[] | null, storeName?: str
     : stores.length === 1 ? `สาขา ${stores[0]}${storeName ? ` ${storeName}` : ''}`
     : `ข้อมูล ${stores.length} สาขาในความรับผิดชอบ`;
 
+/** bilingual text: the first language is the viewer's (Thai for HR_STORE / AREA_HR, English for ADMIN / EXEC / TA), the other language is the second line / tooltip. Business terms (Time to Fill, Vacancy Rate, HC ...) stay in English in both. */
+export interface Bi { th: string; en: string }
+export const biParts = (b: Bi, role = viewerRole) => (thaiFirst(role) ? { main: b.th, sub: b.en } : { main: b.en, sub: b.th });
+const nf = (n: number) => n.toLocaleString('th-TH');
+/** minimum number of closed cycles before Time to Fill is read as more than an indication */
+export const TTF_MIN_SAMPLE = 10;
+/** Dashboard KPI definitions: one line under the number (main language) + tooltip (both languages). Numbers come from the API, never from here. */
+export const KPI = {
+  scope: (allStores: boolean): Bi => (allStores ? { th: 'นับจากทุกสาขา', en: 'Counted across all stores' } : { th: 'นับจากสาขาในสิทธิ์ของคุณ', en: 'Counted from the stores you have access to' }),
+  total: (budgetPositions: number): Bi => ({ th: `ตำแหน่งที่เคยแจ้งว่างทั้งหมด รวมที่ปิดแล้ว (นับเป็นรายการ) · มาจาก Budget ทั้งหมด ${nf(budgetPositions)} ตำแหน่ง`, en: `Every position ever reported vacant, including closed ones (counted as records) · out of ${nf(budgetPositions)} Budget positions` }),
+  open: { th: 'ตำแหน่งที่ยังเปิดอยู่ นับเป็นรายการ (1 รายการอาจมีหลายคน)', en: 'Open positions counted as records (one record can cover several people)' } as Bi,
+  openHc: { th: 'Open Vacancy HC: อัตราว่างที่ยังเปิด นับเป็นจำนวนคน', en: 'Open Vacancy HC: open vacancies counted in people' } as Bi,
+  dq: { th: 'สัดส่วนรายการที่ข้อมูลไม่ครบหรือไม่สอดคล้องกัน (÷ ตำแหน่งในระบบทั้งหมด)', en: 'Share of records with missing or inconsistent data (÷ all positions in the system)' } as Bi,
+  ttf: (days: number | null, n: number): Bi => ({ th: days === null ? 'ยังไม่มีรอบที่ปิดแล้ว' : `เฉลี่ย ${days} วัน (วันปฏิทิน) จาก ${nf(n)} รอบ`, en: days === null ? 'No closed cycle yet' : `Average ${days} calendar days from ${nf(n)} cycles` }),
+  ttfSmall: { th: `ตัวอย่างน้อย (น้อยกว่า ${TTF_MIN_SAMPLE} รอบ) ใช้ดูแนวโน้มเบื้องต้นเท่านั้น`, en: `Small sample (fewer than ${TTF_MIN_SAMPLE} cycles): indicative only` } as Bi,
+  budgetHc: { th: 'อัตรา Budget ของสาขาในสิทธิ์ นับเป็นจำนวนคน', en: 'Budget HC of the stores in scope, counted in people' } as Bi,
+  rate: { th: 'Vacancy Rate = อัตราว่างที่มี Budget ÷ อัตรา Budget', en: 'Vacancy Rate = open HC with a Budget ÷ Budget HC' } as Bi,
+  overBudget: { th: 'จำนวนกลุ่ม (สาขา × แผนก × ระดับ) ที่อัตราว่างมากกว่า Budget', en: 'Groups (store × department × level) whose open HC is above Budget' } as Bi,
+  info: { th: 'คำอธิบายตัวเลข', en: 'What this number means' } as Bi,
+  workloadTitle: { th: 'อายุเฉลี่ยของตำแหน่งที่ยังเปิด (วันปฏิทิน นับจากวันเริ่มสรรหา) แยกตาม Recruiter', en: 'Average age of open positions (calendar days since recruiting started) by Recruiter' } as Bi,
+  workloadNote: (avg: number | null, n: number): Bi => ({ th: avg === null ? 'ยังไม่มีตำแหน่งที่เริ่มสรรหา' : `เฉลี่ย ${avg} วัน (${nf(n)} รอบ)`, en: avg === null ? 'No position started yet' : `avg ${avg} days (${nf(n)} cycles)` }),
+  workloadEmpty: { th: 'ไม่มีตำแหน่งที่ยังเปิด', en: 'No open positions' } as Bi,
+};
+/** data freshness shown in the header (replaces the old "live" dot) */
+export const FRESH = {
+  live: (t: string): Bi => ({ th: `อัปเดตอัตโนมัติ · ล่าสุด ${t}`, en: `Auto-updating · last ${t}` }),
+  snapshot: (t: string): Bi => ({ th: `ข้อมูล ณ ${t} (snapshot)`, en: `Data as of ${t} (snapshot)` }),
+  refresh: { th: 'รีเฟรช', en: 'Refresh' } as Bi,
+  test: { th: 'ทดสอบ', en: 'Test' } as Bi,
+};
+/** AREA_HR store picker */
+export const AREA = {
+  pickTitle: { th: 'สาขาของฉัน', en: 'My stores' } as Bi,
+  pickEmpty: { th: 'เลือกสาขาเพื่อดูรายการ', en: 'Choose a store to see its positions' } as Bi,
+  pickHint: { th: 'เลือกสาขาด้านบน หรือดูรวมทุกสาขาในความรับผิดชอบ', en: 'Choose a store above, or view all the stores you look after' } as Bi,
+  all: { th: 'ดูรวมทุกสาขาของฉัน', en: 'View all my stores' } as Bi,
+};
 export const T = {
   nav: { list: 'รายการตำแหน่ง', dash: 'Dashboard ภาพรวม', owners: 'ตั้งค่า Owner / Recruiter' },
   readOnly: 'อ่านอย่างเดียว',
@@ -113,14 +150,12 @@ export const T = {
     internal: 'Internal (Promote / Transfer) (รายการ)',
     byRegion: 'ตำแหน่งตาม Region (รายการ)',
     byPlan: 'สรุปตามแผนการเติมอัตรา (รายการ · ที่ยังเปิดอยู่ + ไม่ว่าง)',
-    workload: 'จำนวนตำแหน่งเปิดและระยะเวลาเฉลี่ย (วัน) แยกตาม Recruiter',
     asOf: (t: string) => `ข้อมูล ณ ${t}`,
     loadError: 'โหลด Dashboard ไม่สำเร็จ กรุณาลองใหม่',
     drillHint: 'คลิกที่รายการเพื่อดูรายการ →',
     dqBasis: 'รายการที่ข้อมูลไม่ครบ ÷ ตำแหน่งในระบบทั้งหมด',
     timeToFillBasis: (n: number) => `เฉลี่ยจาก ${n} รอบการสรรหาที่ปิดแล้ว`,
     rateBasis: 'อัตราว่างที่มี Budget ÷ อัตรา Budget',
-    avgDays: (v: number | string) => `เฉลี่ย ${v} วัน`,
   },
   list: {
     truncated: (shown: number, total: number) => `แสดง ${shown.toLocaleString('th-TH')} จาก ${total.toLocaleString('th-TH')} รายการ — ข้อมูลเกินขีดจำกัดของหน้ารายการ กรุณาเพิ่มตัวกรอง (เช่น สาขา แผนก) เพื่อดูครบ`,

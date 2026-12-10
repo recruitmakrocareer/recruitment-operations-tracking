@@ -1,6 +1,7 @@
 // KPI cards composed from shadcn/ui Card + Skeleton primitives.
 import type { KeyboardEvent, ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Info } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -13,9 +14,10 @@ const TONE = {
 } as const;
 
 /** loading -> skeleton (never a 0); null value -> "ข้อมูลไม่เพียงพอ". */
-export function KpiCard({ label, value, unit, loading, tone = 'blue', basis, hints, onClick, cta, insufficient = 'ข้อมูลไม่เพียงพอ' }: {
+export function KpiCard({ label, value, unit, loading, tone = 'blue', basis, hints, onClick, cta, insufficient = 'ข้อมูลไม่เพียงพอ', info, infoLabel = 'คำอธิบายตัวเลข' }: {
   label: ReactNode; value?: ReactNode | null; unit?: string; loading?: boolean; tone?: keyof typeof TONE;
   basis?: ReactNode; hints?: ReactNode; onClick?: () => void; cta?: string; insufficient?: string;
+  /** ⓘ tooltip (reachable by keyboard): what the number counts, in both languages */ info?: ReactNode; infoLabel?: string;
 }) {
   const t = TONE[tone];
   const body = loading ? <Skeleton className="my-1 h-8 w-24" />
@@ -25,10 +27,11 @@ export function KpiCard({ label, value, unit, loading, tone = 'blue', basis, hin
     onClick && 'cursor-pointer hover:border-primary hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40');
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } };
   return <Card className={className} aria-busy={loading || undefined} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick} onKeyDown={onClick ? onKeyDown : undefined}>
-    <CardHeader className="gap-1 p-4 pb-1"><CardTitle className="text-xs font-medium text-muted-foreground">{label}</CardTitle></CardHeader>
+    <CardHeader className="gap-1 p-4 pb-1"><CardTitle className="flex items-start justify-between gap-1 break-words text-xs font-medium text-muted-foreground"><span className="min-w-0">{label}</span>
+      {info && <Tooltip><TooltipTrigger asChild><button type="button" aria-label={infoLabel} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} className="shrink-0 rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"><Info className="size-3.5" aria-hidden="true" /></button></TooltipTrigger><TooltipContent className="max-w-xs whitespace-normal">{info}</TooltipContent></Tooltip>}</CardTitle></CardHeader>
     <CardContent className="flex flex-col gap-1 p-4 pt-1">
       {body}
-      {!loading && basis && <small className="block text-[11px] leading-snug text-muted-foreground">{basis}</small>}
+      {!loading && basis && <small className="block break-words text-[11px] leading-snug text-muted-foreground">{basis}</small>}
       {!loading && hints}
       {!loading && onClick && <small className="mt-1 inline-flex items-center gap-0.5 text-xs font-semibold text-primary">{cta ?? 'ดูรายการ →'}<ChevronRight className="size-3" aria-hidden="true" /></small>}
     </CardContent>

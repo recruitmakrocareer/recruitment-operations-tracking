@@ -17,8 +17,8 @@ export async function closeDueCycles(todayBkk?: string): Promise<{ vacancy_id: n
       INSERT INTO @due (vacancy_id, cycle_no, eff, store_code)
         SELECT cy.vacancy_id, cy.cycle_no, cy.effective_date, v.store_code
         FROM vm.vacancy_cycle cy JOIN vm.vacancy v ON v.vacancy_id = cy.vacancy_id
-        WHERE cy.closed_at IS NULL AND cy.voided_at IS NULL AND cy.effective_date IS NOT NULL AND cy.effective_date <= @today
-          AND cy.cycle_no = (SELECT MAX(cycle_no) FROM vm.vacancy_cycle WHERE vacancy_id = cy.vacancy_id AND voided_at IS NULL)
+        WHERE cy.closed_at IS NULL AND cy.voided_at IS NULL AND cy.is_test = 0 AND cy.effective_date IS NOT NULL AND cy.effective_date <= @today
+          AND cy.cycle_no = (SELECT MAX(cycle_no) FROM vm.vacancy_cycle WHERE vacancy_id = cy.vacancy_id AND voided_at IS NULL AND is_test = 0)
           AND v.recruitment_status IN (N'Promote Done', N'Transfer Done');
       UPDATE cy SET closed_at = SYSUTCDATETIME() FROM vm.vacancy_cycle cy JOIN @due d ON d.vacancy_id = cy.vacancy_id AND d.cycle_no = cy.cycle_no;
       UPDATE v SET closed_on = d.eff, updated_at = SYSUTCDATETIME(), updated_by = N'system', acting_name = N'system' FROM vm.vacancy v JOIN @due d ON d.vacancy_id = v.vacancy_id;
