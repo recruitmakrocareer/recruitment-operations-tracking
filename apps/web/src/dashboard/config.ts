@@ -5,10 +5,19 @@ import type { Me } from '../api';
 export const DASHBOARD_ROLES: readonly string[] = ['ADMIN', 'TA', 'EXEC', 'AREA_HR'];
 export const hasDashboard = (me: Pick<Me, 'role'>) => DASHBOARD_ROLES.includes(me.role);
 
-/** the six pages of the Dashboard; only `overview` is built in C1 */
+/** the six pages of the Dashboard (C3a builds Overview, Pipeline, Aging and Workload; Drill Down and Data Quality come later) */
 export const DASH_PAGES = ['overview', 'pipeline', 'drill', 'aging', 'workload', 'quality'] as const;
 export type DashPage = (typeof DASH_PAGES)[number];
-export const BUILT_PAGES: readonly DashPage[] = ['overview'];
+export const BUILT_PAGES: readonly DashPage[] = ['overview', 'pipeline', 'aging', 'workload'];
+
+/** the page is kept in the page URL as d_page (same prefix as the filters); the Overview is the default and is not written */
+export const PAGE_URL_KEY = 'd_page';
+/** the page asked for by a location.search string and this role: an unknown value, a repeated key or a role without the Dashboard gives the Overview */
+export function parseDashPage(search: string, role: string): DashPage {
+  const all = new URLSearchParams(search).getAll(PAGE_URL_KEY);
+  const v = all.length === 1 ? all[0] : '';
+  return DASHBOARD_ROLES.includes(role) && (DASH_PAGES as readonly string[]).includes(v) ? (v as DashPage) : 'overview';
+}
 
 /** open-position Fulfillment Plan groups in display order; `__none__` = no plan yet. `__closed__` (closed positions) is never one of them. */
 export const OPEN_PLAN_KEYS = ['External Recruit', 'Internal Promote', 'Internal Transfer', 'Hold', '__none__'] as const;

@@ -71,7 +71,7 @@ export const KPI = {
   total: (budgetHc: number): Bi => ({ th: `ตำแหน่งที่เคยแจ้งว่างทั้งหมด รวมที่ปิดแล้ว (นับเป็นรายการ) · จากอัตรา Budget ทั้งหมด ${nf(budgetHc)} คน (นับเป็นคน) หน่วยต่างกัน ไม่ใช่สัดส่วน`, en: `Every position ever reported vacant, including closed ones (counted as records) · out of ${nf(budgetHc)} budgeted headcount (counted as people). Different units, not a ratio` }),
   open: { th: 'ตำแหน่งที่ยังเปิดอยู่ นับเป็นรายการ (1 รายการอาจมีหลายคน)', en: 'Open positions counted as records (one record can cover several people)' } as Bi,
   openHc: { th: 'Open Vacancy HC: อัตราว่างที่ยังเปิด นับเป็นจำนวนคน', en: 'Open Vacancy HC: open vacancies counted in people' } as Bi,
-  dq: { th: 'สัดส่วนรายการที่ข้อมูลไม่ครบหรือไม่สอดคล้องกัน (÷ ตำแหน่งในระบบทั้งหมด)', en: 'Share of records with missing or inconsistent data (÷ all positions in the system)' } as Bi,
+  dq: { th: 'สัดส่วนรายการที่ข้อมูลไม่ครบหรือไม่สอดคล้องกัน ÷ ตำแหน่งทั้งหมดในระบบ รวมตำแหน่งที่ปิดแล้ว (ไม่ใช่เฉพาะตำแหน่งที่ยังเปิด)', en: 'Share of records with missing or inconsistent data ÷ all positions in the system, including closed ones (not only open positions)' } as Bi,
   ttf: (days: number | null, n: number): Bi => ({ th: days === null ? 'ยังไม่มีรอบที่ปิดแล้ว' : `เฉลี่ย ${days} วัน (วันปฏิทิน) จาก ${nf(n)} รอบ`, en: days === null ? 'No closed cycle yet' : `Average ${days} calendar days from ${nf(n)} cycles` }),
   ttfSmall: { th: `ตัวอย่างน้อย (น้อยกว่า ${TTF_MIN_SAMPLE} รอบ) ใช้ดูแนวโน้มเบื้องต้นเท่านั้น`, en: `Small sample (fewer than ${TTF_MIN_SAMPLE} cycles): indicative only` } as Bi,
   budgetHc: { th: 'อัตรา Budget ของสาขาในสิทธิ์ นับเป็นจำนวนคน', en: 'Budget HC of the stores in scope, counted in people' } as Bi,
@@ -81,6 +81,8 @@ export const KPI = {
   workloadTitle: { th: 'อายุเฉลี่ยของตำแหน่งที่ยังเปิด (วันปฏิทิน นับจากวันเริ่มสรรหา) แยกตาม Recruiter', en: 'Average age of open positions (calendar days since recruiting started) by Recruiter' } as Bi,
   workloadNote: (avg: number | null, n: number): Bi => ({ th: avg === null ? 'ยังไม่มีตำแหน่งที่เริ่มสรรหา' : `เฉลี่ย ${avg} วัน (${nf(n)} รอบ)`, en: avg === null ? 'No position started yet' : `avg ${avg} days (${nf(n)} cycles)` }),
   workloadEmpty: { th: 'ไม่มีตำแหน่งที่ยังเปิด', en: 'No open positions' } as Bi,
+  /** AREA_HR only: the API limits every answer to the user's own stores */
+  workloadScope: { th: 'แสดงเฉพาะงานในขอบเขตสาขาของคุณ ไม่ใช่ภาระงานทั้งหมดของ Recruiter', en: 'Shows only the work inside your own scope, not the full workload of each Recruiter' } as Bi,
 };
 /** data freshness shown in the header (replaces the old "live" dot) */
 export const FRESH = {
@@ -132,7 +134,7 @@ export const TB = {
     sortBy: (t: string) => p(`เรียงตาม ${t}`, `Sort by ${t}`), listLabel: p('รายการตำแหน่ง', 'Vacancy list'),
   },
   units: { item: p('รายการ', 'records'), person: p('คน', 'people'), day: p('วัน', 'days'), group: p('กลุ่ม', 'groups'), percent: p('%', '%') },
-  /** Dashboard pages (C1: only Overview is built) */
+  /** Dashboard pages (C3a: Overview, Pipeline, Aging and Workload are built) */
   dashPages: {
     menu: p('หน้าของ Dashboard', 'Dashboard pages'),
     overview: p('ภาพรวม', 'Overview'), pipeline: p('Pipeline', 'Pipeline'), drill: p('Drill Down', 'Drill Down'), aging: p('Aging', 'Aging'), workload: p('Workload', 'Workload'), quality: p('Data Quality', 'Data Quality'),
@@ -222,7 +224,7 @@ export const TB = {
       note: p('Hold และตำแหน่งที่ยังไม่ระบุแผนไม่รวมใน 2 กลุ่มนี้ จึงอาจน้อยกว่าค่าเฉลี่ยรวม', 'Hold and positions without a plan are not in these two groups, so they can add up to less than the overall average'),
     },
     drillHint: p('คลิกที่รายการเพื่อดูรายการ →', 'Click an item to see the list →'),
-    dqBasis: p('รายการที่ข้อมูลไม่ครบ ÷ ตำแหน่งในระบบทั้งหมด', 'Records with incomplete data ÷ all positions in the system'),
+    dqBasis: p('รายการที่ข้อมูลไม่ครบ ÷ ตำแหน่งทั้งหมดในระบบ รวมที่ปิดแล้ว', 'Records with incomplete data ÷ all positions in the system, including closed ones'),
     timeToFillBasis: (n: number) => p(`เฉลี่ยจาก ${n} รอบการสรรหาที่ปิดแล้ว`, `Average of ${n} closed recruiting cycles`),
     rateBasis: p('อัตราว่างที่มี Budget ÷ อัตรา Budget', 'Open HC with a Budget ÷ Budget HC'),
     noStatus: p('ยังไม่ระบุสถานะ', 'No status yet'), noPlan: p('ยังไม่ระบุแผนการเติมอัตรา (ที่ยังเปิดอยู่)', 'No Fulfillment Plan (still open)'), closedPlan: p('ไม่ว่าง (ปิดแล้ว)', 'Not vacant (closed)'), noRecruiterBar: p('ยังไม่มี Recruiter', 'No Recruiter'),

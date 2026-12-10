@@ -24,8 +24,8 @@ export function parseDashFilters(search: string): DashFilters {
   for (const k of FILTER_KEYS) { const all = p.getAll(urlKey(k)); out[k] = all.length === 1 ? all[0] : ''; }
   return out;
 }
-/** does the URL ask for the Dashboard (any prefixed key present)? */
-export const urlWantsDashboard = (search: string) => { const p = new URLSearchParams(search); return FILTER_KEYS.some(k => p.has(urlKey(k))); };
+/** does the URL ask for the Dashboard (any prefixed key present, the page key included)? */
+export const urlWantsDashboard = (search: string) => { const p = new URLSearchParams(search); return FILTER_KEYS.some(k => p.has(urlKey(k))) || p.has(`${URL_PREFIX}page`); };
 
 /** the page-URL query for these filters (only the ones in use) */
 export function toUrlQuery(f: DashFilters): string {

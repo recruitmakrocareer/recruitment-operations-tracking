@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { EMPTY_DASH_FILTERS, FILTER_KEYS, NONE_REGION, countDashFilters, hasDashFilter, mergeDrill, parseDashFilters, sameFilters, sanitizeFilters, storeLabel, toApiQuery, toUrlQuery, urlWantsDashboard } from '../src/dashboard/filters';
+import { dashFetchPlan } from '../src/dashboard/useDashData';
 import { FilterBar } from '../src/dashboard/FilterBar';
 import { TtfGroups } from '../src/dashboard/TtfGroups';
 import { UnsupportedNote } from '../src/dashboard/UnsupportedNote';
-import { voidCardMode } from '../src/dashboard/config';
+import { BUILT_PAGES, DASH_PAGES, PAGE_URL_KEY, parseDashPage, voidCardMode } from '../src/dashboard/config';
 import { KPI, T, biParts, setViewerRole } from '../src/labels';
 
 const OPT = { regions: ['BKK and Greater', 'North'], stores: ['001', '002'], departments: ['Fresh', 'Frozen'] };
@@ -97,4 +98,30 @@ test('UnsupportedNote: its own state (not alert, not empty), announced as status
   const h = html(<UnsupportedNote testId="x" title="Cancelled reports" message={en} />);
   assert.ok(h.includes('data-state="unsupported"') && h.includes('role="status"') && h.includes('aria-labelledby') && h.includes(en) && !h.includes('role="alert"'));
   assert.ok(!/[0-9]/.test(h.replace(/<[^>]*>/g, '')), 'no number in the text of the card');
+});
+
+test('d_page: known pages are kept, an unknown / repeated / empty value or a role without the Dashboard gives the Overview', () => {
+  assert.equal(PAGE_URL_KEY, 'd_page');
+  for (const pg of DASH_PAGES) assert.equal(parseDashPage(`?d_page=${pg}`, 'TA'), pg);
+  for (const bad of ['?d_page=bogus', '?d_page=', '?d_page=PIPELINE', '?d_page=pipeline&d_page=aging', '?page=pipeline', '']) assert.equal(parseDashPage(bad, 'TA'), 'overview', bad);
+  assert.equal(parseDashPage('?d_page=pipeline', 'HR_STORE'), 'overview'); assert.equal(parseDashPage('?d_page=pipeline', 'AREA_HR'), 'pipeline');
+  assert.equal(urlWantsDashboard('?d_page=aging'), true); assert.equal(urlWantsDashboard('?page=aging'), false);
+  assert.deepEqual([...BUILT_PAGES], ['overview', 'pipeline', 'aging', 'workload']);
+});
+test('DQ text says the denominator is every position including closed ones, in both languages (never "of open positions")', () => {
+  assert.ok(/including closed ones/.test(KPI.dq.en) && /รวมตำแหน่งที่ปิดแล้ว/.test(KPI.dq.th));
+  assert.ok(/including closed/.test(T.dash.dqBasis) || /รวมที่ปิดแล้ว/.test(T.dash.dqBasis));
+  assert.ok(/own scope/.test(KPI.workloadScope.en) && /ขอบเขตสาขาของคุณ/.test(KPI.workloadScope.th));
+});
+
+test('dashFetchPlan: refresh keeps the data, Overview -> page skips, page -> Overview loads, new filters load', () => {
+  const base = { sameKey: true, withBudget: true, prevWithBudget: true, tickChanged: true, ready: true };
+  assert.equal(dashFetchPlan(base), 'silent', 'Overview tick / Refresh: no loading state');
+  assert.equal(dashFetchPlan({ ...base, withBudget: false, prevWithBudget: false }), 'silent', 'Pipeline tick / Refresh: no loading state');
+  assert.equal(dashFetchPlan({ ...base, withBudget: false, tickChanged: false }), 'skip', 'Overview -> Pipeline, nothing new to fetch');
+  assert.equal(dashFetchPlan({ ...base, withBudget: false, tickChanged: false, ready: false }), 'silent', 'Overview still loading when the page changes: the kpi request is made again, nothing is skipped');
+  assert.equal(dashFetchPlan({ ...base, withBudget: false, tickChanged: true }), 'silent', 'a tick at the same moment still refreshes');
+  assert.equal(dashFetchPlan({ ...base, withBudget: true, prevWithBudget: false, tickChanged: false }), 'load', 'Pipeline -> Overview: budget set is fetched, no half set shown');
+  assert.equal(dashFetchPlan({ ...base, sameKey: false }), 'load', 'other filters');
+  assert.equal(dashFetchPlan({ ...base, prevWithBudget: null, sameKey: false }), 'load', 'first run');
 });
