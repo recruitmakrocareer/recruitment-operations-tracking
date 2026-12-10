@@ -29,7 +29,9 @@ async function page(b, role, stores, kpi, reqs) {
     check(`${role}: Time to Fill line + small-sample warning in the viewer's language`, thai ? t.includes('เฉลี่ย 10.9 วัน (วันปฏิทิน) จาก 4 รอบ') && t.includes('ตัวอย่างน้อย') : t.includes('Average 10.9 calendar days from 4 cycles') && t.includes('Small sample'));
     check(`${role}: total card shows the Budget positions (from the API)`, t.includes('3,008'));
     check(`${role}: scope line`, thai ? t.includes('นับจากสาขาในสิทธิ์ของคุณ') : t.includes('Counted across all stores'));
-    check(`${role}: Recruiter card is the age of open positions; "-" (not 0) when none started, avg + cycles otherwise`, (thai ? t.includes('อายุเฉลี่ยของตำแหน่งที่ยังเปิด') : t.includes('Average age of open positions')) && (thai ? t.includes('เฉลี่ย 12.5 วัน (3 รอบ)') : t.includes('avg 12.5 days (3 cycles)')) && !/avg 0 days|เฉลี่ย 0 วัน/.test(t));
+    await pg.getByRole('tab', { name: 'Workload' }).click(); await pg.waitForSelector('[data-testid=workload-page]'); const tw = await pg.locator('main').innerText(); // the Recruiter card lives on the Workload page since C3a
+    check(`${role}: Recruiter card is the age of open positions; "-" (not 0) when none started, avg + cycles otherwise`, (thai ? tw.includes('อายุเฉลี่ยของตำแหน่งที่ยังเปิด') : tw.includes('Average age of open positions')) && (thai ? tw.includes('เฉลี่ย 12.5 วัน (3 รอบ)') : tw.includes('avg 12.5 days (3 cycles)')) && !/avg 0 days|เฉลี่ย 0 วัน/.test(tw));
+    await pg.getByRole('tab').first().click(); await pg.waitForSelector('.tile');
     const infos = pg.locator('.tile button[aria-label]'); const n = await infos.count();
     check(`${role}: every KPI card has an ⓘ button (${n})`, n >= 8);
     await infos.first().focus(); await pg.waitForSelector('[role=tooltip]');
@@ -44,7 +46,7 @@ async function page(b, role, stores, kpi, reqs) {
     await pg.close();
   }
   { const pg = await page(b, 'ADMIN', null, mkKpi({ cycles: 12, avg_days: 8.2 }, [])); await pg.goto('http://localhost:4173/'); await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('.tile'); const t = await pg.locator('main').innerText();
-    check('12 cycles: no small-sample warning', t.includes('Average 8.2 calendar days from 12 cycles') && !t.includes('Small sample')); check('no open positions: empty text', t.includes('No open positions')); await pg.close(); }
+    check('12 cycles: no small-sample warning', t.includes('Average 8.2 calendar days from 12 cycles') && !t.includes('Small sample')); await pg.getByRole('tab', { name: 'Workload' }).click(); await pg.waitForSelector('[data-testid=workload-page]'); check('no open positions: empty text (Workload page)', (await pg.locator('main').innerText()).includes('No open positions')); await pg.close(); }
   { const pg = await page(b, 'ADMIN', null, mkKpi({ cycles: 0, avg_days: null }, [])); await pg.goto('http://localhost:4173/'); await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('.tile'); const t = await pg.locator('main').innerText();
     check('no closed cycle: "-"-style insufficient text, never 0', t.includes('No closed cycle yet') && t.includes('Not enough data')); await pg.close(); }
   // AREA_HR: store first, no table until chosen, remembered, "all my stores" secondary

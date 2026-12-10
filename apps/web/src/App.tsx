@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { api, ApiError, type Me, type Row } from './api';
 import { apiErrorList, apiErrorText } from './apiError';
 import { clearActing } from './acting';
-import { actionName, fieldName, fmtAsOf, fmtClock, fmtDate, fmtDmy, fmtDt } from './format';
+import { actionName, fieldName, fmtClock, fmtDate, fmtDmy, fmtDt } from './format';
 import { textProblem } from './validate';
 import { ConfirmDialog, type ConfirmOpts } from './components/ConfirmDialog';
 import { canShowVoid, taStarted } from './voidCycle';
@@ -14,10 +14,10 @@ import { DashboardShell } from './dashboard/DashboardShell';
 import { PlanStrip } from './dashboard/PlanStrip';
 import { hasDashboard, voidCardMode } from './dashboard/config';
 import { UnsupportedNote } from './dashboard/UnsupportedNote';
-import { FilterBar } from './dashboard/FilterBar';
+import { DashGate } from './dashboard/DashGate';
+import { useDash } from './dashboard/DashContext';
 import { TtfGroups } from './dashboard/TtfGroups';
-import { useDashData } from './dashboard/useDashData';
-import { EMPTY_DASH_FILTERS, hasDashFilter, mergeDrill, parseDashFilters, sameFilters, sanitizeFilters, toApiQuery, toUrlQuery, urlWantsDashboard, type DashFilters } from './dashboard/filters';
+import { urlWantsDashboard } from './dashboard/filters';
 import { SkeletonCards, SkeletonTable } from './components/Skeleton';
 import { EmptyState } from './components/EmptyState';
 import { FilterToolbar, type FilterChip, type FilterField } from './components/FilterToolbar';
@@ -161,7 +161,7 @@ export default function App() {
           {(() => { const sc = scopeText(me.stores, me.stores?.length === 1 ? hdrStores.find(x => x.code === me.stores![0])?.name : undefined); return <span className="whoname"><b>{me.name}</b> · <span className="scope" title={sc}>{sc}</span></span>; })()}
         </span>
       </header>
-      <main>{view === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : view === 'dash' ? <DashboardShell overview={<Dash me={me} tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} />} /> : <Owners me={me} />}</main>
+      <main>{view === 'list' ? <List me={me} tick={tick} flash={flash.current} /> : view === 'dash' ? <DashboardShell me={me} tick={tick} onDrill={qs => { history.pushState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname); setTab('list'); }} overview={<Overview me={me} tick={tick} />} /> : <Owners me={me} />}</main>
       {noteAsk && <NoteModal opts={noteAsk.opts} onAnswer={r => { noteAsk.resolve(r); setNoteAsk(null); }} />}
       {confirmAsk && <ConfirmDialog opts={confirmAsk.opts} onAnswer={yes => { confirmAsk.resolve(yes); setConfirmAsk(null); }} />}
     </NoteCtx.Provider>
@@ -269,26 +269,11 @@ function Owners({ me }: { me: Me }) {
   );
 }
 
-/** Dashboard filters survive a switch to the list and back inside the same page (memory only: no localStorage; the URL carries them for sharing) */
-let dashMemory: DashFilters = EMPTY_DASH_FILTERS;
-
-function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: string) => void }) {
-  const [reload, setReload] = useState(0);
-  const [lk, setLk] = useState<Awaited<ReturnType<typeof api.lookups>> | null>(null); const [lkErr, setLkErr] = useState(false);
-  const [raw, setRaw] = useState<DashFilters>(() => (urlWantsDashboard(location.search) ? parseDashFilters(location.search) : dashMemory));
+/** Overview page of the Dashboard (the filters, the page tabs and the /api/kpi + /api/budget/summary set come from DashProvider; Aging, Pipeline and Workload have their own pages) */
+function Overview({ me, tick }: { me: Me; tick: number }) {
+  const d = useDash(); const { filtered, qs, options, drill, reloadKey: reload } = d;
   const [nbState, setNbState] = useState<{ qs: string; v: { rows: Row[]; groups: number; open_vacancy_hc: number } } | null>(null);
   const [vd, setVd] = useState<Awaited<ReturnType<typeof api.voids>> | null>(null); const [vdStore, setVdStore] = useState('');
-  useEffect(() => { setLkErr(false); api.lookups().then(setLk).catch(() => setLkErr(true)); }, [tick, reload]);
-  // filter options = the user's own lookups (already limited to their scope by the API); nothing is typed and nothing is hard-coded
-  const options = useMemo(() => (lk ? { regions: lk.facets.regions, stores: lk.stores.map(s => ({ code: s.code, name: s.name, name_en: s.name_en ?? null })), departments: lk.departments } : null), [lk]);
-  const filters = useMemo(() => (options ? sanitizeFilters(raw, { regions: options.regions, stores: options.stores.map(s => s.code), departments: options.departments }) : EMPTY_DASH_FILTERS), [raw, options]);
-  useEffect(() => { if (options && !sameFilters(raw, filters)) setRaw(filters); }, [options, raw, filters]); // a value that is not in the user's lookups is dropped (URL included)
-  useEffect(() => {
-    if (!options) return; dashMemory = filters;
-    const qs = toUrlQuery(filters); history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
-  }, [options, filters]);
-  const qs = toApiQuery(filters); const filtered = hasDashFilter(filters);
-  const st = useDashData(qs, !!options, tick, reload); // /api/kpi + /api/budget/summary as one pair
   const voidMode = voidCardMode(me.role, filtered);
   useEffect(() => { if (voidMode === 'data') api.voids(vdStore).then(r => setVd(Array.isArray(r?.by_store) && Array.isArray(r?.recent) ? r : null)).catch(() => setVd(null)); }, [tick, voidMode, reload, vdStore]); // with a filter this endpoint is not called at all
   useEffect(() => {
@@ -298,29 +283,15 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
     return () => ac.abort();
   }, [qs, !!options, tick, reload, me.role]);
   const nb = nbState && nbState.qs === qs ? nbState.v : null; // never a table of another filter set
-  const drill = (dq: string) => onDrill(mergeDrill(dq, filters)); // a card opens the list with the same Region / Store / Department
-  const head = (at?: Date) => <div className="pagehead"><h2>{T.nav.dash}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}{at && <span className="asof">{T.dash.asOf(fmtAsOf(at))}</span>}</div>;
-  const bar = options ? <FilterBar value={filters} options={options} onChange={f => setRaw(f)} /> : null;
-  if (lkErr) return <>{head()}<EmptyState kind="error" message={T.dash.loadError} onRetry={() => setReload(n => n + 1)} /></>;
-  if (!options || st.status === 'idle' || st.status === 'loading' || st.qs !== qs) return <>{head()}{bar}<div aria-busy="true" data-testid="dash-loading"><SkeletonCards n={5} /><SkeletonCards n={4} /></div></>;
-  if (st.status === 'error') return <>{head()}{bar}<EmptyState kind="error" message={<>{T.dash.loadError}<br /><small data-testid="dash-error-detail">{st.message}</small></>} onRetry={() => setReload(n => n + 1)} /></>;
-  const k = st.kpi; const bud = st.bud; const asOf = st.at;
-  if (filtered && k.total === 0 && bud.budget_hc === 0) return <>{head(asOf)}{bar}<EmptyState kind="filtered" message={T.dash.fbar.empty} onClear={() => setRaw({ ...EMPTY_DASH_FILTERS })}><small>{T.dash.fbar.emptyHint}</small></EmptyState></>;
+  return <DashGate>{({ kpi: k, bud }) => {
+  if (!bud) return null; // the Overview always asks for the budget set (DashGate shows the loading state until it is there)
   const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
   /** ⓘ tooltip body: the definition in both languages (viewer's language first) + where the numbers are counted from */
   const tip = (b: Bi, withScope = true) => { const m = biParts(b); const sc = biParts(KPI.scope(me.stores === null, filtered)); return <div className="grid gap-0.5"><span>{m.main}</span><span className="opacity-80">{m.sub}</span>{withScope && <span className="mt-1 border-t border-white/30 pt-1">{sc.main} · {sc.sub}</span>}</div>; };
   /** every bar / card opens the list with the filter that yields exactly the same rows */
   const bars = (title: string, m: Record<string, number>, color: string, keepOrder: boolean, qsOf: (key: string) => string, label: (key: string) => string = key => (T.dash.internalKeys as Record<string, string>)[key] ?? key) =>
     <BarCard title={title} color={color} items={(keepOrder ? Object.entries(m) : Object.entries(m).sort((a, b) => b[1] - a[1])).map(([n, v]) => ({ key: n, label: label(n), value: v, unit: T.units.item, drill: () => drill(qsOf(n)) }))} />;
-  const NONE_ST = 'ยังไม่ระบุสถานะ'; // key sent by /api/kpi (shown through T.dash.noStatus)
-  const NOT_STARTED = 'ยังไม่เริ่มสรรหา'; // key sent by /api/kpi (shown through T.dash.notStarted)
-  const stFilter = (key: string) => (key === NONE_ST ? NONE : key);
-  const wl: Row[] = k.workload ?? [];
-  return (
-    <>
-      {head(asOf)}
-      {bar}
-      <p className="scopeline text-xs text-muted-foreground" title={`${biParts(KPI.scope(me.stores === null, filtered)).sub}`} data-testid="scopeline">{biParts(KPI.scope(me.stores === null, filtered)).main}</p>
+  return <>
       <div className="tiles">
         <KpiCard unitKind="records" empty={k.total === 0} label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => drill('')} basis={biParts(KPI.total(k.budget_positions_total ?? 0)).main} info={tip(KPI.total(k.budget_positions_total ?? 0))} infoLabel={biParts(KPI.info).main} />
         <KpiCard unitKind="records" empty={k.total === 0} tone="green" label={T.dash.open} value={k.open} unit={T.units.item} onClick={() => drill(q({ open: '1' }))} basis={biParts(KPI.open).main} info={tip(KPI.open)} infoLabel={biParts(KPI.info).main} />
@@ -358,16 +329,11 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
           <div className="tablewrap" style={{ maxHeight: 280 }}><table><thead><tr><th>{T.dash.voidColStore}</th><th>{T.dash.voidColPos}</th><th>{T.dash.voidColBy}</th><th>{T.dash.voidColAt}</th><th>{T.dash.voidColNote}</th></tr></thead>
             <tbody>{vd.recent.map(r => <tr key={`${r.vacancy_id}-${r.cycle_no}`}><td>{r.store_code} {r.store_name}</td><td>{r.position_title}</td><td>{r.voided_by}</td><td>{fmtDt(r.voided_at)}</td><td>{r.void_note ?? ''}</td></tr>)}</tbody></table></div></>}</div>}
       <div className="tiles" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
-        {bars(T.dash.aging, k.aging, 'var(--yellow)', true, key => q({ aging: key === NOT_STARTED ? 'not_started' : key }), key => (key === NOT_STARTED ? T.dash.notStarted : key))}
-        {bars(T.dash.pipeline, k.pipeline, 'var(--blue)', true, key => q({ group: 'external', cycle: 'open', status: stFilter(key) }), key => (key === NONE_ST ? T.dash.noStatus : optLabel(key)))}
-        {bars(T.dash.internal, k.pipeline_internal, 'var(--green)', true, key => (key === 'In Progress' ? q({ group: 'internal', status: 'In Progress' }) : key === 'Done' ? q({ group: 'internal', status: '__done__', open: '0' }) : q({ group: 'internal', status: '__done__', cycle: 'open' })))}
         {bars(T.dash.byRegion, k.by_region, 'var(--green)', false, key => q({ region: key === '-' ? NONE : key }), key => (key === '-' ? T.dash.noRegion : key))}
         <PlanStrip byPlan={k.by_plan ?? {}} open={k.open} onDrill={drill} />
-        <BarCard title={<span title={biParts(KPI.workloadTitle).sub}>{biParts(KPI.workloadTitle).main}</span>} color="var(--blue)" empty={biParts(KPI.workloadEmpty).main}
-          items={wl.map(w => { const nt = KPI.workloadNote(w.avg_aging, w.aging_n ?? 0); return { key: w.recruiter ?? NONE, label: <>{w.recruiter ?? T.dash.noRecruiterBar}{w.unlisted && <> <Unlisted /></>}</>, title: `${w.recruiter ?? T.dash.noRecruiterBar} · ${biParts(nt).main} / ${biParts(nt).sub}`, value: w.open, unit: T.units.item, drill: () => drill(q({ open: '1', recruiter: w.recruiter ?? NONE })), note: w.avg_aging === null ? '-' : biParts(nt).main }; })} />
       </div>
-    </>
-  );
+    </>;
+  }}</DashGate>;
 }
 
 const NONE = '__none__';

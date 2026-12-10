@@ -28,7 +28,7 @@ const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 
 
 (async () => {
   const b = await chromium.launch();
-  // (a) six pages, switched by role=tab buttons; only Overview is built
+  // (a) six pages, switched by role=tab buttons; Overview, Pipeline, Aging and Workload are built (C3a)
   for (const [role, lang] of [['TA', 'en'], ['AREA_HR', 'th']]) {
     const pg = await open(b, role); await toDash(pg, role); await pg.waitForSelector('.tile');
     const tabs = pg.getByRole('tab'); check(`${role}: Dashboard has exactly 6 tabs in a tablist`, (await tabs.count()) === 6 && (await pg.getByRole('tablist').count()) === 1);
@@ -37,8 +37,11 @@ const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 
     for (let i = 1; i < 6; i++) {
       await tabs.nth(i).click(); await pg.waitForTimeout(60);
       const sel = await tabs.evaluateAll(ts => ts.map(t => t.getAttribute('aria-selected')));
-      const panel = await pg.getByRole('tabpanel').innerText();
-      check(`${role}: tab ${i + 1} is the only selected one and its panel says "${lang === 'en' ? 'Under development' : 'กำลังพัฒนา'}"`, sel.filter(x => x === 'true').length === 1 && sel[i] === 'true' && panel.includes(lang === 'en' ? 'Under development' : 'กำลังพัฒนา') && (await pg.locator('.tile').count()) === 0);
+      const dev = lang === 'en' ? 'Under development' : 'กำลังพัฒนา'; const placeholder = i === 2 || i === 5; // Drill Down and Data Quality are not built yet (C3b / C3c)
+      if (placeholder) { const panel = await pg.getByRole('tabpanel').innerText();
+        check(`${role}: tab ${i + 1} is the only selected one and its panel says "${dev}"`, sel.filter(x => x === 'true').length === 1 && sel[i] === 'true' && panel.includes(dev) && (await pg.locator('.tile').count()) === 0); }
+      else { await pg.waitForSelector(`[data-testid=${['', 'pipeline', '', 'aging', 'workload'][i]}-page]`); const panel = await pg.getByRole('tabpanel').innerText();
+        check(`${role}: tab ${i + 1} is built: the only selected one, its page shows and does not say "${dev}"`, sel.filter(x => x === 'true').length === 1 && sel[i] === 'true' && !panel.includes(dev)); }
     }
     await tabs.nth(0).click(); await pg.keyboard.press('ArrowRight'); check(`${role}: ArrowRight moves to the next tab`, (await tabs.nth(1).getAttribute('aria-selected')) === 'true');
     await pg.close();
