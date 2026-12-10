@@ -47,3 +47,10 @@ export function sanitizeFilters(f: DashFilters, o: FilterOptions): DashFilters {
 export function mergeDrill(qs: string, f: DashFilters): string {
   const p = new URLSearchParams(qs); for (const k of FILTER_KEYS) if (f[k] && !p.has(k)) p.set(k, f[k]); return p.toString();
 }
+
+/** a store as the filter shows it: "001 · English name" for the English reader, "001 · ชื่อไทย" for the Thai reader.
+ *  A missing name gives the code alone: the English view never falls back to the Thai name. The value sent to the API is always the 3-character code. */
+export function storeLabel(s: { code: string; name?: string | null; name_en?: string | null }, thai: boolean): string {
+  const n = ((thai ? s.name : s.name_en) ?? '').trim();
+  return n ? `${s.code} · ${n}` : s.code;
+}

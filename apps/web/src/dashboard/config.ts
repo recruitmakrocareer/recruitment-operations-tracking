@@ -16,3 +16,10 @@ export const CLOSED_KEY = '__closed__';
 export const PLAN_COLOR: Record<string, string> = {
   'External Recruit': 'var(--plan-external)', 'Internal Promote': 'var(--plan-promote)', 'Internal Transfer': 'var(--plan-transfer)', Hold: 'var(--plan-hold)', __none__: 'var(--plan-none)',
 };
+
+/** the "Cancelled reports" card (ADMIN / TA) reads /api/admin/voids, which cannot filter by Region / Store / Department yet:
+ *  no filter -> the data; any filter -> a "does not support filters" note (the endpoint is NOT called, no 0 is shown, the card stays); other roles -> no card */
+export function voidCardMode(role: string, filtered: boolean): 'data' | 'unsupported' | 'none' {
+  if (role !== 'ADMIN' && role !== 'TA') return 'none';
+  return filtered ? 'unsupported' : 'data';
+}

@@ -65,7 +65,8 @@ const nf = (n: number) => n.toLocaleString('th-TH');
 export const TTF_MIN_SAMPLE = 10;
 /** Dashboard KPI definitions: one line under the number (main language) + tooltip (both languages). Numbers come from the API, never from here. */
 export const KPI = {
-  scope: (allStores: boolean): Bi => (allStores ? { th: 'นับจากทุกสาขา', en: 'Counted across all stores' } : { th: 'นับจากสาขาในสิทธิ์ของคุณ', en: 'Counted from the stores you have access to' }),
+  /** `filtered` = at least one Dashboard filter (Region / Store / Department) is on: the numbers are no longer "all stores" / "your stores" */
+  scope: (allStores: boolean, filtered = false): Bi => (filtered ? { th: 'นับตามตัวกรองที่เลือก', en: 'Counted for the selected filters' } : allStores ? { th: 'นับจากทุกสาขา', en: 'Counted across all stores' } : { th: 'นับจากสาขาในสิทธิ์ของคุณ', en: 'Counted from the stores you have access to' }),
   /** `budgetHc` = SUM of Budget HC (people) of the stores in scope: a different unit from the record count beside it, so the text says "not a ratio" */
   total: (budgetHc: number): Bi => ({ th: `ตำแหน่งที่เคยแจ้งว่างทั้งหมด รวมที่ปิดแล้ว (นับเป็นรายการ) · จากอัตรา Budget ทั้งหมด ${nf(budgetHc)} คน (นับเป็นคน) หน่วยต่างกัน ไม่ใช่สัดส่วน`, en: `Every position ever reported vacant, including closed ones (counted as records) · out of ${nf(budgetHc)} budgeted headcount (counted as people). Different units, not a ratio` }),
   open: { th: 'ตำแหน่งที่ยังเปิดอยู่ นับเป็นรายการ (1 รายการอาจมีหลายคน)', en: 'Open positions counted as records (one record can cover several people)' } as Bi,
@@ -212,7 +213,7 @@ export const TB = {
       empty: p('ไม่มีข้อมูลตามตัวกรองที่เลือก', 'No data for the selected filters'), emptyHint: p('ลองเปลี่ยนหรือล้างตัวกรอง', 'Try changing or clearing the filters'),
       scopeNote: p('ตัวเลือกแสดงเฉพาะข้อมูลในขอบเขตของคุณ', 'Options show only data inside your scope'),
       loadingOptions: p('กำลังโหลดตัวเลือกตัวกรอง…', 'Loading filter options…'),
-      voidsHidden: p('การ์ดยกเลิกการแจ้งไม่รองรับตัวกรองนี้ จึงซ่อนไว้ขณะใช้ตัวกรอง', 'The cancelled-reports card does not support these filters, so it is hidden while filtering'),
+      unsupported: p('รายการนี้ยังไม่รองรับตัวกรอง', 'This item does not support filters yet'),
     },
     /** C2b: Time to Fill by plan group (indicative only: no target, no pass / fail) */
     ttfGroups: {

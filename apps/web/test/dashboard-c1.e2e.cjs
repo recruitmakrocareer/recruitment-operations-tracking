@@ -66,7 +66,7 @@ const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 
   { const pg = await open(b, 'TA', { k: kpi({ by_plan: { ...BY_PLAN, Hold: 9 } }) }); await toDash(pg, 'TA'); await pg.waitForSelector('[data-testid=plan-strip]');
     check('TA: when the groups do not add up to open the strip says so (nothing is recomputed silently)', (await pg.getByTestId('plan-strip').getByRole('alert').count()) === 1); await pg.close(); }
   // Region bar: sorted most to least, still opens the list
-  { const pg = await open(b, 'TA'); await toDash(pg, 'TA'); const card = pg.locator('.card, [data-slot=card], div').filter({ hasText: 'Positions by Region' }).last();
+  { const pg = await open(b, 'TA'); await toDash(pg, 'TA'); await pg.waitForSelector('.tile[data-state=ok]'); const card = pg.locator('.card, [data-slot=card], div').filter({ hasText: 'Positions by Region' }).last();
     const rows = await pg.locator('button', { hasText: /records$/ }).evaluateAll(bs => bs.map(x => x.innerText.replace(/\s+/g, ' ')));
     const reg = rows.filter(r => /^(South|BKK and Greater|North|East)\b/.test(r)).map(r => ({ n: r.split(' ')[0] === 'BKK' ? 'BKK' : r.split(' ')[0], v: Number((/ (\d+) records/.exec(r) ?? [])[1]) }));
     check('TA: Region bars are sorted from most to least', reg.length === 4 && reg.every((x, i) => i === 0 || reg[i - 1].v >= x.v), JSON.stringify(reg));

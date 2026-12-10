@@ -196,3 +196,32 @@ describe('GET /api/lookups follows the scope', () => {
     }
   });
 });
+
+describe('GET /api/lookups stores[]: name_en added, scope unchanged (C2b.1)', () => {
+  const norm = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  it('every store has the keys code / name / name_en / last_confirmed_on; name_en is a trimmed string or null, never the Thai name', async () => {
+    for (const [name, who] of USERS) {
+      const lk = await get(who, '/api/lookups'); assert.ok(lk.stores.length >= 1, `${name}: has stores`);
+      const db = new Map((await sqlq(`SELECT store_code, name_th, name_en FROM core.store`)).map(r => [String(r.store_code).trim(), r]));
+      for (const s of lk.stores as { code: string; name: string; name_en: string | null; last_confirmed_on: string | null }[]) {
+        assert.ok('code' in s && 'name' in s && 'name_en' in s && 'last_confirmed_on' in s, `${name} ${s.code}: keys`);
+        assert.ok(s.name_en === null || (typeof s.name_en === 'string' && s.name_en === s.name_en.trim() && s.name_en !== ''), `${name} ${s.code}: name_en`);
+        const row = db.get(s.code)!; assert.equal(s.name, row.name_th, `${name} ${s.code}: the Thai name is unchanged`);
+        assert.equal(s.name_en, norm(row.name_en), `${name} ${s.code}: name_en = core.store.name_en (NULL / blank -> null)`);
+        if (s.name_en === null) assert.notEqual(s.name_en, s.name, 'no Thai fallback');
+      }
+    }
+    const blanks = (await sqlq(`SELECT COUNT(*) AS n FROM core.store WHERE name_en IS NULL OR LTRIM(RTRIM(name_en)) = N''`))[0].n;
+    console.log(`# stores with NULL / blank name_en in this DB: ${blanks} (the null case is only exercised when there is such a row; nothing is written to create one)`);
+  });
+  it('the set of store codes is exactly the store scope (ADMIN / TA / EXEC: every active store; AREA_HR: its own stores), the same as the SQL scope', async () => {
+    const active = (await sqlq(`SELECT store_code FROM core.store WHERE is_active = 1`)).map(r => String(r.store_code).trim()).sort();
+    for (const [name, who] of USERS) {
+      const me = await get(who, '/api/me'); const lk = await get(who, '/api/lookups');
+      const expected = me.stores === null ? active : active.filter(c => (me.stores as string[]).map(x => x.trim()).includes(c));
+      assert.deepEqual((lk.stores as { code: string }[]).map(s => s.code).sort(), expected, `${name}: store codes = scope`);
+    }
+    const a1 = (await get(AREA1, '/api/lookups')).stores.map((s: { code: string }) => s.code), a2 = (await get(AREA2, '/api/lookups')).stores.map((s: { code: string }) => s.code);
+    assert.ok(a1.length > 0 && a2.length > a1.length - 1);
+  });
+});

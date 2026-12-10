@@ -12,7 +12,8 @@ import { KpiCard } from './components/KpiCard';
 import { BarCard } from './components/BarCard';
 import { DashboardShell } from './dashboard/DashboardShell';
 import { PlanStrip } from './dashboard/PlanStrip';
-import { hasDashboard } from './dashboard/config';
+import { hasDashboard, voidCardMode } from './dashboard/config';
+import { UnsupportedNote } from './dashboard/UnsupportedNote';
 import { FilterBar } from './dashboard/FilterBar';
 import { TtfGroups } from './dashboard/TtfGroups';
 import { useDashData } from './dashboard/useDashData';
@@ -279,7 +280,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   const [vd, setVd] = useState<Awaited<ReturnType<typeof api.voids>> | null>(null); const [vdStore, setVdStore] = useState('');
   useEffect(() => { setLkErr(false); api.lookups().then(setLk).catch(() => setLkErr(true)); }, [tick, reload]);
   // filter options = the user's own lookups (already limited to their scope by the API); nothing is typed and nothing is hard-coded
-  const options = useMemo(() => (lk ? { regions: lk.facets.regions, stores: lk.stores.map(s => ({ code: s.code, name: s.name })), departments: lk.departments } : null), [lk]);
+  const options = useMemo(() => (lk ? { regions: lk.facets.regions, stores: lk.stores.map(s => ({ code: s.code, name: s.name, name_en: s.name_en ?? null })), departments: lk.departments } : null), [lk]);
   const filters = useMemo(() => (options ? sanitizeFilters(raw, { regions: options.regions, stores: options.stores.map(s => s.code), departments: options.departments }) : EMPTY_DASH_FILTERS), [raw, options]);
   useEffect(() => { if (options && !sameFilters(raw, filters)) setRaw(filters); }, [options, raw, filters]); // a value that is not in the user's lookups is dropped (URL included)
   useEffect(() => {
@@ -288,7 +289,8 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   }, [options, filters]);
   const qs = toApiQuery(filters); const filtered = hasDashFilter(filters);
   const st = useDashData(qs, !!options, tick, reload); // /api/kpi + /api/budget/summary as one pair
-  useEffect(() => { if (me.role === 'ADMIN' || me.role === 'TA') api.voids(vdStore).then(r => setVd(Array.isArray(r?.by_store) && Array.isArray(r?.recent) ? r : null)).catch(() => setVd(null)); }, [tick, me.role, reload, vdStore]);
+  const voidMode = voidCardMode(me.role, filtered);
+  useEffect(() => { if (voidMode === 'data') api.voids(vdStore).then(r => setVd(Array.isArray(r?.by_store) && Array.isArray(r?.recent) ? r : null)).catch(() => setVd(null)); }, [tick, voidMode, reload, vdStore]); // with a filter this endpoint is not called at all
   useEffect(() => {
     if (!options || !(me.role === 'ADMIN' || me.role === 'TA')) return;
     const ac = new AbortController();
@@ -306,7 +308,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   if (filtered && k.total === 0 && bud.budget_hc === 0) return <>{head(asOf)}{bar}<EmptyState kind="filtered" message={T.dash.fbar.empty} onClear={() => setRaw({ ...EMPTY_DASH_FILTERS })}><small>{T.dash.fbar.emptyHint}</small></EmptyState></>;
   const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
   /** ⓘ tooltip body: the definition in both languages (viewer's language first) + where the numbers are counted from */
-  const tip = (b: Bi, withScope = true) => { const m = biParts(b); const sc = biParts(KPI.scope(me.stores === null)); return <div className="grid gap-0.5"><span>{m.main}</span><span className="opacity-80">{m.sub}</span>{withScope && <span className="mt-1 border-t border-white/30 pt-1">{sc.main} · {sc.sub}</span>}</div>; };
+  const tip = (b: Bi, withScope = true) => { const m = biParts(b); const sc = biParts(KPI.scope(me.stores === null, filtered)); return <div className="grid gap-0.5"><span>{m.main}</span><span className="opacity-80">{m.sub}</span>{withScope && <span className="mt-1 border-t border-white/30 pt-1">{sc.main} · {sc.sub}</span>}</div>; };
   /** every bar / card opens the list with the filter that yields exactly the same rows */
   const bars = (title: string, m: Record<string, number>, color: string, keepOrder: boolean, qsOf: (key: string) => string, label: (key: string) => string = key => (T.dash.internalKeys as Record<string, string>)[key] ?? key) =>
     <BarCard title={title} color={color} items={(keepOrder ? Object.entries(m) : Object.entries(m).sort((a, b) => b[1] - a[1])).map(([n, v]) => ({ key: n, label: label(n), value: v, unit: T.units.item, drill: () => drill(qsOf(n)) }))} />;
@@ -318,7 +320,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
     <>
       {head(asOf)}
       {bar}
-      <p className="scopeline text-xs text-muted-foreground" title={`${biParts(KPI.scope(me.stores === null)).sub}`}>{biParts(KPI.scope(me.stores === null)).main}</p>
+      <p className="scopeline text-xs text-muted-foreground" title={`${biParts(KPI.scope(me.stores === null, filtered)).sub}`} data-testid="scopeline">{biParts(KPI.scope(me.stores === null, filtered)).main}</p>
       <div className="tiles">
         <KpiCard unitKind="records" empty={k.total === 0} label={T.dash.total} value={k.total} unit={T.units.item} onClick={() => drill('')} basis={biParts(KPI.total(k.budget_positions_total ?? 0)).main} info={tip(KPI.total(k.budget_positions_total ?? 0))} infoLabel={biParts(KPI.info).main} />
         <KpiCard unitKind="records" empty={k.total === 0} tone="green" label={T.dash.open} value={k.open} unit={T.units.item} onClick={() => drill(q({ open: '1' }))} basis={biParts(KPI.open).main} info={tip(KPI.open)} infoLabel={biParts(KPI.info).main} />
@@ -347,7 +349,8 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
         <div className="tablewrap" style={{ maxHeight: 320 }}><table><thead><tr><th>{T.dash.colStore}</th><th>{T.dash.colDept}</th><th>{T.dash.colLevel}</th><th>{T.dash.colOpenHcShort}</th><th>{T.dash.colAllPositions}</th></tr></thead>
           <tbody>{nb.rows.map(r => <tr key={`${r.store_code}|${r.department}|${r.level}`} className="row" onClick={() => drill(q({ store: r.store_code, department: r.department, level: r.level }))}>
             <td>{r.store_code} {r.store_name}</td><td>{r.department}</td><td>{r.level}</td><td>{r.vacancy_hc}</td><td>{r.vacancy_rows}</td></tr>)}</tbody></table></div></div>}
-      {vd && !filtered && (me.role === 'ADMIN' || me.role === 'TA') && <div className="card"><h3>{T.dash.voidTitle} {vd.total > 0 && <small className="cta-inline">{T.dash.voidHint}</small>}</h3>
+      {voidMode === 'unsupported' && <UnsupportedNote testId="void-unsupported" title={T.dash.voidTitle} message={T.dash.fbar.unsupported} />}
+      {vd && voidMode === 'data' && <div className="card" data-testid="void-card"><h3>{T.dash.voidTitle} {vd.total > 0 && <small className="cta-inline">{T.dash.voidHint}</small>}</h3>
         {vd.total === 0 ? <EmptyState kind="empty" message={T.dash.voidEmpty} className="min-h-0 py-4" /> : <>
           <div className="tablewrap" style={{ maxHeight: 240 }}><table><thead><tr><th>{T.dash.voidColStore}</th><th>{T.dash.voidColCount}</th></tr></thead>
             <tbody>{vd.by_store.map(r => <tr key={r.store_code} className="row" tabIndex={0} aria-selected={vdStore === r.store_code} onClick={() => setVdStore(vdStore === r.store_code ? '' : r.store_code)} onKeyDown={e => { if (e.key === 'Enter') setVdStore(vdStore === r.store_code ? '' : r.store_code); }}><td>{r.store_code} {r.store_name}</td><td>{r.count}</td></tr>)}</tbody></table></div>

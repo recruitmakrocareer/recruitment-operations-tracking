@@ -12,7 +12,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   devUsers: () => call<{ users: { email: string; role: string }[] }>('/api/dev-users'),
   me: () => call<Me>('/api/me'),
-  lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string; last_confirmed_on: string | null }[]; departments: string[]; levels: string[]; recruiters: string[]; facets: { levels: string[]; regions: string[]; recruiters: string[] } }>('/api/lookups'),
+  lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string; name_en: string | null; last_confirmed_on: string | null }[]; departments: string[]; levels: string[]; recruiters: string[]; facets: { levels: string[]; regions: string[]; recruiters: string[] } }>('/api/lookups'),
   list: (qs: string) => call<{ rows: Row[]; total?: number; truncated?: boolean; facets?: { total: number; by_status: Record<string, number>; no_recruiter: number } }>(`/api/vacancies?${qs}`),
   exportXlsx: async (qs: string) => {
     const dev = localStorage.getItem('devUser');

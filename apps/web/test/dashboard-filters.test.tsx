@@ -2,10 +2,12 @@ import React from 'react'; void React;
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderToStaticMarkup as html } from 'react-dom/server';
-import { EMPTY_DASH_FILTERS, FILTER_KEYS, NONE_REGION, countDashFilters, hasDashFilter, mergeDrill, parseDashFilters, sameFilters, sanitizeFilters, toApiQuery, toUrlQuery, urlWantsDashboard } from '../src/dashboard/filters';
+import { EMPTY_DASH_FILTERS, FILTER_KEYS, NONE_REGION, countDashFilters, hasDashFilter, mergeDrill, parseDashFilters, sameFilters, sanitizeFilters, storeLabel, toApiQuery, toUrlQuery, urlWantsDashboard } from '../src/dashboard/filters';
 import { FilterBar } from '../src/dashboard/FilterBar';
 import { TtfGroups } from '../src/dashboard/TtfGroups';
-import { setViewerRole } from '../src/labels';
+import { UnsupportedNote } from '../src/dashboard/UnsupportedNote';
+import { voidCardMode } from '../src/dashboard/config';
+import { KPI, T, biParts, setViewerRole } from '../src/labels';
 
 const OPT = { regions: ['BKK and Greater', 'North'], stores: ['001', '002'], departments: ['Fresh', 'Frozen'] };
 
@@ -45,12 +47,12 @@ test('clear + counts + drill merge', () => {
   assert.equal(mergeDrill('open=1', EMPTY_DASH_FILTERS), 'open=1', 'no filter: the drill link is unchanged');
 });
 
-const OPTS = { regions: OPT.regions, stores: [{ code: '001', name: 'ลาดพร้าว' }, { code: '002', name: 'ปิ่นเกล้า' }], departments: OPT.departments };
+const OPTS = { regions: OPT.regions, stores: [{ code: '001', name: 'ลาดพร้าว', name_en: 'Ladprao' }, { code: '002', name: 'ปิ่นเกล้า', name_en: null }], departments: OPT.departments };
 test('FilterBar: group, chips with remove buttons, clear button, fold toggle; English reader gets store codes, Thai reader code + name', () => {
   setViewerRole('ADMIN');
   const on = html(<FilterBar value={{ region: 'North', store: '001', department: '' }} options={OPTS} onChange={() => undefined} />);
   assert.ok(on.includes('data-testid="dash-filters"') && on.includes('role="group"') && on.includes('aria-label="Dashboard filters"'));
-  assert.ok(on.includes('aria-label="Remove filter Region: North"') && on.includes('aria-label="Remove filter Store: 001"'));
+  assert.ok(on.includes('aria-label="Remove filter Region: North"') && on.includes('aria-label="Remove filter Store: 001 · Ladprao"'));
   assert.ok(on.includes('>Clear all<') || /Clear/.test(on), 'clear button');
   assert.ok(on.includes('aria-expanded="false"') && on.includes('Filters (2)'));
   assert.ok(!/ลาดพร้าว/.test(on), 'no Thai store name in the English view');
@@ -58,7 +60,7 @@ test('FilterBar: group, chips with remove buttons, clear button, fold toggle; En
   assert.ok(!/data-chip-remove/.test(off) && off.includes('Filters') && !off.includes('Filters ('));
   setViewerRole('AREA_HR');
   const th = html(<FilterBar value={{ region: '', store: '001', department: '' }} options={OPTS} onChange={() => undefined} />);
-  assert.ok(th.includes('ลาดพร้าว') && th.includes('ตัวกรอง'), 'Thai reader: code + store name');
+  assert.ok(th.includes('001 · ลาดพร้าว') && th.includes('ตัวกรอง'), 'Thai reader: code · store name');
   setViewerRole('ADMIN');
 });
 
@@ -68,4 +70,31 @@ test('TtfGroups: shows the server numbers, "Indicative only", no SLA / target / 
   assert.ok(h.includes('data-group="external"') && h.includes('data-cycles="3"') && h.includes('12.5') && h.includes('data-testid="ttf-indicative"') && h.includes('Indicative only'));
   assert.ok(h.includes('data-group="internal"') && h.includes('No closed cycle yet') && h.includes('>-<'));
   assert.doesNotMatch(h, /SLA|target|pass|fail|threshold/i);
+});
+
+test('storeLabel: "code · English name" / "code · Thai name"; a missing name is the code alone, never the other language', () => {
+  const s = { code: '001', name: 'ลาดพร้าว', name_en: 'Ladprao' };
+  assert.equal(storeLabel(s, false), '001 · Ladprao'); assert.equal(storeLabel(s, true), '001 · ลาดพร้าว');
+  assert.equal(storeLabel({ ...s, name_en: null }, false), '001', 'English view: no Thai fallback');
+  assert.equal(storeLabel({ ...s, name_en: '   ' }, false), '001'); assert.equal(storeLabel({ ...s, name: '' }, true), '001'); assert.equal(storeLabel({ code: '009' }, true), '009');
+  assert.equal(storeLabel({ ...s, name_en: ' Ladprao ' }, false), '001 · Ladprao', 'trimmed');
+});
+
+test('scope line text: unchanged without a filter, "selected filters" with one (both languages, every role)', () => {
+  const t = (all: boolean, f: boolean, role: string) => biParts(KPI.scope(all, f), role).main;
+  for (const role of ['ADMIN', 'TA', 'EXEC']) { assert.equal(t(true, false, role), 'Counted across all stores'); assert.equal(t(true, true, role), 'Counted for the selected filters'); }
+  assert.equal(t(false, false, 'AREA_HR'), 'นับจากสาขาในสิทธิ์ของคุณ'); assert.equal(t(false, true, 'AREA_HR'), 'นับตามตัวกรองที่เลือก');
+  assert.equal(biParts(KPI.scope(true), 'ADMIN').main, 'Counted across all stores', 'the one-argument call is unchanged');
+});
+
+test('Cancelled reports card: data without a filter, "not supported" with any filter, nothing for other roles', () => {
+  for (const role of ['ADMIN', 'TA']) { assert.equal(voidCardMode(role, false), 'data'); assert.equal(voidCardMode(role, true), 'unsupported'); }
+  for (const role of ['EXEC', 'AREA_HR', 'HR_STORE']) { assert.equal(voidCardMode(role, false), 'none'); assert.equal(voidCardMode(role, true), 'none'); }
+});
+test('UnsupportedNote: its own state (not alert, not empty), announced as status and labelled by the title; text in both languages from labels', () => {
+  setViewerRole('ADMIN'); const en = T.dash.fbar.unsupported; setViewerRole('AREA_HR'); const th = T.dash.fbar.unsupported; setViewerRole('ADMIN');
+  assert.equal(en, 'This item does not support filters yet'); assert.equal(th, 'รายการนี้ยังไม่รองรับตัวกรอง');
+  const h = html(<UnsupportedNote testId="x" title="Cancelled reports" message={en} />);
+  assert.ok(h.includes('data-state="unsupported"') && h.includes('role="status"') && h.includes('aria-labelledby') && h.includes(en) && !h.includes('role="alert"'));
+  assert.ok(!/[0-9]/.test(h.replace(/<[^>]*>/g, '')), 'no number in the text of the card');
 });

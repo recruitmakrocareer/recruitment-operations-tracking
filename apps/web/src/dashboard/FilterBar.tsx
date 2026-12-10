@@ -4,18 +4,16 @@ import { useId, useState } from 'react';
 import { ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react';
 import { FilterToolbar, type FilterChip, type FilterField } from '@/components/FilterToolbar';
 import { T, isThaiView } from '@/labels';
-import { EMPTY_DASH_FILTERS, FILTER_KEYS, NONE_REGION, countDashFilters, type DashFilters, type FilterKey } from './filters';
+import { EMPTY_DASH_FILTERS, FILTER_KEYS, NONE_REGION, countDashFilters, storeLabel, type DashFilters, type FilterKey } from './filters';
 
-export interface FilterBarOptions { regions: string[]; stores: { code: string; name: string }[]; departments: string[] }
+export interface FilterBarOptions { regions: string[]; stores: { code: string; name: string; name_en: string | null }[]; departments: string[] }
 
 export function FilterBar({ value, options, onChange }: { value: DashFilters; options: FilterBarOptions; onChange: (f: DashFilters) => void }) {
   const [open, setOpen] = useState(false); const panel = useId();
   const F = T.dash.fbar; const n = countDashFilters(value);
-  // a store name is Thai data: the English reader gets the code (the name stays one hover away), the Thai reader gets both
-  const storeLabel = (s: { code: string; name: string }) => (isThaiView() ? `${s.code} ${s.name}` : s.code);
   const fields: FilterField[] = [
     { id: 'region', label: F.region, options: [...options.regions.map(r => ({ value: r, label: r })), { value: NONE_REGION, label: F.noRegion }] },
-    { id: 'store', label: F.store, options: options.stores.map(s => ({ value: s.code, label: storeLabel(s) })) },
+    { id: 'store', label: F.store, options: options.stores.map(s => ({ value: s.code, label: storeLabel(s, isThaiView()) })) },
     { id: 'department', label: F.department, options: options.departments.map(d => ({ value: d, label: d })) },
   ];
   const chips: FilterChip[] = FILTER_KEYS.filter(k => value[k]).map(k => {

@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const THAI = /[฀-๿]/;
 const perms = { can_report_vacancy: false, can_add_position: false, can_comment: true, can_config_owners: false, can_reopen: false, can_void: false, status_edit: { external: false, internal: false } };
-const LK_ALL = { domains: { fulfillment_plan: [], recruitment_status: [], internal_progress: [], hold_status: [], vacancy_reason: [] }, stores: [{ code: '001', name: 'ลาดพร้าว', last_confirmed_on: null }, { code: '002', name: 'ปิ่นเกล้า', last_confirmed_on: null }, { code: '003', name: 'ระยอง', last_confirmed_on: null }],
+const LK_ALL = { domains: { fulfillment_plan: [], recruitment_status: [], internal_progress: [], hold_status: [], vacancy_reason: [] }, stores: [{ code: '001', name: 'ลาดพร้าว', name_en: 'Ladprao', last_confirmed_on: null }, { code: '002', name: 'ปิ่นเกล้า', name_en: 'Pinklao', last_confirmed_on: null }, { code: '003', name: 'ระยอง', name_en: null, last_confirmed_on: null }],
   departments: ['Fresh', 'Frozen', 'Grocery'], levels: ['SGM'], recruiters: [], facets: { levels: ['SGM'], regions: ['BKK and Greater', 'North', 'South', 'Empty Land'], recruiters: [] } };
 const LK_AREA = { ...LK_ALL, stores: LK_ALL.stores.slice(0, 2), departments: ['Fresh', 'Frozen'], facets: { levels: ['SGM'], regions: ['BKK and Greater'], recruiters: [] } };
 const BY_PLAN = (open) => ({ 'External Recruit': open, 'Internal Promote': 0, 'Internal Transfer': 0, Hold: 0, __none__: 0, __closed__: 5 });
@@ -17,7 +17,7 @@ let failed = 0; const check = (n, ok, extra = '') => { console.log(ok ? 'ok  ' :
 const sameSet = (a, b) => JSON.stringify([...new URLSearchParams(a).entries()].sort()) === JSON.stringify([...new URLSearchParams(b).entries()].sort());
 
 async function open(b, role, { vp = { width: 1440, height: 900 }, lk, url = '/', kpiDelay = {}, kpiStatus = {}, budStatus = {}, stores } = {}) {
-  const pg = await b.newPage({ viewport: vp }); const log = { kpi: [], bud: [], aborted: [], other: [] }; const mode = { kpiStatus, budStatus };
+  const pg = await b.newPage({ viewport: vp }); const log = { kpi: [], bud: [], voids: [], aborted: [], other: [] }; const mode = { kpiStatus, budStatus };
   pg.log = log; pg.mode = mode;
   pg.on('requestfailed', r => { if (/\/api\/(kpi|budget\/summary)/.test(r.url())) log.aborted.push(new URL(r.url()).pathname + new URL(r.url()).search); });
   await pg.route('**/api/**', async r => { const u = new URL(r.request().url()); const j = (o, status = 200) => r.fulfill({ status, json: o }).catch(() => undefined); const region = u.searchParams.get('region') ?? '';
@@ -26,7 +26,7 @@ async function open(b, role, { vp = { width: 1440, height: 900 }, lk, url = '/',
     if (u.pathname === '/api/lookups') return j(lk ?? (role === 'AREA_HR' ? LK_AREA : LK_ALL));
     if (u.pathname === '/api/kpi') { log.kpi.push(u.search.replace(/^\?/, '')); if (mode.kpiStatus[region]) return j(mode.kpiStatus[region].body, mode.kpiStatus[region].status); if (kpiDelay[region]) await new Promise(x => setTimeout(x, kpiDelay[region])); return j(kpiOf(region)); }
     if (u.pathname === '/api/budget/summary') { log.bud.push(u.search.replace(/^\?/, '')); if (mode.budStatus[region]) return j({ error: 'boom' }, mode.budStatus[region]); return j(budOf(region)); }
-    if (u.pathname === '/api/admin/voids') return j({ days: 90, total: 0, by_store: [], recent: [] });
+    if (u.pathname === '/api/admin/voids') { log.voids.push(u.search.replace(/^\?/, '')); return j({ days: 90, total: 3, by_store: [{ store_code: '001', store_name: 'Ladprao', count: 3 }], recent: [{ vacancy_id: 1, store_code: '001', store_name: 'Ladprao', department: 'Fresh', level: 'SGM', position_title: 'Cashier', cycle_no: 1, voided_by: 'someone', voided_at: '2026-01-01T00:00:00Z', void_note: null }] }); }
     if (u.pathname === '/api/budget/no-budget') return j({ rows: [], groups: 0, open_vacancy_hc: 0 });
     if (u.pathname === '/api/vacancies') return j({ rows: [], total: 0, truncated: false });
     return j({ rows: [] }); });
@@ -112,7 +112,7 @@ const tileText = async (pg, re) => (await pg.locator('.tile', { hasText: re }).f
     check('AREA_HR: the URL is cleaned (store / region dropped)', !/d_store|d_region/.test(pg.url()) && /d_department=Fresh/.test(pg.url()), pg.url());
     await pg.getByRole('button', { name: 'เพิ่มตัวกรอง' }).click(); await pg.getByRole('menuitem', { name: /^สาขา/ }).click();
     const stores = await pg.getByRole('menuitemradio').allInnerTexts();
-    check('AREA_HR: Store options are exactly the 2 stores in scope (code + Thai name), 003 is not offered', stores.length === 2 && stores.some(s => s.includes('001')) && stores.some(s => s.includes('002')) && !stores.some(s => s.includes('003')), JSON.stringify(stores));
+    check('AREA_HR: Store options are exactly the 2 stores in scope ("code · Thai name"), 003 is not offered', stores.length === 2 && stores.includes('001 · ลาดพร้าว') && stores.includes('002 · ปิ่นเกล้า') && !stores.some(s => s.includes('003')), JSON.stringify(stores));
     await pg.keyboard.press('Escape'); await pg.getByRole('button', { name: 'เพิ่มตัวกรอง' }).click(); await pg.getByRole('menuitem', { name: /^Region/ }).click();
     const regs = await pg.getByRole('menuitemradio').allInnerTexts();
     check('AREA_HR: Region options are only the scope lookups (+ "ไม่ระบุ Region"), no North / South', regs.some(r => r.includes('BKK')) && !regs.some(r => /North|South|Empty/.test(r)), JSON.stringify(regs));
@@ -144,6 +144,50 @@ const tileText = async (pg, re) => (await pg.locator('.tile', { hasText: re }).f
     const m = await pg.evaluate(() => { const bad = [...document.querySelectorAll('[data-testid=dash-filters] button, [data-testid=dash-filters] [role=menuitem]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.width < 24 || r.height < 24); }).map(e => `${e.getAttribute('aria-label') ?? e.innerText.slice(0, 20)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`);
       return { over: document.documentElement.scrollWidth - document.documentElement.clientWidth, bad }; });
     check(`${role}@${w}: no horizontal overflow, every filter control >= 24x24 px`, m.over <= 0 && m.bad.length === 0, JSON.stringify(m));
+    await pg.close(); }
+
+  // 9) C2b.1: store labels by language; name_en null = code alone (never the Thai name in the English view)
+  { const pg = await open(b, 'ADMIN'); await toDash(pg); await pg.waitForSelector('.tile[data-state=ok]');
+    await pg.getByRole('button', { name: 'Add filter' }).click(); await pg.getByRole('menuitem', { name: /^Store/ }).click();
+    const opts = await pg.getByRole('menuitemradio').allInnerTexts();
+    check('EN: store options are "code · English name"; name_en null shows the code alone; no Thai', JSON.stringify(opts) === JSON.stringify(['001 · Ladprao', '002 · Pinklao', '003']) && !opts.some(o => THAI.test(o)), JSON.stringify(opts));
+    await pg.getByRole('menuitemradio', { name: '001 · Ladprao' }).click(); await pg.waitForTimeout(250);
+    check('EN: the chip reads "Store · 001 · Ladprao" and the request still carries the 3-character code', (await pg.locator('[data-testid=dash-filters] [role=listitem]').first().innerText()).replace(/\s+/g, ' ').includes('Store · 001 · Ladprao') && pg.log.kpi.at(-1) === 'store=001' && pg.log.bud.at(-1) === 'store=001', pg.log.kpi.at(-1));
+    await pick(pg, 'Store', '003'); await pg.waitForTimeout(250);
+    check('EN: a store without name_en gives the chip "Store · 003" (no Thai fallback)', (await pg.locator('[data-testid=dash-filters] [role=listitem]').first().innerText()).replace(/\s+/g, ' ').includes('Store · 003') && !THAI.test(await pg.getByTestId('dash-filters').innerText()));
+    await pg.close(); }
+  { const pg = await open(b, 'AREA_HR'); await toDash(pg); await pg.waitForSelector('.tile[data-state=ok]');
+    await pg.getByRole('button', { name: 'เพิ่มตัวกรอง' }).click(); await pg.getByRole('menuitem', { name: /^สาขา/ }).click(); await pg.getByRole('menuitemradio', { name: '001 · ลาดพร้าว' }).click(); await pg.waitForTimeout(250);
+    check('TH: the chip reads "สาขา · 001 · ลาดพร้าว"', (await pg.locator('[data-testid=dash-filters] [role=listitem]').first().innerText()).replace(/\s+/g, ' ').includes('สาขา · 001 · ลาดพร้าว') && pg.log.kpi.at(-1) === 'store=001');
+    await pg.close(); }
+  // 10) C2b.1: the scope line follows the filters (every role that has the Dashboard)
+  for (const [role, none, withFilter, thai] of [['ADMIN', 'Counted across all stores', 'Counted for the selected filters', false], ['TA', 'Counted across all stores', 'Counted for the selected filters', false], ['EXEC', 'Counted across all stores', 'Counted for the selected filters', false], ['AREA_HR', 'นับจากสาขาในสิทธิ์ของคุณ', 'นับตามตัวกรองที่เลือก', true]]) {
+    const pg = await open(b, role); await toDash(pg); await pg.waitForSelector('.tile[data-state=ok]'); const sc = () => pg.getByTestId('scopeline').innerText();
+    const before = await sc(); await pick(pg, thai ? 'Region' : 'Region', thai ? 'BKK and Greater' : 'North', { en: !thai }); await pg.waitForSelector('.tile[data-state=ok]'); await pg.waitForTimeout(200); const during = await sc();
+    await pg.getByRole('button', { name: thai ? 'ล้างตัวกรองทั้งหมด' : 'Clear all filters' }).click(); await pg.waitForTimeout(300); const after = await sc();
+    check(`${role}: scope line "${none}" without a filter, "${withFilter}" with one, back after clear`, before === none && during === withFilter && after === none, JSON.stringify([before, during, after]));
+    await pg.close(); }
+
+  // 11) C2b.1: "Cancelled reports" card (ADMIN / TA): data without a filter, a "does not support filters" note with any filter, and no request to /api/admin/voids then
+  for (const role of ['ADMIN', 'TA']) {
+    const pg = await open(b, role); await toDash(pg); await pg.waitForSelector('.tile[data-state=ok]'); await pg.waitForSelector('[data-testid=void-card]');
+    check(`${role}: no filter: the card shows its data and /api/admin/voids was called (without any Dashboard filter)`, (await pg.getByTestId('void-card').innerText()).includes('Ladprao') && pg.log.voids.length >= 1 && pg.log.voids.every(q => q === ''), JSON.stringify(pg.log.voids));
+    await pg.locator('[data-testid=void-card] tr.row').first().click(); await pg.waitForTimeout(300);
+    check(`${role}: no filter: clicking a store row still narrows the latest list (store=001 is the card's own row selection)`, pg.log.voids.at(-1) === 'store=001', JSON.stringify(pg.log.voids));
+    await pg.locator('[data-testid=void-card] tr.row').first().click(); await pg.waitForTimeout(300);
+    let n = pg.log.voids.length;
+    for (const [what, fn] of [['Store', () => pick(pg, 'Store', '001')], ['Region', () => pick(pg, 'Region', 'North')], ['Department', () => pick(pg, 'Department', 'Fresh')]]) {
+      await fn(); await pg.waitForSelector('.tile[data-state=ok]'); await pg.waitForTimeout(300);
+      const card = pg.getByTestId('void-unsupported'); const txt = await card.innerText();
+      check(`${role}: with ${what} (and the ones before it) the card stays and says "This item does not support filters yet"`, (await card.count()) === 1 && txt.includes('This item does not support filters yet') && txt.includes('Cancelled reports'), txt.replace(/\s+/g, ' '));
+      check(`${role}: with ${what} there is NO request to /api/admin/voids, no 0 on the card, the data card is gone`, pg.log.voids.length === n && (await pg.getByTestId('void-card').count()) === 0 && !/\b0\b/.test(txt));
+      check(`${role}: with ${what} the note is announced (role=status, labelled by the card title) and is not an error or empty state`, (await card.locator('[role=status]').count()) === 1 && !!(await card.getAttribute('aria-labelledby')) && (await card.locator('[role=alert]').count()) === 0 && (await card.getAttribute('data-state')) === 'unsupported');
+    }
+    await pg.getByRole('button', { name: 'Clear all filters' }).click(); await pg.waitForSelector('[data-testid=void-card]');
+    check(`${role}: clearing the filters brings the data back and calls /api/admin/voids again`, pg.log.voids.length === n + 1 && (await pg.getByTestId('void-unsupported').count()) === 0 && (await pg.getByTestId('void-card').innerText()).includes('Ladprao'), JSON.stringify(pg.log.voids));
+    await pg.close(); }
+  for (const role of ['EXEC', 'AREA_HR']) { const pg = await open(b, role); await toDash(pg); await pg.waitForSelector('.tile[data-state=ok]'); await pg.waitForTimeout(300);
+    check(`${role}: has no Cancelled reports card at all and never calls /api/admin/voids`, (await pg.getByTestId('void-card').count()) === 0 && (await pg.getByTestId('void-unsupported').count()) === 0 && pg.log.voids.length === 0);
     await pg.close(); }
   await b.close(); console.log(failed ? `\n${failed} FAILED` : '\nall ok'); process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
