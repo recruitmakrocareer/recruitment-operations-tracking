@@ -4,7 +4,6 @@
 --  * a vacancy whose every cycle is voided (cycle 1 voided) is hidden from the list, the KPIs and the report views; its Budget group is "ไม่ว่าง" again and can be reported again (next cycle_no = MAX + 1)
 --  * rpt.v_vacancy: current cycle = latest NOT voided cycle; rpt.v_budget_vs_vacancy: counts only vacancies that are not void-only
 ALTER TABLE vm.vacancy_cycle ADD voided_at datetime2 NULL, voided_by nvarchar(200) NULL, void_note nvarchar(300) NULL;
-EXEC(N'CREATE INDEX ix_cycle_voided ON vm.vacancy_cycle (voided_at) INCLUDE (vacancy_id, cycle_no, voided_by) WHERE voided_at IS NOT NULL');
 
 DROP VIEW rpt.v_budget_vs_vacancy;
 DROP VIEW rpt.v_vacancy;
