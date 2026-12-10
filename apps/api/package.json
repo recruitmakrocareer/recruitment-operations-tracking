@@ -8,7 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "test": "node --experimental-strip-types --test test/rules.test.ts test/validate.test.ts test/voidCycle.test.ts && tsx --test test/errors.test.ts",
-    "test:int": "tsx --test test/api.int.test.ts test/dashboard-scope.int.test.ts",
+    "test:int": "tsx --test --test-concurrency=1 test/api.int.test.ts test/dashboard-scope.int.test.ts test/dashboard-filters.int.test.ts",
     "db:create": "tsx scripts/createdb.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",

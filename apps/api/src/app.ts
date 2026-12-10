@@ -234,7 +234,9 @@ export async function createApp(): Promise<FastifyInstance> {
   app.get('/api/lookups', async req => {
     const lk = await lookups(); const p = req.principal; const rq = (await getPool()).request();
     const stores = await rq.query(`SELECT s.store_code, s.name_th, (SELECT CONVERT(varchar(10), MAX(v.last_confirmed_on), 23) FROM vm.vacancy v WHERE v.store_code = s.store_code) AS last_confirmed_on FROM core.store s WHERE s.is_active = 1 AND ${scopeSql(p, rq, 's')} ORDER BY s.store_code`);
-    const dim = await (await getPool()).request().query(`SELECT DISTINCT department, level FROM vm.vacancy`);
+    // departments / levels: only what exists in the data this user may see (scope) and that is not void-only (same rule as the list and the KPIs)
+    const dr = (await getPool()).request();
+    const dim = await dr.query(`SELECT DISTINCT v.department, v.level FROM vm.vacancy v WHERE ${scopeSql(p, dr)} AND ${NOT_VOID_ONLY('v')}`);
     // filter options = values that exist in the data this user may see
     const fr = (await getPool()).request();
     const facet = await fr.query(`SELECT DISTINCT v.level, v.recruiter, s.regional_group FROM vm.vacancy v JOIN core.store s ON s.store_code = v.store_code WHERE ${scopeSql(p, fr)}`);
@@ -249,13 +251,22 @@ export async function createApp(): Promise<FastifyInstance> {
 
   /** list filters (query string -> bound parameters; values are never concatenated into SQL). '__none__' = empty value */
   const NONE = '__none__';
+  /** the Region / Store / Department filters shared by the vacancy list and /api/kpi (AND-ed after the RBAC scope; bound parameters only; '__none__' region = no region) */
+  const dimFilters = (rq: sql.Request, f: { store?: string; region?: string; department?: string }): string[] => {
+    const where: string[] = [];
+    if (f.store) { rq.input('store', sql.Char(3), f.store); where.push('v.store_code = @store'); }
+    if (f.department) { rq.input('department', sql.NVarChar(80), f.department); where.push('v.department = @department'); }
+    if (f.region === NONE) where.push('s.regional_group IS NULL');
+    else if (f.region) { rq.input('region', sql.NVarChar(60), f.region); where.push('s.regional_group = @region'); }
+    return where;
+  };
   const filterWhere = (p: Principal, q: Record<string, unknown>, rq: sql.Request): string[] => {
     const str = (k: string, max: number) => (typeof q[k] === 'string' && q[k] ? (q[k] as string).slice(0, max) : '');
     const where = [scopeSql(p, rq), NOT_VOID_ONLY('v')];
     const store = str('store', 3), text = str('q', 100), plan = str('plan', 60), status = str('status', 60),
       recruiter = str('recruiter', 100), level = str('level', 80), region = str('region', 60), subregion = str('subregion', 60),
       department = str('department', 80), aging = str('aging', 12), group = str('group', 10), cycle = str('cycle', 10), open = str('open', 2);
-    if (store) { rq.input('store', sql.Char(3), store); where.push('v.store_code = @store'); }
+    where.push(...dimFilters(rq, { store, region, department }));
     if (text) { rq.input('q', sql.NVarChar(100), `%${text.replace(/[\\%_[]/g, '\\$&')}%`); where.push(`(v.position_title LIKE @q ESCAPE '\\' OR v.department LIKE @q ESCAPE '\\' OR s.name_th LIKE @q ESCAPE '\\')`); }
     if (plan === NONE) where.push('v.fulfillment_plan IS NULL');
     else if (plan) { rq.input('plan', sql.NVarChar(60), plan); where.push('v.fulfillment_plan = @plan'); }
@@ -265,9 +276,6 @@ export async function createApp(): Promise<FastifyInstance> {
     if (recruiter === NONE) where.push(`(v.recruiter IS NULL OR v.recruiter = N'')`);
     else if (recruiter) { rq.input('recruiter', sql.NVarChar(100), recruiter); where.push('v.recruiter = @recruiter'); }
     if (level) { rq.input('level', sql.NVarChar(80), level); where.push('v.level = @level'); }
-    if (department) { rq.input('department', sql.NVarChar(80), department); where.push('v.department = @department'); }
-    if (region === NONE) where.push('s.regional_group IS NULL');
-    else if (region) { rq.input('region', sql.NVarChar(60), region); where.push('s.regional_group = @region'); }
     if (subregion === NONE) where.push('s.subregion IS NULL');
     else if (subregion) { rq.input('subregion', sql.NVarChar(60), subregion); where.push('s.subregion = @subregion'); }
     // Dashboard drill-down filters (whitelisted values only, never user text in SQL)
@@ -602,14 +610,32 @@ export async function createApp(): Promise<FastifyInstance> {
   });
 
   const NONE_PLAN = '__none__';
-  app.get('/api/kpi', async req => {
-    const p = req.principal; const rq = (await getPool()).request();
+  /** /api/kpi filters: region (regional_group, '__none__' = none), store (3 characters), department (1-80 characters). A key that is present must be a valid string. */
+  const kpiFilterProblems = (q: Record<string, unknown>): Problems => {
+    const pr = new Problems();
+    const has = (k: string) => Object.prototype.hasOwnProperty.call(q, k);
+    if (has('store') && !(typeof q.store === 'string' && q.store.length === 3)) pr.add('store ต้องเป็นรหัสสาขา 3 ตัวอักษร', detail('invalid_value', 'store'));
+    if (has('department')) {
+      if (typeof q.department !== 'string' || q.department.trim() === '') pr.add('department ต้องไม่ว่าง', detail('invalid_value', 'department'));
+      else if (q.department.length > 80) pr.add('department ยาวเกิน 80 ตัวอักษร', detail('text_too_long', 'department', { max: 80 }));
+    }
+    if (has('region')) {
+      if (typeof q.region !== 'string' || q.region.trim() === '') pr.add('region ต้องไม่ว่าง', detail('invalid_value', 'region'));
+      else if (q.region.length > 60) pr.add('region ยาวเกิน 60 ตัวอักษร', detail('text_too_long', 'region', { max: 60 }));
+    }
+    return pr;
+  };
+  app.get('/api/kpi', async (req, reply) => {
+    const p = req.principal; const q = req.query as Record<string, unknown>;
+    const bad = kpiFilterProblems(q); if (bad.length) return reply.code(422).send(bad.body());
+    const f = { store: typeof q.store === 'string' ? q.store : '', region: typeof q.region === 'string' ? q.region : '', department: typeof q.department === 'string' ? q.department : '' };
+    const rq = (await getPool()).request();
     const rs = await rq.query(`SELECT v.store_code, s.subregion, s.regional_group, v.headcount, v.fulfillment_plan,
         v.internal_status, v.recruitment_status, v.is_open,
         DATEDIFF(day, v.last_confirmed_on, ${BKK_TODAY}) AS since_confirm,
         v.recruiter, c.recruiting_started_at, c.closed_at,
         ${AGING_DAYS} AS aging_days
-      ${FROM} WHERE ${scopeSql(p, rq)} AND ${NOT_VOID_ONLY('v')}`);
+      ${FROM} WHERE ${[scopeSql(p, rq), NOT_VOID_ONLY('v'), ...dimFilters(rq, f)].join(' AND ')}`);
     const rows = rs.recordset; const by = (f: (r: Row) => string) => rows.reduce((m: Record<string, number>, r) => { const k = f(r); m[k] = (m[k] ?? 0) + 1; return m; }, {});
     const open = rows.filter(r => r.is_open);
     const dqRows = rows.filter(r => dqIssues(r as unknown as VacancyRules).length > 0).length;
@@ -628,11 +654,15 @@ export async function createApp(): Promise<FastifyInstance> {
     const internalRows = rows.filter(r => statusGroup(r.fulfillment_plan) === 'internal');
     const pipeline_internal = ordered(['In Progress', 'Done (รอมีผล)', 'Done'], r => (r.recruitment_status === 'In Progress' ? 'In Progress' : isInternalDone(r.recruitment_status) ? (r.closed_at ? 'Done' : 'Done (รอมีผล)') : ''), internalRows);
     // Time to Fill: average days from recruiting_started_at to closed_at over every closed cycle (history included)
-    const rq2 = (await getPool()).request();
-    const ttf = await rq2.query(`SELECT COUNT(*) AS n, AVG(CAST(DATEDIFF(minute, cy.recruiting_started_at, cy.closed_at) AS float)) / 1440.0 AS avg_days
-      FROM vm.vacancy_cycle cy JOIN vm.vacancy v ON v.vacancy_id = cy.vacancy_id
-      WHERE cy.closed_at IS NOT NULL AND cy.voided_at IS NULL AND cy.is_test = 0 AND cy.recruiting_started_at IS NOT NULL AND ${scopeSql(p, rq2)}`);
+    const ttfSql = (rq: sql.Request, select: string, tail = '') => rq.query(`SELECT ${select}
+      FROM vm.vacancy_cycle cy JOIN vm.vacancy v ON v.vacancy_id = cy.vacancy_id JOIN core.store s ON s.store_code = v.store_code
+      WHERE cy.closed_at IS NOT NULL AND cy.voided_at IS NULL AND cy.is_test = 0 AND cy.recruiting_started_at IS NOT NULL AND ${[scopeSql(p, rq), ...dimFilters(rq, f)].join(' AND ')} ${tail}`);
+    const AVG_DAYS = `AVG(CAST(DATEDIFF(minute, cy.recruiting_started_at, cy.closed_at) AS float)) / 1440.0 AS avg_days`;
+    const ttf = await ttfSql((await getPool()).request(), `COUNT(*) AS n, ${AVG_DAYS}`);
     const t = ttf.recordset[0];
+    // same definition split by the vacancy's plan: external = External Recruit, internal = Internal Promote + Internal Transfer (Hold / no plan belong to neither, so the two cycle counts can add up to less than time_to_fill.cycles)
+    const ttfg = await ttfSql((await getPool()).request(), `CASE WHEN ${EXTERNAL_PLAN_SQL} THEN 'external' WHEN ${INTERNAL_PLAN_SQL} THEN 'internal' ELSE 'other' END AS g, COUNT(*) AS n, ${AVG_DAYS}`, 'GROUP BY CASE WHEN ' + EXTERNAL_PLAN_SQL + ` THEN 'external' WHEN ` + INTERNAL_PLAN_SQL + ` THEN 'internal' ELSE 'other' END`);
+    const ttfGroup = (g: string) => { const r = ttfg.recordset.find((x: Row) => x.g === g); return { cycles: r ? Number(r.n) : 0, avg_days: r?.n ? Math.round(r.avg_days * 10) / 10 : null }; };
     // Workload per Recruiter: open vacancies and the average aging of their started, still-open cycles
     const wl = new Map<string, { n: number; ag: number[] }>();
     for (const r of open) {
@@ -648,15 +678,16 @@ export async function createApp(): Promise<FastifyInstance> {
     const planKeys = [...(await lookups()).list.fulfillment_plan?.map(o => o.code) ?? [], NONE_PLAN, CLOSED_KEY];
     const by_plan = ordered(planKeys, r => (r.is_open ? (r.fulfillment_plan ?? NONE_PLAN) : CLOSED_KEY), rows);
     // positions in the user's Manpower Budget (SUM budget_hc of the stores in scope): shown beside "total" so the card says where the number comes from. Does not change any other number.
-    const rq3 = (await getPool()).request();
-    const bp = await rq3.query(`SELECT COALESCE(SUM(b.budget_hc), 0) AS n FROM core.manpower_budget b JOIN core.store s ON s.store_code = b.store_code WHERE ${scopeSql(p, rq3, 's')}`);
+    // (same Region / Store / Department filters as the rest; Level is not a filter here)
+    const budgetPositions = (await budgetRows(p, f)).reduce((a, r) => a + Number(r.budget_hc), 0);
     return {
-      budget_positions_total: Number(bp.recordset[0].n), as_of: new Date().toISOString(),
+      budget_positions_total: budgetPositions, as_of: new Date().toISOString(),
       total: rows.length, open: open.length,
       dq_rows: dqRows, dq_rate: rows.length ? dqRows / rows.length : 0,
       confirmed_7d: open.length ? open.filter(r => r.since_confirm !== null && r.since_confirm <= 7).length / open.length : 0,
       aging, by_region: by(region), pipeline, pipeline_internal, workload, by_plan,
       time_to_fill: { cycles: t.n, avg_days: t.n ? Math.round(t.avg_days * 10) / 10 : null },
+      time_to_fill_by_group: { external: ttfGroup('external'), internal: ttfGroup('internal') },
     };
   });
 
