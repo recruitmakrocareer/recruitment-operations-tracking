@@ -9,6 +9,7 @@ import type { FastifyInstance } from 'fastify';
 import { createApp } from '../src/app.js';
 import { closePool, getPool } from '../src/db.js';
 import { bangkokDay, closeDueCycles } from '../src/jobs.js';
+import { VOID_MSG } from '../src/voidCycle.js';
 
 let app: FastifyInstance; let base = { maxVac: 0, nVac: 0, maxAudit: 0, maxRecruiter: 0, nBudget: 0, nOwner: 0 };
 let hrEmail = ''; let hrStore = ''; let otherStore = '';
@@ -1468,5 +1469,126 @@ describe('list facets: no_recruiter ignores the status chip; by_status keeps rec
     assert.equal(all.total, a.total + b.total); assert.deepEqual(b.by_status, { Hiring: 1, Onboarding: 1 });
     const narrow = (await get(`facets=1&${sets[4].qs}`)).facets;
     assert.equal(narrow.no_recruiter, 1); assert.equal(narrow.total, 1);
+  });
+});
+
+describe('error_details[]: every errors[] response carries the same problems as { code, field?, params? } (old errors[] / message / status unchanged)', () => {
+  const ADMIN = 'admin.test@cpaxtra.co.th', TA = 'ta.test@cpaxtra.co.th', EXEC = 'exec.test@cpaxtra.co.th';
+  const q = async (text: string, inputs: Record<string, unknown> = {}) => { const r = (await getPool()).request(); for (const [k, v] of Object.entries(inputs)) r.input(k, v as any); return (await r.query(text)).recordset; };
+  const dept = 'Test Dept ErrDetails ' + uniq();
+  const made: number[] = [];
+  const send = (method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string, who: string, payload?: Record<string, unknown>) => app.inject({ method, url, headers: as(who), ...(payload ? { payload: { acting_name: 'Test User', ...payload } } : {}) });
+  const post = (who: string, payload: Record<string, unknown>) => send('POST', '/api/vacancies', who, { store_code: hrStore, ...INFO, ...payload });
+  const mk = async (who: string, payload: Record<string, unknown>) => { const r = await post(who, payload); if (r.statusCode === 201 && r.json().vacancy_id) made.push(r.json().vacancy_id); return r; };
+  const cleanup = async () => {
+    if (made.length) { const ids = made.map(Number).join(','); await q(`DELETE FROM vm.vacancy_comment WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy_cycle WHERE vacancy_id IN (${ids}); DELETE FROM vm.audit_log WHERE vacancy_id IN (${ids}); DELETE FROM vm.vacancy WHERE vacancy_id IN (${ids});`); made.length = 0; }
+    await q(`DELETE FROM core.manpower_budget WHERE department = @d`, { d: dept }); await q(`DELETE FROM vm.audit_log WHERE action = 'BUDGET' AND note LIKE N'%' + @d + N'%'`, { d: dept });
+  };
+  after(cleanup);
+  const codes = (r: { json(): any }) => (r.json().error_details as { code: string; field?: string }[]).map(d => d.code);
+
+  // each case: a request that must be refused, with the status it had before error_details existed
+  const cases: { name: string; status: number; run: () => Promise<{ statusCode: number; json(): any }>; code: string; field?: string }[] = [];
+  const add = (name: string, status: number, code: string, field: string | undefined, run: () => Promise<any>) => cases.push({ name, status, code, field, run });
+
+  add('POST: department missing', 422, 'field_required', 'department', () => post(ADMIN, { level: 'L', add_to_budget: true, budget_hc: 1, create_vacancy: false }));
+  add('POST: nothing selected', 422, 'pick_one', 'create_vacancy', () => post(ADMIN, { department: dept, level: 'Admin Added', create_vacancy: false }));
+  add('POST: budget_hc 0', 422, 'int_out_of_range', 'budget_hc', () => post(ADMIN, { department: dept, level: 'Admin Added', add_to_budget: true, budget_hc: 0, create_vacancy: false }));
+  add('POST: budget_hc 1000', 422, 'int_out_of_range', 'budget_hc', () => post(ADMIN, { department: dept, level: 'Admin Added', add_to_budget: true, budget_hc: 1000, create_vacancy: false }));
+  add('POST: bad date', 422, 'date_invalid', 'requested_start_date', () => post(ADMIN, { department: dept, level: 'Admin Added', requested_start_date: '31/02/2026' }));
+  // store_not_found is only checked when the position is added to the Budget (add_to_budget) — see the addBudget branch of POST /api/vacancies
+  add('POST: unknown store (add to Budget)', 422, 'store_not_found', 'store_code', () => post(ADMIN, { department: dept, level: 'Admin Added', store_code: 'ZZZ', add_to_budget: true, budget_hc: 1, create_vacancy: false }));
+  add('POST: HR outside the Budget', 422, 'out_of_budget', undefined, () => post(hrEmail, { department: 'Test Dept Nowhere ' + uniq(), level: 'Nowhere', position_title: 'Nowhere' }));
+  add('POST: recruiter not in the list', 422, 'recruiter_unknown', 'recruiter', () => post(ADMIN, { department: dept, level: 'Admin Added', recruiter: 'No Such Recruiter ' + uniq() }));
+  add('POST: TA is forbidden', 403, 'forbidden', undefined, () => post(TA, { department: dept, level: 'Admin Added' }));
+  add('POST: HR sends an ADMIN-only flag', 403, 'forbidden', undefined, () => post(hrEmail, { department: dept, level: 'Admin Added', add_to_budget: true, budget_hc: 1 }));
+  add('PATCH: not found', 404, 'not_found', undefined, () => /* the vacancy lookup (404) comes before the row_version checks in PATCH, but the value is well-formed anyway */ send('PATCH', '/api/vacancies/2147483646', ADMIN, { row_version: '1', changes: { note: 'x' } }));
+  add('PUT owners: department empty', 422, 'invalid_value', 'department', () => send('PUT', '/api/admin/owners', ADMIN, { department: '', recruiter: '' }));
+  add('PUT owners: recruiter unknown', 422, 'recruiter_unknown', 'recruiter', () => send('PUT', '/api/admin/owners', ADMIN, { department: dept, recruiter: 'No Such Recruiter ' + uniq() }));
+  add('PUT owners: HR forbidden', 403, 'forbidden', undefined, () => send('PUT', '/api/admin/owners', hrEmail, { department: dept, recruiter: '' }));
+  add('POST recruiters: name missing', 422, 'field_required', 'display_name', () => send('POST', '/api/admin/recruiters', ADMIN, { display_name: '' }));
+  add('POST recruiters: bad e-mail', 422, 'email_invalid', 'email', () => send('POST', '/api/admin/recruiters', ADMIN, { display_name: 'Err Details Name', email: 'not-an-email' }));
+  add('POST recruiters: EXEC forbidden', 403, 'forbidden', undefined, () => send('POST', '/api/admin/recruiters', EXEC, { display_name: 'Err Details Name' }));
+  add('DELETE recruiter: not found', 404, 'not_found', undefined, () => send('DELETE', '/api/admin/recruiters/2147483646', ADMIN));
+
+  for (const c of cases) it(`${c.name} -> ${c.status}, first detail ${c.code}${c.field ? ' on ' + c.field : ''}`, async () => {
+    const r = await c.run(); assert.equal(r.statusCode, c.status, r.statusCode + ' ' + JSON.stringify(r.json()));
+    const j = r.json(); const d = j.error_details as { code: string; field?: string }[];
+    assert.ok(Array.isArray(d) && d.length >= 1, 'error_details present: ' + JSON.stringify(j));
+    if (Array.isArray(j.errors)) assert.equal(d.length, j.errors.length, 'same length as errors[]');
+    assert.equal(d[0].code, c.code); if (c.field) assert.equal(d[0].field, c.field);
+    assert.ok(typeof j.error === 'string', 'old `error` key kept');
+    for (const x of d) { assert.ok(/^[a-z_]+$/.test(x.code)); assert.ok(!JSON.stringify(x.params ?? {}).match(/SELECT|dbo\.|vm\.|core\./i), 'params hold no SQL / internal names'); for (const v of Object.values(x.params ?? {})) assert.ok(typeof v === 'number' || String(v).length <= 60); }
+  });
+
+  it('several problems at once: error_details has the same length and order as errors[]', async () => {
+    const r = await post(ADMIN, { department: '', level: '', vacancy_reason: '', incumbent_effective_date: 'x', requested_start_date: 'y', add_to_budget: true, budget_hc: 5000 });
+    assert.equal(r.statusCode, 422); const j = r.json(); assert.ok(j.errors.length >= 3, JSON.stringify(j));
+    assert.equal(j.error_details.length, j.errors.length); assert.equal(j.error, 'validation');
+    assert.ok(j.errors.every((m: unknown) => typeof m === 'string' && m.length > 0));
+  });
+
+  it('PATCH: 409 conflict / 422 / 403 forbidden_fields all carry details; message and status as before', async () => {
+    await cleanup();
+    await q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase, updated_by) VALUES (@s, @d, N'Err Level', 3, 'Test', N'test')`, { s: hrStore, d: dept });
+    const v = await mk(hrEmail, { department: dept, level: 'Err Level', position_title: 'Err Details Position' }); assert.equal(v.statusCode, 201, v.body);
+    const id = v.json().vacancy_id; const cur = (await app.inject({ url: `/api/vacancies/${id}`, headers: as(hrEmail) })).json();
+    // stale row_version -> 409 conflict (+ current), message unchanged
+    // a well-formed (/^\d{1,19}$/) but wrong row_version: the real one + 1. (A malformed value would be 400 row_version_required, checked before the compare.)
+    const staleRv = (BigInt(cur.row_version) + 1n).toString();
+    assert.notEqual(staleRv, cur.row_version); assert.match(staleRv, /^\d{1,19}$/);
+    const stale = await send('PATCH', `/api/vacancies/${id}`, hrEmail, { row_version: staleRv, changes: { fulfillment_plan: 'External Recruit' } });
+    assert.equal(stale.statusCode, 409); assert.equal(stale.json().message, 'มีคนแก้ไขแถวนี้ไปแล้ว'); assert.deepEqual(codes(stale), ['conflict']); assert.ok(stale.json().current);
+    // a field HR may not edit -> 403 forbidden_fields with one field_not_allowed per field
+    const denied = await send('PATCH', `/api/vacancies/${id}`, hrEmail, { row_version: cur.row_version, changes: { store_code: otherStore, department: 'x' } });
+    assert.equal(denied.statusCode, 403); assert.equal(denied.json().error, 'forbidden_fields');
+    assert.deepEqual(denied.json().fields.sort(), ['department', 'store_code']); assert.equal(denied.json().error_details.length, denied.json().fields.length); assert.ok(denied.json().error_details.every((d: any) => d.code === 'field_not_allowed' && typeof d.field === 'string'));
+    // Hold needs a Note (PATCH): a too-long Note keeps its own code with { plan } (the note is only checked for Hold and Promote / Transfer Done)
+    const longNote = await send('PATCH', `/api/vacancies/${id}`, hrEmail, { row_version: cur.row_version, changes: { fulfillment_plan: 'Hold' }, note: 'a valid note '.repeat(200) });
+    assert.equal(longNote.statusCode, 422); assert.equal(longNote.json().errors.length, longNote.json().error_details.length);
+    assert.deepEqual(longNote.json().error_details, [{ code: 'text_too_long', field: 'note', params: { max: 1800, plan: 'Hold' } }]);
+    const shortNote = await send('PATCH', `/api/vacancies/${id}`, hrEmail, { row_version: cur.row_version, changes: { fulfillment_plan: 'Hold' }, note: 'a' });
+    assert.equal(shortNote.statusCode, 422); assert.deepEqual(shortNote.json().error_details, [{ code: 'text_too_short', field: 'note', params: { min: 2, plan: 'Hold' } }]);
+    const noNote = await send('PATCH', `/api/vacancies/${id}`, hrEmail, { row_version: cur.row_version, changes: { fulfillment_plan: 'Hold' } });
+    assert.equal(noNote.statusCode, 422); assert.deepEqual(noNote.json().error_details, [{ code: 'note_required', field: 'note', params: { plan: 'Hold' } }]);
+    // Internal Promote with a long Note: the code never checks a Note for this change (only Hold and Done read it), so it is accepted (200) and carries no error_details
+    const promote = await send('PATCH', `/api/vacancies/${id}`, hrEmail, { row_version: cur.row_version, changes: { fulfillment_plan: 'Internal Promote' }, note: 'a valid note '.repeat(200) });
+    assert.equal(promote.statusCode, 200, promote.body); assert.ok(!('error_details' in promote.json()));
+  });
+
+  it('reopen while the cycle is open -> 409 cycle_open; void: forbidden / cycle_closed / already_voided / note too long', async () => {
+    await cleanup();
+    await q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase, updated_by) VALUES (@s, @d, N'Err Level', 3, 'Test', N'test')`, { s: hrStore, d: dept });
+    const v = await mk(ADMIN, { department: dept, level: 'Err Level', position_title: 'Err Void Position' }); assert.equal(v.statusCode, 201, v.body);
+    const id = v.json().vacancy_id;
+    const reopen = await send('POST', `/api/vacancies/${id}/reopen`, ADMIN, { ...INFO });
+    assert.equal(reopen.statusCode, 409); assert.deepEqual(codes(reopen), ['cycle_open']); assert.equal(reopen.json().error, 'cycle_open');
+    const forb = await send('POST', `/api/vacancies/${id}/void`, TA, { note: 'because' }); assert.equal(forb.statusCode, 403); assert.deepEqual(codes(forb), ['forbidden']);
+    const tooLong = await send('POST', `/api/vacancies/${id}/void`, ADMIN, { note: 'x'.repeat(301) }); assert.equal(tooLong.statusCode, 422); assert.deepEqual(tooLong.json().error_details, [{ code: 'text_too_long', field: 'note', params: { max: 300 } }]);
+    const ok = await send('POST', `/api/vacancies/${id}/void`, ADMIN, { note: 'created by mistake' }); assert.equal(ok.statusCode, 200, ok.body);
+    const again = await send('POST', `/api/vacancies/${id}/void`, ADMIN, { note: 'again' }); assert.equal(again.statusCode, 409); assert.deepEqual(codes(again), ['already_voided']); assert.equal(again.json().error, 'already_voided');
+    // exact shape (void route sends { error, message } only; the onSend hook adds error_details from `error`; there is no errors[])
+    assert.deepEqual(again.json(), { error: 'already_voided', message: VOID_MSG.already, error_details: [{ code: 'already_voided' }] });
+    // cycle_closed: a position that closed by itself (Internal Promote -> Promote Done with a past effective date) cannot be cancelled
+    const v2 = await mk(ADMIN, { department: dept, level: 'Err Level', position_title: 'Err Closed Position' }); assert.equal(v2.statusCode, 201, v2.body);
+    const id2 = v2.json().vacancy_id; const rv = async () => (await app.inject({ url: `/api/vacancies/${id2}`, headers: as(hrEmail) })).json().row_version as string;
+    assert.equal((await send('PATCH', `/api/vacancies/${id2}`, hrEmail, { row_version: await rv(), changes: { fulfillment_plan: 'Internal Promote' } })).statusCode, 200);
+    const closeIt = await send('PATCH', `/api/vacancies/${id2}`, hrEmail, { row_version: await rv(), changes: { recruitment_status: 'Promote Done' }, note: 'อนุมัติแล้ว ทดสอบ', effective_date: '2000-01-01' });
+    assert.equal(closeIt.statusCode, 200, closeIt.body);
+    const closed = await send('POST', `/api/vacancies/${id2}/void`, ADMIN, { note: 'too late' });
+    assert.equal(closed.statusCode, 409); assert.deepEqual(closed.json(), { error: 'cycle_closed', message: VOID_MSG.closed, error_details: [{ code: 'cycle_closed' }] });
+  });
+
+  it('comments: empty / too long note -> 422 with details; TA role may not comment on others is unchanged', async () => {
+    await cleanup();
+    await q(`INSERT INTO core.manpower_budget (store_code, department, level, budget_hc, budget_phase, updated_by) VALUES (@s, @d, N'Err Level', 3, 'Test', N'test')`, { s: hrStore, d: dept });
+    const v = await mk(ADMIN, { department: dept, level: 'Err Level', position_title: 'Err Comment Position' }); const id = v.json().vacancy_id;
+    const empty = await send('POST', `/api/vacancies/${id}/comments`, ADMIN, { body: '' }); assert.equal(empty.statusCode, 422); assert.equal(empty.json().errors.length, empty.json().error_details.length); assert.equal(empty.json().error_details[0].field, 'note');
+    const long = await send('POST', `/api/vacancies/${id}/comments`, ADMIN, { body: 'a valid note '.repeat(200) }); assert.equal(long.statusCode, 422); assert.deepEqual(codes(long), ['text_too_long']);
+  });
+
+  it('403 / 404 without errors[]: the onSend hook adds the matching generic code; successes and unknown codes are left alone', async () => {
+    const nf = await app.inject({ url: '/api/vacancies/2147483646', headers: as(ADMIN) }); assert.equal(nf.statusCode, 404); assert.deepEqual(nf.json(), { error: 'not_found', error_details: [{ code: 'not_found' }] });
+    const ok = await app.inject({ url: '/api/me', headers: as(ADMIN) }); assert.equal(ok.statusCode, 200); assert.ok(!('error_details' in ok.json()));
   });
 });

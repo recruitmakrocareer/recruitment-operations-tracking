@@ -36,7 +36,13 @@ const probe = () => {
     const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none') return false; const r = e.getBoundingClientRect();
     if (!r.width || !r.height) return false; if (e.type === 'checkbox' || e.type === 'radio' || e.closest('.sr-only') || e.classList.contains('sr-only')) return false;
     if (e.closest('[aria-hidden=true]')) return false; return true; });
-  const t = els.filter(e => !els.some(o => o !== e && e.contains(o))).map(e => ({ n: ((e.getAttribute('aria-label') || e.textContent || e.tagName).trim().replace(/\s+/g, ' ')).slice(0, 28), r: e.getBoundingClientRect(), menu: e.getAttribute('role') === 'menuitem' }));
+  const t = els.filter(e => !els.some(o => o !== e && e.contains(o))).map(e => ({ n: ((e.getAttribute('aria-label') || e.textContent || e.tagName).trim().replace(/\s+/g, ' ')).slice(0, 28), r: e.getBoundingClientRect(), menu: e.getAttribute('role') === 'menuitem', el: e }));
+  // sticky footer (ADMIN Add position): a control that sits behind it right now is NOT skipped. It is scrolled into view (scroll-padding keeps it clear of the footer) and measured again there;
+  // against the footer buttons only that scrolled position counts. `behind` = controls that were under the footer before scrolling, `still` = controls still under it afterwards.
+  const foot = document.querySelector('.dfoot'); let behind = 0, still = 0;
+  if (foot) { const f = foot.getBoundingClientRect(); const hit = r => r.bottom > f.top && r.top < f.bottom;
+    for (const x of t) { x.foot = !!x.el.closest('.dfoot'); x.rf = x.r; if (x.foot || !hit(x.r)) continue; behind++; x.el.scrollIntoView({ block: 'center' }); x.rf = x.el.getBoundingClientRect(); if (hit(x.rf)) still++; }
+    ov?.scrollTo?.(0, 0); }
   const small = t.filter(x => x.r.width < 43.5 || x.r.height < 43.5).map(x => `${x.n} ${Math.round(x.r.width)}x${Math.round(x.r.height)}`);
   const tiny = t.filter(x => x.r.width < 23.5 || x.r.height < 23.5).map(x => `${x.n} ${Math.round(x.r.width)}x${Math.round(x.r.height)}`);
   const minW = Math.round(Math.min(...t.map(x => x.r.width), 9999)), minH = Math.round(Math.min(...t.map(x => x.r.height), 9999));
@@ -44,12 +50,12 @@ const probe = () => {
   for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) {
     // list items of an open menu are stacked full-width rows that are each >= 44px tall: a 2px line between them is not a mis-tap risk (WCAG 2.5.8: targets >= 24px need no spacing)
     if (t[i].menu && t[j].menu) continue;
-    const a = t[i].r, b = t[j].r; const dx = Math.max(b.left - a.right, a.left - b.right), dy = Math.max(b.top - a.bottom, a.top - b.bottom);
+    const a = t[j].foot ? t[i].rf ?? t[i].r : t[i].r, b = t[i].foot ? t[j].rf ?? t[j].r : t[j].r; const dx = Math.max(b.left - a.right, a.left - b.right), dy = Math.max(b.top - a.bottom, a.top - b.bottom);
     const gap = Math.max(dx, dy); // negative on both axes = overlapping boxes
     const label = `${t[i].n} | ${t[j].n} (${Math.round(gap)}px)`;
     if (dx < 0 && dy < 0) touching.push('overlap: ' + label); else if (gap < 4) touching.push('touching: ' + label); else if (gap < 8) close.push(label);
   }
-  return { over, small, tiny, touching, close, n: t.length, minW, minH };
+  return { over, small, tiny, touching, close, n: t.length, minW, minH, behind, still, hasFoot: !!foot };
 };
 
 async function run(role, perms, w) {
@@ -69,6 +75,7 @@ async function run(role, perms, w) {
   const audit = async view => {
     const r = await pg.evaluate(probe); const mobile = w <= 768;
     log(r.over <= 0, `${view}: no horizontal overflow`, `scrollWidth - clientWidth = ${r.over}px`);
+    if (r.hasFoot) log(r.still === 0, `${view}: sticky footer: no control stays behind it once scrolled into view`, `measured ${r.n} controls (old probe skipped ${r.behind} behind the footer, measured ${r.n - r.behind}); behind before scrolling ${r.behind}, still behind after ${r.still}`);
     if (mobile) { log(r.small.length === 0, `${view}: touch targets >= 44x44 (${r.n} checked)`, r.small.length ? r.small.slice(0, 6).join('; ') : `smallest ${r.minW}x${r.minH}`); log(r.touching.length === 0, `${view}: no touching (<4px) / overlapping targets`, r.touching.slice(0, 5).join('; ') || 'none'); if (r.close.length) info(`${view}: targets closer than 8px`, r.close.slice(0, 5).join('; ')); }
     else { log(r.tiny.length === 0, `${view}: pointer targets >= 24x24 (${r.n} checked)`, r.tiny.length ? r.tiny.slice(0, 6).join('; ') : `smallest ${r.minW}x${r.minH}`); info(`${view}: targets below 44x44 (desktop, measure only)`, `${r.small.length} of ${r.n}${r.small.length ? ' e.g. ' + r.small.slice(0, 4).join('; ') : ''}`);
       // desktop (fine pointer): targets are >= 24px, so WCAG 2.5.8 needs no extra spacing; touching / overlapping is reported, not failed

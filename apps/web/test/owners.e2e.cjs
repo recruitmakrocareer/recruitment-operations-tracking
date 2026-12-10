@@ -17,7 +17,7 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
     if (u.pathname === '/api/lookups') return j(lk);
     if (u.pathname === '/api/admin/recruiters') return j(master);
     if (u.pathname === '/api/admin/owners' && r.request().method() === 'PUT') { const body = r.request().postDataJSON(); puts.push(body);
-      if (body.department === 'Dairy') return j({ error: 'validation', errors: [`Recruiter "${body.recruiter}" is not in the active Recruiter list`] }, 422);
+      if (body.department === 'Dairy') return j({ error: 'validation', errors: [`Recruiter "${body.recruiter}" ไม่อยู่ในรายชื่อ Recruiter ที่ใช้งานอยู่`], error_details: [{ code: 'recruiter_unknown', field: 'recruiter', params: { value: body.recruiter } }] }, 422);
       await new Promise(x => setTimeout(x, 80)); return j({ department: body.department, recruiter: body.recruiter || null, filled: 3 }); }
     if (u.pathname === '/api/admin/owners') return j({ rows: depts, recruiters: ['Somchai', 'Mali'] });
     if (u.pathname === '/api/vacancies') return j({ rows: [] });
@@ -47,7 +47,7 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
   check('only the 3 edited rows were sent (not all 5)', puts.length === 3 && puts.map(p => p.department).sort().join() === 'Bakery,Dairy,Produce');
   const msg = d => pg.locator(`tr[data-dept="${d}"] .rowmsg`).innerText();
   check('success rows show a per-row result', (await msg('Bakery')).includes('Saved') && (await msg('Produce')).includes('Saved'));
-  check('failed row shows its reason, is highlighted and keeps the typed value', (await msg('Dairy')).includes('Failed: Recruiter "Mali" is not in the active Recruiter list') && (await pg.locator('tr[data-dept="Dairy"]').getAttribute('class')).includes('rowfail') && (await sel('Dairy').inputValue()) === 'Mali');
+  check('failed row shows its reason, is highlighted and keeps the typed value', (await msg('Dairy')).includes('Failed: This name is not in the Recruiter list · Check: Recruiter') && !/[฀-๿]/.test(await msg('Dairy')) && (await pg.locator('tr[data-dept="Dairy"]').getAttribute('class')).includes('rowfail') && (await sel('Dairy').inputValue()) === 'Mali');
   check('counter now "1 unsaved change"; summary line; no single combined toast', (await pg.getByText('1 unsaved change', { exact: true }).count()) === 1 && (await pg.getByText('Saved 2 · failed 1').count()) === 1);
   check('failed row can be saved again on its own', await pg.locator('tr[data-dept="Dairy"]').getByRole('button', { name: 'Save' }).isEnabled());
   await pg.getByRole('button', { name: 'Discard edits' }).click(); check('Discard edits clears the counter', (await pg.getByText('No unsaved changes').count()) === 1);

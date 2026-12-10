@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type Me, type Row } from './api';
+import { apiErrorList, apiErrorText } from './apiError';
 import { clearActing } from './acting';
 import { actionName, fieldName, fmtAsOf, fmtClock, fmtDate, fmtDmy, fmtDt } from './format';
 import { textProblem } from './validate';
@@ -113,7 +114,7 @@ export default function App() {
 
   useEffect(() => { api.me().then(setMe).catch(async e => {
     if (e instanceof ApiError && e.status === 401) { try { setDevUsers((await api.devUsers()).users); return; } catch { /* not dev mode */ } }
-    setErr(e instanceof ApiError ? e.message : String(e));
+    setErr(apiErrorText(e));
   }); }, []);
   useEffect(() => { setUpdatedAt(new Date()); }, [tick]);
   // coming back to the tab: reload (the stream may have been paused while the tab was hidden)
@@ -176,11 +177,11 @@ function Owners({ me }: { me: Me }) {
   const [msg, setMsg] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState('');
   const [summary, setSummary] = useState<{ ok: number; fail: number } | null>(null);
   const load = useCallback(() => {
-    api.owners().then(setData).catch(e => setErr(e instanceof ApiError ? e.message : String(e)));
-    api.recruiters().then(setMaster).catch(e => setErr(e instanceof ApiError ? e.message : String(e)));
+    api.owners().then(setData).catch(e => setErr(apiErrorText(e)));
+    api.recruiters().then(setMaster).catch(e => setErr(apiErrorText(e)));
   }, []);
   useEffect(load, [load]);
-  const errText = (e: unknown) => (e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.body?.message ?? e.message) : String(e));
+  const errText = apiErrorText;
   const fail = (e: unknown) => setErr(errText(e));
   const current = (r: Row) => draft[r.department] ?? r.recruiter ?? '';
   const changedDepts = (data?.rows ?? []).filter(r => current(r) !== (r.recruiter ?? '')).map(r => r.department as string);
@@ -270,7 +271,7 @@ function Dash({ me, tick, onDrill }: { me: Me; tick: number; onDrill: (qs: strin
   useEffect(() => { if (me.role === 'ADMIN' || me.role === 'TA') api.voids(vdStore).then(r => setVd(Array.isArray(r?.by_store) && Array.isArray(r?.recent) ? r : null)).catch(() => setVd(null)); }, [tick, me.role, reload, vdStore]);
   useEffect(() => {
     setLoadErr('');
-    api.kpi().then(r => { setK(r); setAsOf(new Date()); }).catch(e => setLoadErr(e instanceof ApiError ? e.message : String(e)));
+    api.kpi().then(r => { setK(r); setAsOf(new Date()); }).catch(e => setLoadErr(apiErrorText(e)));
     api.lookups().then(setLk).catch(() => undefined); api.budgetSummary().then(setBud).catch(() => setBud(null));
     if (me.role === 'ADMIN' || me.role === 'TA') api.budgetNoBudget().then(setNb).catch(() => setNb(null));
   }, [tick, me.role, reload]);
@@ -404,7 +405,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
     p.set('include_filled', '1'); // every role sees every position; the "Position state" filter (open=1 / open=0) narrows it
     if (me.role === 'TA') p.set('facets', '1'); // counts for the quick chips: same filters, minus the chip's own
-    api.list(p.toString()).then(r => { setRows(r.rows); setFacets(r.facets ?? null); setCut(r.truncated ? (r.total ?? r.rows.length) : null); setLoadErr(''); setLoaded(true); }).catch(e => { setLoadErr(e instanceof ApiError ? e.message : String(e)); setLoaded(true); });
+    api.list(p.toString()).then(r => { setRows(r.rows); setFacets(r.facets ?? null); setCut(r.truncated ? (r.total ?? r.rows.length) : null); setLoadErr(''); setLoaded(true); }).catch(e => { setLoadErr(apiErrorText(e)); setLoaded(true); });
   }, [f, gated, me.role]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, tick]);
   // size of the unfiltered Budget view of the same store, so the counter can say "N of M"
@@ -446,7 +447,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     catch (e) {
       markCell(key, 'error');
       if (e instanceof ApiError && e.status === 409) { setToast(T.list.stale); setRows(rs => rs.map(x => (x.vacancy_id === r.vacancy_id ? e.body.current : x))); }
-      else setToast(e instanceof ApiError ? (e.body?.errors?.join(' · ') ?? e.message) : String(e));
+      else setToast(apiErrorText(e));
     } finally { setSaving(null); }
   };
   const planText = (c?: string | null) => (c ? <span title={optLabel(c)}>{cellLabel(c)}</span> : '-');
@@ -488,7 +489,7 @@ function List({ me, tick, flash }: { me: Me; tick: number; flash: Set<number> })
     try {
       const { blob, name } = await api.exportXlsx(exportQs());
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); setOk(T.list.exported);
-    } catch (e) { setToast(e instanceof ApiError ? (e.body?.message ?? e.message) : String(e)); } finally { setExporting(false); }
+    } catch (e) { setToast(apiErrorText(e)); } finally { setExporting(false); }
   };
   const closedOf = (r: Row) => r.row_type === 'closed' || r.is_open === false;
   const noEdit = (r: Row) => ({ title: closedOf(r) ? T.list.closedNoEdit : undefined, onClick: stop });
@@ -659,8 +660,8 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
     } catch (e) {
       if (e instanceof ApiError) {
         if (e.status === 409) { setCur(e.body.current); setErr([T.list.staleDrawer]); }
-        else setErr(e.body?.errors ?? [e.message]);
-      } else setErr([String(e)]);
+        else setErr(apiErrorList(e));
+      } else setErr(apiErrorList(e));
     } finally { setBusy(false); }
   };
   const doReopen = async () => {
@@ -670,19 +671,19 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
     try { const r = await api.reopen(cur.vacancy_id, cur.row_version, reopening); setCur(r); setDraft({}); setReopening(null); loadHistory(cur.vacancy_id); onDone?.(T.titles.reopenDone); }
     catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.body?.current) { setCur(e.body.current); setErr([T.list.staleReopen]); }
-      else setErr(e instanceof ApiError ? (e.body?.errors ?? [e.message]) : [String(e)]);
+      else setErr(apiErrorList(e));
     } finally { setBusy(false); }
   };
   const doVoid = async (note: string) => {
     setVoidAsk(false); setBusy(true); setErr([]);
     try { await api.voidCycle(cur.vacancy_id, note); onDone?.(T.voidCycle.done); onClose(); } // the list reloads on close
-    catch (e) { setErr(e instanceof ApiError ? (e.body?.errors ?? [e.message]) : [String(e)]); }
+    catch (e) { setErr(apiErrorList(e)); }
     finally { setBusy(false); }
   };
   const addNote = async () => {
     setBusy(true); setErr([]);
     try { await api.addComment(cur.vacancy_id, note); setNote(''); loadNotes(); }
-    catch (e) { setErr(e instanceof ApiError ? (e.body?.errors ?? [e.message]) : [String(e)]); }
+    catch (e) { setErr(apiErrorList(e)); }
     finally { setBusy(false); }
   };
   const input = (k: string) => {
@@ -707,6 +708,15 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
   useEffect(() => { setBudget(null); if (budgetStoreCode) api.budgetStore(budgetStoreCode).then(r => setBudget(r.rows)).catch(() => setBudget(null)); }, [budgetStoreCode]);
   /** opened from a "not vacant" row: store / department / level / title are fixed, only the plan and the opening info can change */
   const locked = isNew && !!prefill?.store_code && !!prefill?.department && !!prefill?.level;
+  // ADMIN "Add position" only: Save / Close stay in a sticky footer inside the drawer (errors are shown there too, with a height cap)
+  const stickyFoot = me.can_add_position && isNew && !locked && !readonly;
+  const footRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = footRef.current; const dr = el?.closest<HTMLElement>('.drawer'); if (!el || !dr) return;
+    const set = () => { const h = `${Math.ceil(el.getBoundingClientRect().height)}px`; dr.style.setProperty('--dfoot-h', h); document.documentElement.style.setProperty('--dfoot-h', h); };
+    set(); const ro = new ResizeObserver(set); ro.observe(el);
+    return () => { ro.disconnect(); document.documentElement.style.removeProperty('--dfoot-h'); };
+  }, [stickyFoot, reported]);
   const uniq = (xs: string[]) => [...new Set(xs)].sort((a, b) => a.localeCompare(b, 'th'));
   const budgetDepts = budget && budget.length ? uniq(budget.map(b => b.department)) : lk.departments;
   const levelsOfDept = budget && budget.length ? uniq(budget.filter(b => !draft.department || b.department === draft.department).map(b => b.level)) : [];
@@ -728,8 +738,8 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
   return (
     <>
     <div className="backdrop" onMouseDown={tryClose} />
-    <div className="drawer">
-      <Button variant="ghost" size="sm" onClick={tryClose} className="float-right">{T.common.close}</Button>
+    <div className={stickyFoot ? 'drawer drawer--foot' : 'drawer'}>
+      {!stickyFoot && <Button variant="ghost" size="sm" onClick={tryClose} className="float-right">{T.common.close}</Button>}
       {reported ? <ReportedPanel lk={lk} data={reported} onClose={onClose} /> : <>
       <h3>{isNew ? (locked ? (prefill?.closed_vacancy_id ? T.titles.reopen : T.titles.reportVacancy) : T.titles.newPosition) : `${cur.vacancy_no} · ${cur.store_code} ${cur.store_name}`}</h3>
       {!isNew && <p>{cur.department} · {cur.position_title} ({cur.level}) · {cur.is_open === false ? <b>{T.drawer.closed}</b> : <b>{T.drawer.open}</b>}</p>}
@@ -755,8 +765,14 @@ function Drawer({ me, lk, row, onClose, prefill, readonly, onDone }: { me: Me; l
         <OpenInfoForm lk={lk} value={draft} onChange={v => setDraft(v)} /></>}
       {(locked ? fields.filter(k => k === 'fulfillment_plan') : fields).map(k => <div key={k}><label>{k === 'recruitment_status' ? statusLabel : (fieldLabel(k) ?? k)}</label>{input(k)}</div>)}
       {!isNew && cur.start_date && !fields.includes('start_date') && cur.recruitment_status === 'Onboarding' && <p>{T.drawer.startDateLine} <b>{fmtDate(cur.start_date)}</b></p>}
+      {stickyFoot ? <div className="dfoot" ref={footRef} data-testid="dfoot">
+        {err.length > 0 && <div className="dfoot-errs" role="alert">{err.map((e, i) => <div className="err" key={i}>{e}</div>)}</div>}
+        <div className="dfoot-btns">
+          <Button disabled={!dirty || busy} onClick={save}>{busy ? <><Loader2 aria-hidden="true" />{T.common.saving}</> : T.common.save}</Button>
+          <Button variant="ghost" onClick={tryClose}>{T.common.close}</Button>
+        </div></div> : <>
       {err.map((e, i) => <div className="err" key={i}>{e}</div>)}
-      {!readonly && (isNew || canSave) && <p><Button disabled={!dirty || busy} onClick={save}>{busy ? <><Loader2 aria-hidden="true" />{T.common.saving}</> : T.common.save}</Button></p>}
+      {!readonly && (isNew || canSave) && <p><Button disabled={!dirty || busy} onClick={save}>{busy ? <><Loader2 aria-hidden="true" />{T.common.saving}</> : T.common.save}</Button></p>}</>}
       {!isNew && !readonly && me.can_reopen && cur.cycle_closed_at && (reopening
         ? <div className="reopenbox"><b>{T.drawer.reopenRound((cur.cycle_no ?? 1) + 1)}</b>
             <OpenInfoForm lk={lk} value={reopening} onChange={setReopening} />
