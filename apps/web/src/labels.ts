@@ -65,7 +65,8 @@ const nf = (n: number) => n.toLocaleString('th-TH');
 export const TTF_MIN_SAMPLE = 10;
 /** Dashboard KPI definitions: one line under the number (main language) + tooltip (both languages). Numbers come from the API, never from here. */
 export const KPI = {
-  scope: (allStores: boolean): Bi => (allStores ? { th: 'นับจากทุกสาขา', en: 'Counted across all stores' } : { th: 'นับจากสาขาในสิทธิ์ของคุณ', en: 'Counted from the stores you have access to' }),
+  /** `filtered` = at least one Dashboard filter (Region / Store / Department) is on: the numbers are no longer "all stores" / "your stores" */
+  scope: (allStores: boolean, filtered = false): Bi => (filtered ? { th: 'นับตามตัวกรองที่เลือก', en: 'Counted for the selected filters' } : allStores ? { th: 'นับจากทุกสาขา', en: 'Counted across all stores' } : { th: 'นับจากสาขาในสิทธิ์ของคุณ', en: 'Counted from the stores you have access to' }),
   /** `budgetHc` = SUM of Budget HC (people) of the stores in scope: a different unit from the record count beside it, so the text says "not a ratio" */
   total: (budgetHc: number): Bi => ({ th: `ตำแหน่งที่เคยแจ้งว่างทั้งหมด รวมที่ปิดแล้ว (นับเป็นรายการ) · จากอัตรา Budget ทั้งหมด ${nf(budgetHc)} คน (นับเป็นคน) หน่วยต่างกัน ไม่ใช่สัดส่วน`, en: `Every position ever reported vacant, including closed ones (counted as records) · out of ${nf(budgetHc)} budgeted headcount (counted as people). Different units, not a ratio` }),
   open: { th: 'ตำแหน่งที่ยังเปิดอยู่ นับเป็นรายการ (1 รายการอาจมีหลายคน)', en: 'Open positions counted as records (one record can cover several people)' } as Bi,
@@ -205,6 +206,21 @@ export const TB = {
     planMismatch: (sum: number, open: number) => p(`ผลรวมแผน ${sum} ไม่เท่ากับตำแหน่งที่ยังเปิดอยู่ ${open} กรุณาตรวจแผนการเติมอัตราที่ไม่อยู่ในรายการ`, `Plan total ${sum} differs from open positions ${open}. Check plans that are not in the lookup list`),
     planBar: p('สัดส่วนแผนการเติมอัตราของตำแหน่งที่ยังเปิดอยู่', 'Share of each Fulfillment Plan among open positions'),
     loadError: p('โหลด Dashboard ไม่สำเร็จ กรุณาลองใหม่', 'Could not load the Dashboard. Please try again'),
+    /** C2b: filter bar (Region / Store / Department are sent to /api/kpi and /api/budget/summary) */
+    fbar: {
+      group: p('ตัวกรอง Dashboard', 'Dashboard filters'), show: (n: number) => p(n ? `ตัวกรอง (${n})` : 'ตัวกรอง', n ? `Filters (${n})` : 'Filters'), hide: p('ซ่อนตัวกรอง', 'Hide filters'),
+      region: p('Region', 'Region'), store: p('สาขา', 'Store'), department: p('แผนก', 'Department'), noRegion: p('ไม่ระบุ Region', 'No Region'),
+      empty: p('ไม่มีข้อมูลตามตัวกรองที่เลือก', 'No data for the selected filters'), emptyHint: p('ลองเปลี่ยนหรือล้างตัวกรอง', 'Try changing or clearing the filters'),
+      scopeNote: p('ตัวเลือกแสดงเฉพาะข้อมูลในขอบเขตของคุณ', 'Options show only data inside your scope'),
+      loadingOptions: p('กำลังโหลดตัวเลือกตัวกรอง…', 'Loading filter options…'),
+      unsupported: p('รายการนี้ยังไม่รองรับตัวกรอง', 'This item does not support filters yet'),
+    },
+    /** C2b: Time to Fill by plan group (indicative only: no target, no pass / fail) */
+    ttfGroups: {
+      title: p('Time to Fill แยกกลุ่มแผน (วัน)', 'Time to Fill by plan group (days)'), external: p('External Recruit', 'External Recruit'), internal: p('Internal (Promote + Transfer)', 'Internal (Promote + Transfer)'),
+      cycles: (n: number) => p(`${n} รอบที่ปิดแล้ว`, `${n} closed cycles`), none: p('ยังไม่มีรอบที่ปิด', 'No closed cycle yet'),
+      note: p('Hold และตำแหน่งที่ยังไม่ระบุแผนไม่รวมใน 2 กลุ่มนี้ จึงอาจน้อยกว่าค่าเฉลี่ยรวม', 'Hold and positions without a plan are not in these two groups, so they can add up to less than the overall average'),
+    },
     drillHint: p('คลิกที่รายการเพื่อดูรายการ →', 'Click an item to see the list →'),
     dqBasis: p('รายการที่ข้อมูลไม่ครบ ÷ ตำแหน่งในระบบทั้งหมด', 'Records with incomplete data ÷ all positions in the system'),
     timeToFillBasis: (n: number) => p(`เฉลี่ยจาก ${n} รอบการสรรหาที่ปิดแล้ว`, `Average of ${n} closed recruiting cycles`),

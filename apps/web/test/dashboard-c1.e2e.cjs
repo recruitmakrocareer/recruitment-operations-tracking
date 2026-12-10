@@ -66,7 +66,7 @@ const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 
   { const pg = await open(b, 'TA', { k: kpi({ by_plan: { ...BY_PLAN, Hold: 9 } }) }); await toDash(pg, 'TA'); await pg.waitForSelector('[data-testid=plan-strip]');
     check('TA: when the groups do not add up to open the strip says so (nothing is recomputed silently)', (await pg.getByTestId('plan-strip').getByRole('alert').count()) === 1); await pg.close(); }
   // Region bar: sorted most to least, still opens the list
-  { const pg = await open(b, 'TA'); await toDash(pg, 'TA'); const card = pg.locator('.card, [data-slot=card], div').filter({ hasText: 'Positions by Region' }).last();
+  { const pg = await open(b, 'TA'); await toDash(pg, 'TA'); await pg.waitForSelector('.tile[data-state=ok]'); const card = pg.locator('.card, [data-slot=card], div').filter({ hasText: 'Positions by Region' }).last();
     const rows = await pg.locator('button', { hasText: /records$/ }).evaluateAll(bs => bs.map(x => x.innerText.replace(/\s+/g, ' ')));
     const reg = rows.filter(r => /^(South|BKK and Greater|North|East)\b/.test(r)).map(r => ({ n: r.split(' ')[0] === 'BKK' ? 'BKK' : r.split(' ')[0], v: Number((/ (\d+) records/.exec(r) ?? [])[1]) }));
     check('TA: Region bars are sorted from most to least', reg.length === 4 && reg.every((x, i) => i === 0 || reg[i - 1].v >= x.v), JSON.stringify(reg));
@@ -80,11 +80,12 @@ const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 
     check('state empty: total / open / data-quality cards say "No data found" (not 0)', n === 3 && txt.every(x => x.includes('No data found')) && (await pg.locator('.tile[data-state=empty] b.text-3xl').count()) === 0, JSON.stringify(txt)); await pg.close(); }
   { const pg = await open(b, 'AREA_HR', { k: kpi({ total: 0, open: 0, dq_rows: 0, dq_rate: 0, by_plan: {}, by_region: {} }) }); await toDash(pg, 'AREA_HR'); await pg.waitForSelector('.tile');
     check('state empty (Thai): "ไม่พบข้อมูล"', (await pg.locator('.tile[data-state=empty]').allInnerTexts()).every(x => x.includes('ไม่พบข้อมูล'))); await pg.close(); }
-  { const pg = await open(b, 'TA', { budFail: true }); await toDash(pg, 'TA'); await pg.waitForSelector('.tile[data-state=error]');
-    const errs = pg.locator('.tile[data-state=error]'); check('state error: the 4 Budget cards show "Could not load" and a "Try again" button each', (await errs.count()) === 4 && (await errs.getByRole('button', { name: 'Try again' }).count()) === 4 && (await errs.first().innerText()).includes('Could not load'));
-    check('state error: the other cards still show their numbers (one failure does not blank the page)', (await tile(pg, /Positions in the system/).innerText()).includes('323'));
-    pg.st.budFail = false; await errs.first().getByRole('button', { name: 'Try again' }).click(); await pg.waitForSelector('.tile[data-unit=people][data-state=ok]');
-    check('state error: Try again reloads and the cards recover', (await pg.locator('.tile[data-state=error]').count()) === 0 && (await tile(pg, /Budget HC/).innerText()).includes('3,008')); await pg.close(); }
+  // C2b: /api/kpi and /api/budget/summary are loaded as one set, so a Budget failure is an error for the whole set (never half the numbers)
+  { const pg = await open(b, 'TA', { budFail: true }); await toDash(pg, 'TA'); await pg.waitForSelector('[role=alert]');
+    const t = await pg.locator('main').innerText();
+    check('state error: a Budget failure shows one error with "Try again" and NO number from the other endpoint', t.includes('Could not load the Dashboard') && (await pg.getByRole('button', { name: 'Try again' }).count()) === 1 && (await pg.locator('.tile').count()) === 0 && !t.includes('323'));
+    pg.st.budFail = false; await pg.getByRole('button', { name: 'Try again' }).click(); await pg.waitForSelector('.tile[data-unit=people][data-state=ok]');
+    check('state error: Try again reloads the whole set and the cards recover', (await pg.locator('[role=alert]').count()) === 0 && (await tile(pg, /Budget HC/).innerText()).includes('3,008') && (await tile(pg, /Positions in the system/).innerText()).includes('323')); await pg.close(); }
   { const pg = await open(b, 'TA', { kpiFail: true }); await toDash(pg, 'TA'); await pg.waitForSelector('[role=alert]'); const t = await pg.locator('main').innerText();
     check('state error (whole page): message + "Try again" button', t.includes('Could not load the Dashboard') && (await pg.getByRole('button', { name: 'Try again' }).count()) === 1); await pg.close(); }
   for (const [role, lang] of [['TA', 'en'], ['AREA_HR', 'th']]) {

@@ -12,7 +12,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   devUsers: () => call<{ users: { email: string; role: string }[] }>('/api/dev-users'),
   me: () => call<Me>('/api/me'),
-  lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string; last_confirmed_on: string | null }[]; departments: string[]; levels: string[]; recruiters: string[]; facets: { levels: string[]; regions: string[]; recruiters: string[] } }>('/api/lookups'),
+  lookups: () => call<{ domains: Record<string, { code: string; label: string }[]>; stores: { code: string; name: string; name_en: string | null; last_confirmed_on: string | null }[]; departments: string[]; levels: string[]; recruiters: string[]; facets: { levels: string[]; regions: string[]; recruiters: string[] } }>('/api/lookups'),
   list: (qs: string) => call<{ rows: Row[]; total?: number; truncated?: boolean; facets?: { total: number; by_status: Record<string, number>; no_recruiter: number } }>(`/api/vacancies?${qs}`),
   exportXlsx: async (qs: string) => {
     const dev = localStorage.getItem('devUser');
@@ -24,7 +24,7 @@ export const api = {
   /** extra = { note, effective_date } for Promote/Transfer Done and for a Hold plan */
   patch: (id: number, row_version: string, changes: Row, extra: Row = {}) => call<Row>(`/api/vacancies/${id}`, { method: 'PATCH', body: JSON.stringify({ row_version, changes, ...extra }) }),
   create: (b: Row) => call<Row>('/api/vacancies', { method: 'POST', body: JSON.stringify(b) }),
-  kpi: () => call<Row>('/api/kpi'),
+  kpi: (qs = '', signal?: AbortSignal) => call<Row>(`/api/kpi${qs ? `?${qs}` : ''}`, { signal }),
   comments: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/comments`),
   addComment: (id: number, body: string) => call<Row>(`/api/vacancies/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
   owners: () => call<{ rows: Row[]; recruiters: string[] }>('/api/admin/owners'),
@@ -39,8 +39,8 @@ export const api = {
   addRecruiter: (display_name: string, email: string) => call<Row>('/api/admin/recruiters', { method: 'POST', body: JSON.stringify({ display_name, email: email || null }) }),
   updateRecruiter: (id: number, changes: Row) => call<Row>(`/api/admin/recruiters/${id}`, { method: 'PATCH', body: JSON.stringify({ ...changes }) }),
   deleteRecruiter: (id: number) => call<Row>(`/api/admin/recruiters/${id}`, { method: 'DELETE' }),
-  budgetSummary: (qs = '') => call<Row>(`/api/budget/summary?${qs}`),
+  budgetSummary: (qs = '', signal?: AbortSignal) => call<Row>(`/api/budget/summary?${qs}`, { signal }),
   budgetStore: (code: string) => call<{ store_code: string; rows: Row[] }>(`/api/budget/store/${code}`),
-  budgetNoBudget: () => call<{ rows: Row[]; groups: number; open_vacancy_hc: number }>('/api/budget/no-budget'),
+  budgetNoBudget: (qs = '', signal?: AbortSignal) => call<{ rows: Row[]; groups: number; open_vacancy_hc: number }>(`/api/budget/no-budget${qs ? `?${qs}` : ''}`, { signal }),
   audit: (id: number) => call<{ rows: Row[] }>(`/api/vacancies/${id}/audit`),
 };

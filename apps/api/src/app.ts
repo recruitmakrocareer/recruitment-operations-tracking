@@ -233,7 +233,7 @@ export async function createApp(): Promise<FastifyInstance> {
 
   app.get('/api/lookups', async req => {
     const lk = await lookups(); const p = req.principal; const rq = (await getPool()).request();
-    const stores = await rq.query(`SELECT s.store_code, s.name_th, (SELECT CONVERT(varchar(10), MAX(v.last_confirmed_on), 23) FROM vm.vacancy v WHERE v.store_code = s.store_code) AS last_confirmed_on FROM core.store s WHERE s.is_active = 1 AND ${scopeSql(p, rq, 's')} ORDER BY s.store_code`);
+    const stores = await rq.query(`SELECT s.store_code, s.name_th, s.name_en, (SELECT CONVERT(varchar(10), MAX(v.last_confirmed_on), 23) FROM vm.vacancy v WHERE v.store_code = s.store_code) AS last_confirmed_on FROM core.store s WHERE s.is_active = 1 AND ${scopeSql(p, rq, 's')} ORDER BY s.store_code`);
     // departments / levels: only what exists in the data this user may see (scope) and that is not void-only (same rule as the list and the KPIs)
     const dr = (await getPool()).request();
     const dim = await dr.query(`SELECT DISTINCT v.department, v.level FROM vm.vacancy v WHERE ${scopeSql(p, dr)} AND ${NOT_VOID_ONLY('v')}`);
@@ -244,7 +244,7 @@ export async function createApp(): Promise<FastifyInstance> {
     return {
       recruiters: [...recruiterCache.byLower.values()].sort((a, b) => a.localeCompare(b, 'th')),
       facets: { levels: uniq('level'), regions: uniq('regional_group'), recruiters: uniq('recruiter') },
-      domains: lk.list, stores: stores.recordset.map(r => ({ code: r.store_code.trim(), name: r.name_th, last_confirmed_on: r.last_confirmed_on })),
+      domains: lk.list, stores: stores.recordset.map(r => ({ code: r.store_code.trim(), name: r.name_th, name_en: typeof r.name_en === 'string' && r.name_en.trim() ? r.name_en.trim() : null, last_confirmed_on: r.last_confirmed_on })),
       departments: [...new Set(dim.recordset.map(r => r.department))].sort(), levels: [...new Set(dim.recordset.map(r => r.level))].sort(),
     };
   });
