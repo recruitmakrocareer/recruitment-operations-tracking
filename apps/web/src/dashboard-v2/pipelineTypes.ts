@@ -1,0 +1,45 @@
+// V2-P2 data contract (Pipeline + Drill Down). MOCK adapter only (pipelineAdapter.ts). Nothing here imports from apps/api.
+import type { Bi } from './labels';
+import type { Filters, Plan, V2Role } from './types';
+
+/** External pipeline stages, in order (D5). No "Recruiting (No Candidate)", no extra External status. */
+export const EXT_STAGES = ['ext.unspecified', 'ext.recruiting', 'ext.reviewCv', 'ext.interview', 'ext.hiring', 'ext.onboarding'] as const;
+/** Internal pipeline stages, in order (D4). `auto` marks stages the system moves; the rest are moved manually. */
+export const INT_STAGES = ['int.review', 'int.interview', 'int.waitingApprove', 'int.donePending', 'int.done'] as const;
+export type ExtStage = (typeof EXT_STAGES)[number];
+export type IntStage = (typeof INT_STAGES)[number];
+export type StageKey = ExtStage | IntStage;
+export const STAGE_MODE: Record<IntStage, 'auto' | 'manual'> = { 'int.review': 'auto', 'int.interview': 'manual', 'int.waitingApprove': 'manual', 'int.donePending': 'auto', 'int.done': 'auto' };
+
+/** Drill Down plan filter. 'internal' = Promote + Transfer (the "All Internal" view). */
+export type PlanFilter = '' | 'External Recruit' | 'internal' | 'Internal Promote' | 'Internal Transfer' | 'Hold' | 'No Plan';
+export const NO_RECRUITER = '__none__';
+
+export interface PipelineRecord {
+  id: string; plan: Plan; stage: StageKey | null; storeKey: string; /** display code; null = missing in source */ storeCode: string | null; storeName: string; group: string; subregion: string; department: string; position: string;
+  recruiter: string | null; openedOn: string;
+  /** date the record entered its current stage; null or migrationStamped = not reliable -> "Insufficient data" */ stageSince: string | null; migrationStamped: boolean;
+  /** legacy "In Progress" is never mapped to Review (D7) */ legacy: boolean;
+}
+
+export interface StageCount { stage: StageKey; count: number }
+export interface PipelineData {
+  open: number; external: { total: number; stages: StageCount[] };
+  internal: { total: number; promote: number; transfer: number; all: StageCount[]; promoteStages: StageCount[]; transferStages: StageCount[] };
+  hold: number; noPlan: number;
+}
+export type PResult<T> = { status: 'ok'; data: T } | { status: 'empty' } | { status: 'insufficient'; reason: string } | { status: 'outOfScope' };
+
+export interface DrillQuery { plan: PlanFilter; stage: StageKey | ''; recruiter: string; position: string }
+export const EMPTY_DRILL: DrillQuery = { plan: '', stage: '', recruiter: '', position: '' };
+export interface DrillRow extends PipelineRecord { agingDays: number | null }
+export interface DrillData { rows: DrillRow[]; /** records matching the query (all of them) */ total: number; loaded: number; truncated: boolean; limit: number; recruiters: string[]; positions: string[] }
+
+export interface PScope { role: V2Role; filters: Filters; preview?: 'live' | 'loading' | 'empty' | 'error' | 'insufficient' }
+export interface PipelineSource {
+  getPipeline(q: PScope): Promise<PResult<PipelineData>>;
+  getDrill(q: PScope & { drill: DrillQuery }): Promise<PResult<DrillData>>;
+  /** Authorized Scope Root: where the breadcrumb starts. name = null -> UI falls back to the generic label */
+  getScopeRoot(role: V2Role): Promise<{ kind: 'all' | 'area'; name: string | null }>;
+}
+export type StageLabel = Record<StageKey, Bi>;

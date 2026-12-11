@@ -1,5 +1,5 @@
 // Dashboard V2 (prototype, MOCK DATA ONLY). Mounted by mount.tsx; never imports V1 modules that talk to the API.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Menu } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { createMockAdapter } from './adapter';
@@ -15,6 +15,11 @@ import { Sheet } from './components/Sheet';
 import { DevPanel, DevToggle } from './components/DevTools';
 import { FilterToolbar } from './components/FilterToolbar';
 import { Overview } from './pages/Overview';
+import { DrillPage, PipelinePage } from './pages/P2Pages';
+import { createPipelineAdapter } from './pipelineAdapter';
+import { EMPTY_DRILL, type DrillQuery, type PlanFilter, type StageKey } from './pipelineTypes';
+import type { CrumbLevel } from './components/Breadcrumb';
+import { LP2 } from './labelsP2';
 
 const TODAY = bangkokDate(MOCK_NOW_MS);
 
@@ -23,19 +28,32 @@ function Placeholder({ page }: { page: string }) {
   return <div data-testid="placeholder" className="rounded-lg border border-dashed border-border bg-white p-8 text-center"><h2 className="m-0 mb-1 text-base font-semibold">{t(L.pages[page])}</h2><p className="m-0 font-medium text-[var(--yellow-ink)]">{t(L.placeholder.title)}</p><p className="m-0 mt-1 text-sm text-muted-foreground">{t(L.placeholder.body)}</p></div>;
 }
 
+/** prototype deep link: ?role=AREA_HR&page=drill&region=..&store=..&department=.. (values outside the role's scope are removed once master data is known) */
+const initUrl = () => { const q = new URLSearchParams(location.search); const r = q.get('role') === 'AREA_HR' ? 'AREA_HR' : 'ADMIN'; const pg = q.get('page'); return { role: r as V2Role, page: pg === 'pipeline' || pg === 'drill' ? pg : 'overview', filters: { region: q.get('region') ?? '', store: q.get('store') ?? '', department: q.get('department') ?? '' } as Filters }; };
+
 export function V2App() {
-  const [role, setRole] = useState<V2Role>('ADMIN'), [langOv, setLangOv] = useState<Lang | null>(null), lang = langOv ?? defaultLang(role);
-  const [page, setPage] = useState('overview'), [collapsedPref, setCollapsed] = useState(false), [drawer, setDrawer] = useState(false);
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS), [range, setRange] = useState<ResolvedRange>(() => presetRange('thisMonth', TODAY));
+  const init = useMemo(initUrl, []);
+  const [role, setRole] = useState<V2Role>(init.role), [langOv, setLangOv] = useState<Lang | null>(null), lang = langOv ?? defaultLang(role);
+  const [page, setPage] = useState(init.page), [collapsedPref, setCollapsed] = useState(false), [drawer, setDrawer] = useState(false);
+  const [filters, setFilters] = useState<Filters>(init.filters), [range, setRange] = useState<ResolvedRange>(() => presetRange('thisMonth', TODAY));
   const [dev, setDev] = useState(false), [preview, setPreview] = useState<PreviewState>('live'), [nonce, setNonce] = useState(0);
-  const adapter = useMemo(() => createMockAdapter(), []);
+  const adapter = useMemo(() => createMockAdapter(), []), padapter = useMemo(() => createPipelineAdapter(), []);
+  const [drill, setDrill] = useState<DrillQuery>(EMPTY_DRILL), [clamped, setClamped] = useState(false), [rootInfo, setRootInfo] = useState<{ kind: 'all' | 'area'; name: string | null }>({ kind: 'all', name: null });
+  useEffect(() => { (window as unknown as { __v2Pipeline?: unknown }).__v2Pipeline = padapter; }, [padapter]); // prototype / test hook (latency queue, failNext, call counters)
+  useEffect(() => { let live = true; padapter.getScopeRoot(role).then(r => live && setRootInfo(r)); return () => { live = false; }; }, [padapter, role]);
   const mode = useMode(), collapsed = mode === 'tablet' || (mode === 'desktop' && collapsedPref);
   const { master, stock, flow } = useOverview(adapter, role, filters, range, preview, nonce);
   const t = (b: { th: string; en: string }) => b[lang];
   const th = lang === 'th';
   const stores = (master?.stores ?? []).filter(s => !filters.region || s.group === filters.region);
   const setF = (p: Partial<Filters>) => setFilters(f => { const n = { ...f, ...p }; if (p.region !== undefined && n.store && !(master?.stores ?? []).some(s => s.code === n.store && (!n.region || s.group === n.region))) n.store = ''; return n; });
-  const switchRole = (r: V2Role) => { setRole(r); setLangOv(null); setFilters(EMPTY_FILTERS); };
+  const switchRole = (r: V2Role) => { setRole(r); setLangOv(null); setFilters(EMPTY_FILTERS); setDrill(EMPTY_DRILL); setClamped(false); };
+  // scope clamp: a region / store that this role cannot see is removed (never widened, never queried)
+  useEffect(() => { if (!master) return; setFilters(f => { const badR = f.region && !master.regions.includes(f.region), badS = f.store && !master.stores.some(s => s.code === f.store && (!f.region || s.group === f.region)); if (!badR && !badS) return f; setClamped(true); return { ...f, region: badR ? '' : f.region, store: badR || badS ? '' : f.store }; }); }, [master]);
+  const openDrill = (plan: PlanFilter, stage: StageKey | '') => { setDrill({ ...EMPTY_DRILL, plan, stage }); setPage('drill'); };
+  const setD = (p: Partial<DrillQuery>) => setDrill(d => ({ ...d, ...p }));
+  const crumb = (l: CrumbLevel) => { if (l === 'root') { setFilters(EMPTY_FILTERS); setD({ position: '' }); } else if (l === 'region') { setFilters(f => ({ ...f, store: '', department: '' })); setD({ position: '' }); } else if (l === 'store') { setFilters(f => ({ ...f, department: '' })); setD({ position: '' }); } else if (l === 'department') setD({ position: '' }); };
+  const rootLabel = rootInfo.kind === 'all' ? t(LP2.drill.allRegions) : rootInfo.name ?? t(LP2.drill.myArea);
   const onRetry = () => { setPreview('live'); setNonce(n => n + 1); };
   const footer = `${role === 'AREA_HR' ? 'AREA_HR' : 'TA'} | ${th ? 'ไทย' : 'English'}`;
   const choose = (id: string) => { setPage(id); setDrawer(false); };
@@ -56,14 +74,17 @@ export function V2App() {
                 <DevToggle open={dev} onToggle={() => setDev(d => !d)} panelId="v2-devtools" />
               </div>
             </div>
-            {dev && <DevPanel id="v2-devtools" role={role} lang={lang} preview={preview} onRole={switchRole} onLang={setLangOv} onPreview={setPreview} />}
+            {dev && <DevPanel id="v2-devtools" role={role} lang={lang} preview={preview} onRole={switchRole} onLang={setLangOv} onPreview={setPreview} onStale={() => padapter.delayNext([1200, 100])} />}
             <div className="mt-2 border-t border-border pt-2">
               <FilterToolbar filters={filters} regions={master?.regions ?? []} stores={stores} departments={master?.departments ?? []} onChange={setF} onClear={() => setFilters(EMPTY_FILTERS)} />
             </div>
           </div>
         </div>
         <div role="main" data-testid="v2-main" className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-4 md:px-6">
-          {page === 'overview' ? <Overview stock={stock} flow={flow} range={range} today={TODAY} onRange={setRange} onRetry={onRetry} /> : <Placeholder page={page} />}
+          {page === 'overview' ? <Overview stock={stock} flow={flow} range={range} today={TODAY} onRange={setRange} onRetry={onRetry} />
+            : page === 'pipeline' ? <PipelinePage adapter={padapter} role={role} filters={filters} preview={preview} nonce={nonce} onRetry={onRetry} onOpenDrill={openDrill} />
+            : page === 'drill' ? <DrillPage adapter={padapter} role={role} filters={filters} preview={preview} nonce={nonce} onRetry={onRetry} drill={drill} onDrill={setD} master={master} root={rootLabel} onCrumb={crumb} clamped={clamped} />
+            : <Placeholder page={page} />}
         </div>
       </div>
       <Sheet open={drawer && mode === 'mobile'} onOpenChange={setDrawer} title={t(L.brand) + ' · ' + t(L.dashboard)} closeLabel={t(L.nav.close)}><NavList page={page} onPage={choose} collapsed={false} /><p className="m-0 px-3 pt-2 text-xs text-muted-foreground">{footer}</p></Sheet>
