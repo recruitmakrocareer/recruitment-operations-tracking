@@ -1,0 +1,25 @@
+/* Dashboard V2 base reset for native controls (Tailwind Preflight is off in this app). In @layer base so every utility class still wins. */
+@layer base {
+  [data-testid=v2-root] button, [data-testid=v2-drawer] button { background: transparent; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; }
+  [data-testid=v2-root] button:disabled { cursor: not-allowed; }
+  [data-testid=v2-root] h1, [data-testid=v2-root] h2, [data-testid=v2-root] h3 { font-family: inherit; }
+}
+/* Focus indicator (WCAG 2.4.7 / 1.4.11): 2px solid brand blue (4.97:1 on white), offset so it also shows around the filled active nav item.
+   Unlayered + higher specificity on purpose: the legacy styles.css removes outlines on button / select / input and uses a pale shadow instead. */
+[data-testid=v2-root] :focus-visible, [data-testid=v2-drawer] :focus-visible { outline: 2px solid #306FC7 !important; outline-offset: 2px; box-shadow: none !important; }
+[data-testid=v2-root] select:focus, [data-testid=v2-root] input:focus { box-shadow: none; border-color: #306FC7; }
+/* Legacy styles.css styles bare table / th / td (padding, borders, sticky header). Undo that inside the calendar only (unlayered + specificity to beat it). */
+.v2-pop .rdp-root table { width: auto; font-size: 14px; }
+.v2-pop .rdp-root th { background: transparent; }
+.v2-pop .rdp-root th, .v2-pop .rdp-root td { padding: 0; border: 0; position: static; text-align: center; vertical-align: middle; color: inherit; font-weight: 400; }
+.v2-pop .rdp-root th { color: #566074; font-size: 12px; }
+.v2-pop .rdp-root { --rdp-day-height: 40px; --rdp-day-width: 40px; }
+/* Radix popover content is portalled outside the V2 root: same native-button reset */
+@layer base { .v2-pop button { background: transparent; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; } }
+.v2-pop :focus-visible { outline: 2px solid #306FC7 !important; outline-offset: 2px; box-shadow: none !important; }
+/* Non-text contrast (WCAG 1.4.11): control boundaries >= 3:1 on white. #79829a = 3.8:1. Unlayered + specificity so it beats the legacy select/input borders and the Tailwind border-input utility. */
+[data-testid=v2-root] select, [data-testid=v2-root] input[type=text], [data-testid=v2-root] .border-input, .v2-pop .border-input { border-color: #79829a; }
+/* Short viewports: compact calendar so it fits without scrolling; popover also scrolls internally (max-height = available height). */
+@media (max-height: 640px) { .v2-pop .rdp-root { --rdp-day-height: 32px; --rdp-day-width: 36px; } }
+/* legacy styles.css animates select/input (transition .15s): focus ring must appear at once, not fade in from the default */
+[data-testid=v2-root] select, [data-testid=v2-root] input { transition: none; }

@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --import tsx --test test/components.test.tsx test/primitives.test.tsx test/grid.test.tsx test/toolbar.test.tsx test/labels-audit.test.tsx test/dashboard-filters.test.tsx"
+    "test": "node --import tsx --test test/components.test.tsx test/primitives.test.tsx test/grid.test.tsx test/toolbar.test.tsx test/labels-audit.test.tsx test/dashboard-filters.test.tsx test/dashboard-v2-logic.test.ts",
+    "test:v2:tz": "TZ=UTC node --import tsx --test test/dashboard-v2-logic.test.ts && TZ=America/Los_Angeles node --import tsx --test test/dashboard-v2-logic.test.ts && TZ=Asia/Bangkok node --import tsx --test test/dashboard-v2-logic.test.ts",
+    "build:v2-preview": "VITE_DASHBOARD_V2_PREVIEW=1 npm run build"
   },
   "dependencies": {
     "@fontsource/noto-sans-thai": "^5.3.1",
@@ -23,9 +25,13 @@
     "@tanstack/react-virtual": "^3.14.32",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "date-fns": "4.4.0",
     "lucide-react": "^1.89.0",
     "react": "^18.3.1",
+    "react-day-picker": "10.0.2",
     "react-dom": "^18.3.1",
+    "react-is": "18.3.1",
+    "recharts": "3.11.3",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3"
   },
