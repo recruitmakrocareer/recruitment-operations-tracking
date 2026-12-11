@@ -64,10 +64,16 @@ test('labels: no pure-Thai string through T for ADMIN / TA / EXEC; store HR keep
     assert.deepEqual(pure, [], role);
   }
   setViewerRole('ADMIN'); assert.equal(T.nav.list, 'Vacancies'); assert.equal(T.nav.dash, 'Dashboard'); assert.equal(T.nav.owners, 'Owner / Recruiter settings'); assert.equal(T.filter.none, 'No filters applied'); assert.equal(T.filter.add, 'Add filter');
+  assert.deepEqual(['overview', 'pipeline', 'drill', 'aging', 'workload', 'quality'].map(k => (T.dashPages as Record<string, string>)[k]), ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 'Data Quality'], 'EN dashboard tabs');
+  assert.deepEqual(['In Progress', 'Done (รอมีผล)', 'Done'].map(k => (T.dash.internalKeys as Record<string, string>)[k]), ['In Progress', 'Done (pending effective date)', 'Done'], 'EN internal status labels');
+  assert.equal(T.dashPages.menu, 'Dashboard pages', 'EN tablist accessible name');
   assert.equal(T.filter.clearAll, 'Clear all filters'); assert.equal(T.dash.voidTitle, 'Cancelled reports by store (90 days)'); assert.equal(T.dash.aging, 'Days since recruiting started · records still open');
   for (const role of TH_ROLES) {
     setViewerRole(role);
-    assert.equal(T.nav.list, 'รายการตำแหน่ง'); assert.equal(T.nav.dash, 'Dashboard ภาพรวม'); assert.equal(T.nav.owners, 'ตั้งค่า Owner / Recruiter');
+    assert.equal(T.nav.list, 'รายการตำแหน่ง'); assert.equal(T.nav.dash, 'แดชบอร์ด'); assert.equal(T.nav.owners, 'ตั้งค่า Owner / Recruiter');
+    assert.deepEqual(['overview', 'pipeline', 'drill', 'aging', 'workload', 'quality'].map(k => (T.dashPages as Record<string, string>)[k]), ['ภาพรวม', 'ความคืบหน้าการสรรหา', 'รายละเอียดตำแหน่งงาน', 'ระยะเวลาตำแหน่งว่าง', 'ภาระงานสรรหา', 'คุณภาพข้อมูล'], `${role}: TH dashboard tabs`);
+    assert.deepEqual(['In Progress', 'Done (รอมีผล)', 'Done'].map(k => (T.dash.internalKeys as Record<string, string>)[k]), ['อยู่ระหว่างดำเนินการ', 'เสร็จสิ้น (รอมีผล)', 'เสร็จสิ้น'], `${role}: TH internal status labels`);
+    assert.equal(T.dashPages.menu, 'หน้าของแดชบอร์ด', `${role}: TH tablist accessible name`);
     assert.equal(T.filter.none, 'ยังไม่ได้ใช้ตัวกรอง'); assert.equal(T.filter.add, 'เพิ่มตัวกรอง'); assert.equal(T.grid.store.head, 'สาขา'); assert.equal(T.dash.aging, 'ระยะเวลาที่เปิดสรรหา (วัน) · รายการที่ยังไม่ปิด');
     assert.equal(T.titles.reportVacancy, 'แจ้งตำแหน่งว่าง'); assert.equal(T.voidCycle.button, 'ยกเลิกการแจ้ง'); assert.equal(roleName(role), role === 'HR_STORE' ? 'HR สาขา (HR_STORE)' : 'HR เขต (AREA_HR)');
   }

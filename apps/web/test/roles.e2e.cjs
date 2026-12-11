@@ -44,7 +44,7 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
       // TA Connect clean-up: brand, no checkbox, no store confirmation, no acting name, Dashboard menu per role
       check(`${role}/${sz}: header brand = TA Connect logo (alt) + page title`, (await pg.locator('header img[alt="TA Connect"]').count()) === 1 && (await pg.title()).startsWith('TA Connect') && !(await pg.locator('body').innerText()).includes('Vacancy Management'));
       check(`${role}/${sz}: no show-filled checkbox, no store-confirm button/date, no acting name`, (await pg.getByRole('checkbox').count()) === 0 && !body.includes('ยืนยันข้อมูลสาขา') && !body.includes('ยืนยันข้อมูลล่าสุด') && !body.includes('ผู้ดำเนินการ') && !body.includes('งานของสาขา') && !body.includes('มีคนครบตาม Budget'));
-      check(`${role}/${sz}: Dashboard menu ${role === 'HR_STORE' ? 'hidden' : 'present'}`, (await pg.getByRole('button', { name: /^Dashboard/ }).count() > 0) === (role !== 'HR_STORE'));
+      check(`${role}/${sz}: Dashboard menu ${role === 'HR_STORE' ? 'hidden' : 'present'}`, (await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).count() > 0) === (role !== 'HR_STORE'));
       check(`${role}/${sz}: no "รอ TA" status anywhere`, !(await pg.locator('body').innerText()).includes('รอ TA'));
       if (sz === 'mobile') check(`${role}: mobile header shows icon + TA Connect text`, await pg.locator('header .brandname').isVisible());
       if (sz === 'desktop') {
@@ -65,7 +65,7 @@ const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) 
         }
         // mobile-style labels exist for the card view
         check(`${role}: cells carry data-label for card view`, (await pg.locator('td[data-label]').count()) > 0);
-        if (out && role !== 'HR_STORE') { await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('.tile'); await pg.waitForTimeout(250);
+        if (out && role !== 'HR_STORE') { await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).click(); await pg.waitForSelector('.tile'); await pg.waitForTimeout(250);
           const dbody = await pg.locator('body').innerText();
           check(`${role}: dashboard has as-of time, units and "ข้อมูลไม่เพียงพอ" for Time to Fill`, /ข้อมูล ณ|Data as of/.test(dbody) && /ข้อมูลไม่เพียงพอ|Not enough data/.test(dbody) && /รายการ|records/.test(dbody) && !dbody.includes('แถว'));
           await pg.screenshot({ path: `${out}/${role}-dashboard-${sz}.png` }); await pg.getByRole('button', { name: /^(รายการตำแหน่ง|Vacancies)$/ }).click(); await pg.waitForSelector('td[data-label]'); }

@@ -101,7 +101,7 @@ export const AREA = {
 /** Every user-visible string below is a Thai / English pair: `T.x` resolves to the viewer's language (Thai first for HR_STORE / AREA_HR, English for ADMIN / EXEC / TA; before login: Thai).
  *  Business terms (Time to Fill, Vacancy Rate, HC, Budget, Recruiter ...) stay in English in both. Status / plan names keep the "EN · ไทย" form of optLabel. */
 export const TB = {
-  nav: { list: p('รายการตำแหน่ง', 'Vacancies'), dash: p('Dashboard ภาพรวม', 'Dashboard'), owners: p('ตั้งค่า Owner / Recruiter', 'Owner / Recruiter settings'), menu: p('เมนูหลัก', 'Main menu') },
+  nav: { list: p('รายการตำแหน่ง', 'Vacancies'), dash: p('แดชบอร์ด', 'Dashboard'), owners: p('ตั้งค่า Owner / Recruiter', 'Owner / Recruiter settings'), menu: p('เมนูหลัก', 'Main menu') },
   switchUser: p('สลับผู้ใช้', 'Switch user'),
   loginWarn: p('โหมดทดสอบ (Demo) ไม่ใช่ระบบจริง เลือกบทบาทเพื่อเข้าใช้งาน', 'Demo mode, not the live system. Choose a role to sign in'),
   readOnly: p('อ่านอย่างเดียว', 'Read-only'),
@@ -136,8 +136,8 @@ export const TB = {
   units: { item: p('รายการ', 'records'), person: p('คน', 'people'), day: p('วัน', 'days'), group: p('กลุ่ม', 'groups'), percent: p('%', '%') },
   /** Dashboard pages (C3a: Overview, Pipeline, Aging and Workload are built) */
   dashPages: {
-    menu: p('หน้าของ Dashboard', 'Dashboard pages'),
-    overview: p('ภาพรวม', 'Overview'), pipeline: p('Pipeline', 'Pipeline'), drill: p('Drill Down', 'Drill Down'), aging: p('Aging', 'Aging'), workload: p('Workload', 'Workload'), quality: p('Data Quality', 'Data Quality'),
+    menu: p('หน้าของแดชบอร์ด', 'Dashboard pages'),
+    overview: p('ภาพรวม', 'Overview'), pipeline: p('ความคืบหน้าการสรรหา', 'Pipeline'), drill: p('รายละเอียดตำแหน่งงาน', 'Drill Down'), aging: p('ระยะเวลาตำแหน่งว่าง', 'Aging'), workload: p('ภาระงานสรรหา', 'Workload'), quality: p('คุณภาพข้อมูล', 'Data Quality'),
     soon: p('กำลังพัฒนา', 'Under development'), soonHint: p('หน้านี้จะเปิดให้ใช้ในรุ่นถัดไป', 'This page will open in a later release'),
   },
   filter: {
@@ -261,7 +261,7 @@ export const TB = {
     timeToFillBasis: (n: number) => p(`เฉลี่ยจาก ${n} รอบการสรรหาที่ปิดแล้ว`, `Average of ${n} closed recruiting cycles`),
     rateBasis: p('อัตราว่างที่มี Budget ÷ อัตรา Budget', 'Open HC with a Budget ÷ Budget HC'),
     noStatus: p('ยังไม่ระบุสถานะ', 'No status yet'), noPlan: p('ยังไม่ระบุแผนการเติมอัตรา (ที่ยังเปิดอยู่)', 'No Fulfillment Plan (still open)'), closedPlan: p('ไม่ว่าง (ปิดแล้ว)', 'Not vacant (closed)'), noRecruiterBar: p('ยังไม่มี Recruiter', 'No Recruiter'),
-    internalKeys: { 'In Progress': p('In Progress', 'In Progress'), 'Done (รอมีผล)': p('Done (รอมีผล)', 'Done (pending effective date)'), Done: p('Done', 'Done') },
+    internalKeys: { 'In Progress': p('อยู่ระหว่างดำเนินการ', 'In Progress'), 'Done (รอมีผล)': p('เสร็จสิ้น (รอมีผล)', 'Done (pending effective date)'), Done: p('เสร็จสิ้น', 'Done') },
   },
   list: {
     truncated: (shown: number, total: number) => p(`แสดง ${shown.toLocaleString('th-TH')} จาก ${total.toLocaleString('th-TH')} รายการ — ข้อมูลเกินขีดจำกัดของหน้ารายการ กรุณาเพิ่มตัวกรอง (เช่น สาขา แผนก) เพื่อดูครบ`, `Showing ${shown.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} records: the list limit was reached. Add filters (for example store or department) to see everything.`),

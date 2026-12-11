@@ -40,8 +40,9 @@ async function open(b, role, { vp = { width: 1440, height: 900 }, url = '/', st:
     return j({ rows: [] }); });
   await pg.goto(BASE + url); return pg;
 }
-const toDash = async (pg) => { await pg.getByRole('button', { name: /^Dashboard/ }).first().click(); await pg.waitForSelector('[data-testid=dash-filters]'); };
-const tabOf = (pg, name) => pg.getByRole('tab', { name, exact: true });
+const toDash = async (pg) => { await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).first().click(); await pg.waitForSelector('[data-testid=dash-filters]'); };
+const TH_TAB = { Overview: 'ภาพรวม', Pipeline: 'ความคืบหน้าการสรรหา', 'Drill Down': 'รายละเอียดตำแหน่งงาน', Aging: 'ระยะเวลาตำแหน่งว่าง', Workload: 'ภาระงานสรรหา', 'Data Quality': 'คุณภาพข้อมูล' };   // Gate 1: the tab names in Thai
+const tabOf = (pg, name) => pg.getByRole('tab', { name, exact: true }).or(pg.getByRole('tab', { name: TH_TAB[name] ?? name, exact: true }));
 const pick = async (pg, field, value) => { await pg.getByRole('button', { name: 'Add filter' }).click(); await pg.getByRole('menuitem', { name: new RegExp(`^${field}`) }).click(); await pg.getByRole('menuitemradio', { name: value }).click(); };
 const heads = (pg) => pg.locator('[data-testid=quality-page] thead th').allInnerTexts();
 const cellTexts = (pg, label) => pg.locator(`[data-testid=quality-page] tbody tr:not(.vspace) td[data-label="${label}"]`).allInnerTexts();

@@ -44,12 +44,26 @@ async function open(b, role, { vp = { width: 1440, height: 900 }, url = '/', kpi
     return j({ rows: [] }); });
   await pg.goto(BASE + url); return pg;
 }
-const toDash = async (pg) => { await pg.getByRole('button', { name: /^Dashboard/ }).first().click(); await pg.waitForSelector('[data-testid=dash-filters]'); };
-const tabOf = (pg, name) => pg.getByRole('tab', { name, exact: true });
+const toDash = async (pg) => { await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).first().click(); await pg.waitForSelector('[data-testid=dash-filters]'); };
+const TH_TAB = { Overview: 'ภาพรวม', Pipeline: 'ความคืบหน้าการสรรหา', 'Drill Down': 'รายละเอียดตำแหน่งงาน', Aging: 'ระยะเวลาตำแหน่งว่าง', Workload: 'ภาระงานสรรหา', 'Data Quality': 'คุณภาพข้อมูล' };   // Gate 1: the tab names in Thai
+const tabOf = (pg, name) => pg.getByRole('tab', { name, exact: true }).or(pg.getByRole('tab', { name: TH_TAB[name] ?? name, exact: true }));
 const pick = async (pg, field, value, th = false) => { await pg.getByRole('button', { name: th ? 'เพิ่มตัวกรอง' : 'Add filter' }).click(); await pg.getByRole('menuitem', { name: new RegExp(`^${field}`) }).click(); await pg.getByRole('menuitemradio', { name: value }).click(); };
 const heads = (pg, tid) => pg.locator(`[data-testid=${tid}] thead th`).allInnerTexts();
 const cellTexts = (pg, tid, label) => pg.locator(`[data-testid=${tid}] tbody tr:not(.vspace) td[data-label="${label}"]`).allInnerTexts();
 const statusBadges = (pg, label) => pg.locator(`[data-testid=drill-page] tbody tr:not(.vspace) td[data-label="${label}"]`).evaluateAll(tds => tds.map(td => { const b = td.querySelector('[title]'); return { text: td.innerText.replace(/\s+/g, ' ').trim(), title: b ? b.getAttribute('title') : '' }; }));
+// Gate 1: master data is never translated. Expected values come from the fixture constants ROWS[''] / LK (written in this file), never read back from the UI.
+const masterCheck = async (pg, who, th) => {
+  const H = th ? { store: 'สาขา', dept: 'แผนก', pos: 'ตำแหน่ง', rec: 'ผู้รับผิดชอบ' } : { store: 'Store', dept: 'Department', pos: 'Position', rec: 'Recruiter' };
+  const fx = ROWS[''], storeName = r => { const st = LK.stores.find(x => x.code === r.store_code); return th ? st.name : st.name_en; };
+  const got = { store: await cellTexts(pg, 'drill-page', H.store), dept: await cellTexts(pg, 'drill-page', H.dept), pos: await cellTexts(pg, 'drill-page', H.pos), rec: await cellTexts(pg, 'drill-page', H.rec) };
+  const each = (cells, want) => cells.length === want.length && want.every(w => cells.filter(c => c.includes(w)).length === want.filter(x => x === w).length);
+  check(`${who}: store names equal the fixture (${th ? 'Thai name' : 'name_en'}), unchanged by the label change`, each(got.store, fx.map(storeName)), JSON.stringify([got.store, fx.map(storeName)]));
+  check(`${who}: departments equal the fixture exactly (${fx.map(r => r.department).join(', ')}), never translated`, JSON.stringify([...got.dept].map(x => x.trim()).sort()) === JSON.stringify(fx.map(r => r.department).sort()), JSON.stringify(got.dept));
+  check(`${who}: position titles equal the fixture exactly (${fx.map(r => r.position_title).join(', ')}), never translated`, JSON.stringify([...got.pos].map(x => x.trim()).sort()) === JSON.stringify(fx.map(r => r.position_title).sort()), JSON.stringify(got.pos));
+  const recs = fx.map(r => r.recruiter).filter(Boolean);
+  check(`${who}: recruiter names equal the fixture (${recs.join(', ')}), never translated`, got.rec.length === fx.length && recs.every(n => got.rec.filter(c => c.includes(n)).length === 1) && got.rec.filter(c => recs.some(n => c.includes(n))).length === recs.length, JSON.stringify(got.rec));
+  if (!th) check(`${who}: no Thai in store / department / position / recruiter cells`, ![...got.store, ...got.dept, ...got.pos, ...got.rec].some(x => THAI.test(x)));
+};
 const keysOf = (q) => [...new URLSearchParams(q).keys()].sort().join(',');
 const ALLOWED = ['region', 'store', 'department', 'open'];
 
@@ -68,6 +82,7 @@ const ALLOWED = ['region', 'store', 'department', 'open'];
     check('ADMIN: the other language (Thai) is in the status tooltip', sb.some(x => x.text === 'Recruiting' && x.title === 'Recruiting · กำลังสรรหา') && sb.some(x => x.text === 'In Progress' && x.title === 'In Progress · กำลังดำเนินการ'), JSON.stringify(sb.map(x => x.title)));
     check('ADMIN: three open positions, count shown as records', (await pg.getByTestId('drill-count').getAttribute('data-n')) === '3' && (await pg.getByTestId('drill-count').innerText()).includes('3 records'));
     check('ADMIN: an unlisted recruiter carries the shared "not in the list" badge', (await pg.getByTestId('drill-page').innerText()).includes('Not in list') || (await pg.getByTestId('drill-page').innerText()).toLowerCase().includes('not in'), '');
+    await masterCheck(pg, 'ADMIN', false);
     const u0 = pg.url(), n0 = pg.log.vac.length; await pg.locator('[data-testid=drill-page] tbody tr.row').first().click(); await pg.waitForTimeout(300);
     check('clicking a row does nothing (URL, requests and dialogs unchanged)', pg.url() === u0 && pg.log.vac.length === n0 && (await pg.getByRole('dialog').count()) === 0 && (await pg.locator('[data-testid=drill-page]').count()) === 1);
     await pg.close(); }
@@ -81,6 +96,7 @@ const ALLOWED = ['region', 'store', 'department', 'open'];
     check('AREA_HR: the other language (English) is in the status tooltip', sbT.some(x => x.text === 'กำลังสรรหา' && x.title === 'กำลังสรรหา · Recruiting') && sbT.some(x => x.text === 'กำลังดำเนินการ' && x.title === 'กำลังดำเนินการ · In Progress'), JSON.stringify(sbT.map(x => x.title)));
     check('AREA_HR: count in Thai', (await pg.getByTestId('drill-count').innerText()).includes('3 รายการ'));
     check('AREA_HR: the same single call with open=1', pg.log.vac.length === 1 && pg.log.vac[0] === 'open=1', JSON.stringify(pg.log.vac));
+    await masterCheck(pg, 'AREA_HR', true);
     check('AREA_HR: the words "แถว" and "Queue" are not used', !/แถว|Queue/.test(await pg.getByTestId('drill-page').innerText())); await pg.close(); }
   // (3) filters + view toggle: same filter string as every page; "All" sends no open; rows change with the answer; sort is web-side
   { const pg = await open(b, 'ADMIN', { url: '/?d_page=drill' }); await pg.waitForSelector('[data-testid=drill-count]');

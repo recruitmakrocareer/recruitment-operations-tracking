@@ -61,7 +61,7 @@ let failed = 0; const check = (n, ok, extra = '') => { console.log(ok ? 'ok  ' :
     }
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(300); if (await pg.getByRole('alertdialog').count()) { await pg.getByRole('button', { name: 'Discard' }).click(); await pg.waitForTimeout(200); }
     if (role === 'ADMIN') { await pg.getByRole('button', { name: '+ Add position' }).click(); await pg.waitForSelector('.drawer'); await pg.waitForTimeout(300); await audit1('add-position form'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(300); if (await pg.getByRole('alertdialog').count()) await pg.getByRole('button', { name: 'Discard' }).click(); }
-    await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('.tile'); await pg.waitForTimeout(500); await audit1('Dashboard (cards, bars, tables, voids)');
+    await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).click(); await pg.waitForSelector('.tile'); await pg.waitForTimeout(500); await audit1('Dashboard (cards, bars, tables, voids)');
     await pg.locator('.tile button[aria-label]').first().focus(); await pg.waitForSelector('[role=tooltip]'); const tip = await pg.locator('[role=tooltip]').first().innerText();
     check(`${role}: ⓘ tooltip leads with English`, /^Every position ever reported vacant/.test(tip.trim()));
     if (role === 'ADMIN') { await pg.getByRole('button', { name: 'Owner / Recruiter settings' }).click(); await pg.waitForSelector('table'); await pg.waitForTimeout(300); await audit1('Owner / Recruiter settings'); }

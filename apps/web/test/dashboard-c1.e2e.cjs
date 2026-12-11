@@ -22,9 +22,9 @@ async function open(b, role, { vp = { width: 1440, height: 900 }, k = kpi(), bud
     return j({ rows: [] }); });
   pg.st = st; await pg.goto('http://localhost:4173/'); return pg;
 }
-const toDash = async (pg, role) => { if (role === 'AREA_HR') await pg.getByRole('button', { name: '001 Ladprao' }).click().catch(() => {}); await pg.getByRole('button', { name: /^Dashboard/ }).click(); };
+const toDash = async (pg, role) => { if (role === 'AREA_HR') await pg.getByRole('button', { name: '001 Ladprao' }).click().catch(() => {}); await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).click(); };
 const tile = (pg, re) => pg.locator('.tile', { hasText: re }).first();
-const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 'Data Quality'], th: ['ภาพรวม', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 'Data Quality'] };
+const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 'Data Quality'], th: ['ภาพรวม', 'ความคืบหน้าการสรรหา', 'รายละเอียดตำแหน่งงาน', 'ระยะเวลาตำแหน่งว่าง', 'ภาระงานสรรหา', 'คุณภาพข้อมูล'] };
 
 (async () => {
   const b = await chromium.launch();
@@ -44,10 +44,42 @@ const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 
     await tabs.nth(0).click(); await pg.keyboard.press('ArrowRight'); check(`${role}: ArrowRight moves to the next tab`, (await tabs.nth(1).getAttribute('aria-selected')) === 'true');
     await pg.close();
   }
+  // Gate 1 (UX Polish): tab labels, heading, URL keys, ARIA and keyboard, on all 6 pages, EN roles (ADMIN / TA / EXEC) and TH (AREA_HR)
+  const KEYS = ['overview', 'pipeline', 'drill', 'aging', 'workload', 'quality'];
+  for (const [role, lang] of [['ADMIN', 'en'], ['TA', 'en'], ['EXEC', 'en'], ['AREA_HR', 'th']]) {
+    const pg = await open(b, role); await toDash(pg, role); await pg.waitForSelector('.tile'); const tabs = pg.getByRole('tab'); const H = lang === 'en' ? 'Dashboard' : 'แดชบอร์ด';
+    check(`G1 ${role}: the 6 tab labels are exactly ${PAGES[lang].join(' / ')}`, JSON.stringify(await tabs.allInnerTexts()) === JSON.stringify(PAGES[lang]), JSON.stringify(await tabs.allInnerTexts()));
+    { const menu = await pg.locator('nav button', { hasText: /Dashboard|แดชบอร์ด/ }).allInnerTexts();
+      check(`G1 ${role}: exactly 1 Dashboard menu button, and its text is exactly "${H}" (not "Dashboard ภาพรวม")`, menu.length === 1 && menu[0].trim() === H, JSON.stringify(menu)); }
+    { const TL = lang === 'en' ? 'Dashboard pages' : 'หน้าของแดชบอร์ด', tl = pg.getByRole('tablist');
+      check(`G1 ${role}: the tablist accessible name is exactly "${TL}"`, (await tl.count()) === 1 && (await tl.getAttribute('aria-label')) === TL && (await pg.getByRole('tablist', { name: TL, exact: true }).count()) === 1, await tl.getAttribute('aria-label')); }
+    const bad = { h: [], url: [], aria: [], thai: [] };
+    for (let i = 0; i < 6; i++) {
+      await tabs.nth(i).click(); await pg.waitForSelector(i === 0 ? '.tile' : `[data-testid=${['', 'pipeline', 'drill', 'aging', 'workload', 'quality'][i]}-page]`);
+      const heads = await pg.evaluate(() => [...document.querySelectorAll('h1, h2, h3, [role=heading]')].map(x => x.textContent.trim()));
+      const h2 = (await pg.locator('.dashpanel .pagehead h2').allInnerTexts()).map(x => x.trim());
+      if (JSON.stringify(h2) !== JSON.stringify([H]) || heads.some(x => /Dashboard ภาพรวม/.test(x))) bad.h.push(`${KEYS[i]}: ${JSON.stringify(h2)}`);
+      const u = new URL(pg.url()).searchParams.get('d_page'); if (u !== (i === 0 ? null : KEYS[i])) bad.url.push(`${KEYS[i]}: ${u}`);
+      const a = await tabs.evaluateAll((ts, k) => ts.map((t, j) => ({ id: t.id, sel: t.getAttribute('aria-selected'), ctl: t.getAttribute('aria-controls'), ti: t.tabIndex, ok: j === k })), i);
+      const panel = await pg.getByRole('tabpanel').evaluate(x => ({ id: x.id, lb: x.getAttribute('aria-labelledby') }));
+      if (!a.every((t, j) => t.id === `dash-tab-${KEYS[j]}` && t.ctl === `dash-panel-${KEYS[j]}` && t.sel === String(j === i) && t.ti === (j === i ? 0 : -1)) || panel.id !== `dash-panel-${KEYS[i]}` || panel.lb !== `dash-tab-${KEYS[i]}`) bad.aria.push(`${KEYS[i]}: ${JSON.stringify(a)} ${JSON.stringify(panel)}`);
+      if (lang === 'en' && /[\u0E00-\u0E7F]/.test(await pg.getByRole('tabpanel').innerText())) bad.thai.push(KEYS[i]);
+    }
+    check(`G1 ${role}: <h2> is "${H}" on all 6 pages and no heading says "Dashboard ภาพรวม"`, bad.h.length === 0, bad.h.join(' | '));
+    check(`G1 ${role}: d_page URL values unchanged (Overview writes none, the others overview/pipeline/drill/aging/workload/quality)`, bad.url.length === 0, bad.url.join(' | '));
+    check(`G1 ${role}: ARIA tablist/tab/tabpanel, aria-selected, aria-controls, roving tabindex unchanged on all 6 pages`, bad.aria.length === 0, bad.aria.join(' | '));
+    if (lang === 'en') check(`G1 ${role}: no Thai text on any of the 6 pages`, bad.thai.length === 0, bad.thai.join(','));
+    await tabs.nth(0).click(); await tabs.nth(0).focus(); const sel = async () => (await tabs.evaluateAll(ts => ts.findIndex(t => t.getAttribute('aria-selected') === 'true')));
+    const seq = []; for (const k of ['ArrowRight', 'End', 'ArrowRight', 'Home', 'ArrowLeft']) { await pg.keyboard.press(k); await pg.waitForTimeout(80); seq.push(await sel()); }
+    check(`G1 ${role}: keyboard ArrowRight / End / wrap / Home / ArrowLeft-wrap = 1,5,0,0,5`, JSON.stringify(seq) === JSON.stringify([1, 5, 0, 0, 5]), JSON.stringify(seq));
+    const foc = await pg.evaluate(() => { const e = document.activeElement, c = getComputedStyle(e); return { role: e.getAttribute('role'), vis: e.matches(':focus-visible'), outline: c.outlineStyle + ' ' + c.outlineWidth, shadow: c.boxShadow }; });
+    check(`G1 ${role}: focus stays on the selected tab and is visible (outline or ring)`, foc.role === 'tab' && foc.vis && (!/^none/.test(foc.outline) || foc.shadow !== 'none'), JSON.stringify(foc));
+    await pg.close();
+  }
   // (b) menu by role
-  { const pg = await open(b, 'HR_STORE'); await pg.waitForSelector('nav'); check('HR_STORE: no Dashboard menu', (await pg.getByRole('button', { name: /Dashboard/ }).count()) === 0 && (await pg.locator('nav button').count()) >= 1); await pg.close(); }
-  { const pg = await open(b, 'AREA_HR'); await pg.waitForSelector('nav'); check('AREA_HR: sees the Dashboard menu', (await pg.getByRole('button', { name: /^Dashboard/ }).count()) === 1); await pg.close(); }
-  for (const role of ['ADMIN', 'EXEC']) { const pg = await open(b, role); await pg.waitForSelector('nav'); check(`${role}: sees the Dashboard menu`, (await pg.getByRole('button', { name: /^Dashboard/ }).count()) === 1); await pg.close(); }
+  { const pg = await open(b, 'HR_STORE'); await pg.waitForSelector('nav'); check('HR_STORE: no Dashboard menu', (await pg.getByRole('button', { name: /Dashboard|แดชบอร์ด/ }).count()) === 0 && (await pg.locator('nav button').count()) >= 1); await pg.close(); }
+  { const pg = await open(b, 'AREA_HR'); await pg.waitForSelector('nav'); check('AREA_HR: sees the Dashboard menu', (await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).count()) === 1); await pg.close(); }
+  for (const role of ['ADMIN', 'EXEC']) { const pg = await open(b, role); await pg.waitForSelector('nav'); check(`${role}: sees the Dashboard menu`, (await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).count()) === 1); await pg.close(); }
   // (c) plans: 5 open groups that add up to open; closed kept apart
   for (const [role, lang] of [['TA', 'en'], ['AREA_HR', 'th']]) {
     const pg = await open(b, role); await toDash(pg, role); await pg.waitForSelector('[data-testid=plan-strip]');
@@ -73,7 +105,7 @@ const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 
     check('TA: Region bars are sorted from most to least', reg.length === 4 && reg.every((x, i) => i === 0 || reg[i - 1].v >= x.v), JSON.stringify(reg));
     await pg.locator('button', { hasText: /^South/ }).first().click(); await pg.waitForTimeout(150); check('TA: a Region bar still opens the list (region filter)', /region=South/.test(pg.url()), pg.url()); void card; await pg.close(); }
   // (d) four card states
-  { const pg = await open(b, 'TA', { kpiDelay: 700 }); await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('[aria-busy=true]', { timeout: 3000 });
+  { const pg = await open(b, 'TA', { kpiDelay: 700 }); await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).click(); await pg.waitForSelector('[aria-busy=true]', { timeout: 3000 });
     const t = await pg.locator('main').innerText(); check('state loading: skeletons, no number is shown (no 0, no 323)', (await pg.locator('[aria-busy=true]').count()) >= 1 && !/\b0\b/.test(t) && !t.includes('323'), t.replace(/\s+/g, ' ').slice(0, 120));
     await pg.waitForSelector('.tile[data-state=ok]'); await pg.close(); }
   { const pg = await open(b, 'TA', { k: kpi({ total: 0, open: 0, dq_rows: 0, dq_rate: 0, by_plan: { 'External Recruit': 0, 'Internal Promote': 0, 'Internal Transfer': 0, Hold: 0, __none__: 0, __closed__: 0 }, by_region: {} }) }); await toDash(pg, 'TA'); await pg.waitForSelector('.tile');

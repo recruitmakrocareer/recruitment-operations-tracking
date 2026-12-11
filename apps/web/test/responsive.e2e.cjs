@@ -156,7 +156,7 @@ async function run(role, perms, w) {
     }
     if (mobile && role === 'ADMIN') { await pg.getByRole('button', { name: /^\+ Add position$/ }).click(); await pg.waitForSelector('.drawer', { timeout: 3000 }); await pg.waitForTimeout(300); await audit('add-position form'); await snap('add-position', false); await closeDrawer(); }
     if (role !== 'HR_STORE') {
-      await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('.tile', { timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(500); await audit('dashboard'); await snap('dashboard', true);
+      await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).click(); await pg.waitForSelector('.tile', { timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(500); await audit('dashboard'); await snap('dashboard', true);
       // C3: with the page at the very top, the first card must start below the sticky header (nothing hidden)
       const hid = await pg.evaluate(() => { window.scrollTo(0, 0); const h = document.querySelector('header'); const t = document.querySelector('.tile'); if (!h || !t) return 'no header/tile'; const hb = h.getBoundingClientRect().bottom, tb = t.getBoundingClientRect().top; return tb >= hb - 1 ? 'ok' : `first card top ${Math.round(tb)} < header bottom ${Math.round(hb)}`; });
       log(hid === 'ok', 'dashboard: at scroll 0 the first card is not covered by the header', hid);

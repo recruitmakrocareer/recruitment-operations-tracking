@@ -32,7 +32,7 @@ async function open(b, role, { vp = { width: 1440, height: 900 }, lk, url = '/',
     return j({ rows: [] }); });
   await pg.goto('http://localhost:4173' + url); return pg;
 }
-const toDash = async (pg) => { await pg.getByRole('button', { name: /^(Dashboard|ภาพรวม|Dashboard)/ }).first().click(); await pg.waitForSelector('[data-testid=dash-filters]'); };
+const toDash = async (pg) => { await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด|ภาพรวม)/ }).first().click(); await pg.waitForSelector('[data-testid=dash-filters]'); };
 const pick = async (pg, field, value, { en = true } = {}) => {
   await pg.getByRole('button', { name: en ? 'Add filter' : 'เพิ่มตัวกรอง' }).click();
   await pg.getByRole('menuitem', { name: new RegExp(`^${field}`) }).click(); await pg.getByRole('menuitemradio', { name: value }).click();
@@ -125,7 +125,7 @@ const tileText = async (pg, re) => (await pg.locator('.tile', { hasText: re }).f
     // a drill-down keeps the Dashboard filters
     await pg.locator('.tile', { hasText: /Open positions/ }).first().click(); await pg.waitForTimeout(250);
     check('ADMIN: a card opens the list with the same Region / Store (list filters)', /region=North/.test(pg.url()) && /store=001/.test(pg.url()) && /open=1/.test(pg.url()), pg.url());
-    await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('.tile[data-state=ok]');
+    await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).click(); await pg.waitForSelector('.tile[data-state=ok]');
     check('ADMIN: back on the Dashboard the filters are still there (memory, no localStorage)', (await pg.locator('[data-testid=dash-filters] [role=listitem]').count()) === 2 && /d_region=North/.test(pg.url()), pg.url());
     await pg.close(); }
   // 7) HR_STORE still has no Dashboard (even from a link)
@@ -134,7 +134,7 @@ const tileText = async (pg, re) => (await pg.locator('.tile', { hasText: re }).f
     await pg.close(); }
   // 8) responsive: 375 folds into a panel, 768 shows the bar; no horizontal overflow; tap targets >= 24
   for (const w of [375, 768]) for (const role of ['ADMIN', 'AREA_HR']) {
-    const pg = await open(b, role, { vp: { width: w, height: 900 } }); await pg.getByRole('button', { name: /^Dashboard/ }).first().click().catch(async () => { await pg.getByRole('button', { name: /^Dashboard/ }).click(); }); await pg.waitForSelector('.tile[data-state=ok]');
+    const pg = await open(b, role, { vp: { width: w, height: 900 } }); await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).first().click().catch(async () => { await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).click(); }); await pg.waitForSelector('.tile[data-state=ok]');
     const toggle = pg.getByTestId('dash-filters-toggle'); const visible = await toggle.isVisible(); const add = pg.getByRole('button', { name: role === 'ADMIN' ? 'Add filter' : 'เพิ่มตัวกรอง' });
     if (w === 375) {
       check(`${role}@${w}: the filter bar is folded (toggle shown, "Add filter" hidden)`, visible && !(await add.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'false');

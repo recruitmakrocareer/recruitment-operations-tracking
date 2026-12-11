@@ -32,8 +32,9 @@ async function open(b, role, { vp = { width: 1440, height: 900 }, url = '/', kpi
     return j({ rows: [] }); });
   await pg.goto('http://localhost:4173' + url); return pg;
 }
-const toDash = async (pg) => { await pg.getByRole('button', { name: /^Dashboard/ }).first().click(); await pg.waitForSelector('[data-testid=dash-filters]'); };
-const tabOf = (pg, name) => pg.getByRole('tab', { name, exact: true });
+const toDash = async (pg) => { await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).first().click(); await pg.waitForSelector('[data-testid=dash-filters]'); };
+const TH_TAB = { Overview: 'ภาพรวม', Pipeline: 'ความคืบหน้าการสรรหา', 'Drill Down': 'รายละเอียดตำแหน่งงาน', Aging: 'ระยะเวลาตำแหน่งว่าง', Workload: 'ภาระงานสรรหา', 'Data Quality': 'คุณภาพข้อมูล' };   // Gate 1: the tab names in Thai
+const tabOf = (pg, name) => pg.getByRole('tab', { name, exact: true }).or(pg.getByRole('tab', { name: TH_TAB[name] ?? name, exact: true }));
 const pick = async (pg, field, value, th = false) => { await pg.getByRole('button', { name: th ? 'เพิ่มตัวกรอง' : 'Add filter' }).click(); await pg.getByRole('menuitem', { name: new RegExp(`^${field}`) }).click(); await pg.getByRole('menuitemradio', { name: value }).click(); };
 const bars = (pg, testid) => pg.locator(`[data-testid=${testid}] button.w-full`);
 const barLabels = (pg, testid) => pg.locator(`[data-testid=${testid}] button.w-full em`).evaluateAll(es => es.map(e => ({ text: e.textContent.trim(), title: e.getAttribute('title') ?? '' })));
@@ -47,7 +48,7 @@ const ROLES = [['ADMIN', false], ['TA', false], ['EXEC', false], ['AREA_HR', tru
     const pg = await open(b, role); if (role === 'AREA_HR') await pg.getByRole('button', { name: '001 ลาดพร้าว' }).click().catch(() => {});
     await toDash(pg); await tabOf(pg, 'Pipeline').click(); await pg.waitForSelector('[data-testid=pipeline-page]');
     const ext = await barLabels(pg, 'pipeline-page'); const txt = ext.map(x => x.text);
-    const want = thai ? ['ยังไม่ระบุสถานะ', 'กำลังสรรหา', 'คัดกรองใบสมัคร', 'สัมภาษณ์', 'เสนอจ้าง', 'เตรียมเริ่มงาน', 'In Progress', 'Done (รอมีผล)', 'Done'] : ['No status yet', 'Recruiting', 'Review CV', 'Interview', 'Hiring', 'Onboarding', 'In Progress', 'Done (pending effective date)', 'Done'];
+    const want = thai ? ['ยังไม่ระบุสถานะ', 'กำลังสรรหา', 'คัดกรองใบสมัคร', 'สัมภาษณ์', 'เสนอจ้าง', 'เตรียมเริ่มงาน', 'อยู่ระหว่างดำเนินการ', 'เสร็จสิ้น (รอมีผล)', 'เสร็จสิ้น'] : ['No status yet', 'Recruiting', 'Review CV', 'Interview', 'Hiring', 'Onboarding', 'In Progress', 'Done (pending effective date)', 'Done'];
     check(`${role}: Pipeline shows all 6 external + 3 internal stages in the viewer's language`, JSON.stringify(txt) === JSON.stringify(want), JSON.stringify(txt));
     check(`${role}: no "EN · TH" mixed label on a pipeline line`, !txt.some(x => x.includes(' · ')));
     if (!thai) check(`${role}: English UI has no Thai text on the Pipeline page`, !THAI.test(await pg.getByTestId('pipeline-page').innerText()), (await pg.getByTestId('pipeline-page').innerText()).match(THAI)?.[0] ?? '');
@@ -111,7 +112,7 @@ const ROLES = [['ADMIN', false], ['TA', false], ['EXEC', false], ['AREA_HR', tru
     check('clicking a tab writes d_page', new URL(pg.url()).searchParams.get('d_page') === 'aging', pg.url());
     await tabOf(pg, 'Overview').click(); await pg.waitForSelector('.tile[data-state=ok]');
     check('back to Overview: d_page is removed', !new URL(pg.url()).searchParams.has('d_page'), pg.url());
-    await tabOf(pg, 'Aging').click(); await pg.getByRole('button', { name: /^Vacancies/ }).first().click(); await pg.getByRole('button', { name: /^Dashboard/ }).first().click(); await pg.waitForSelector('[data-testid=aging-page]');
+    await tabOf(pg, 'Aging').click(); await pg.getByRole('button', { name: /^Vacancies/ }).first().click(); await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).first().click(); await pg.waitForSelector('[data-testid=aging-page]');
     check('list -> Dashboard again: the page is remembered in memory', (await tabOf(pg, 'Aging').getAttribute('aria-selected')) === 'true'); await pg.close(); }
   // (6) the old request is aborted when the filters change on a non-Overview page
   { const pg = await open(b, 'TA', { url: '/?d_page=pipeline', kpiDelay: { North: 1200 } }); await pg.waitForSelector('[data-testid=pipeline-page]');
@@ -121,7 +122,7 @@ const ROLES = [['ADMIN', false], ['TA', false], ['EXEC', false], ['AREA_HR', tru
     check('the slow North answer never replaces the South screen', JSON.stringify(await barValues(pg, 'pipeline-page')) === JSON.stringify([100, 200, 300, 400, 500, 600, 700, 800, 900]), JSON.stringify(await barValues(pg, 'pipeline-page')));
     check('the old North request was aborted', pg.log.aborted.includes('region=North'), JSON.stringify(pg.log.aborted)); await pg.close(); }
   // (7) Workload: scope note for AREA_HR only
-  { const pg = await open(b, 'AREA_HR', { url: '/?d_page=workload' }); await pg.getByRole('button', { name: '001 ลาดพร้าว' }).click().catch(() => {}); await pg.getByRole('button', { name: /^Dashboard/ }).first().click().catch(() => {}); await pg.waitForSelector('[data-testid=workload-page]');
+  { const pg = await open(b, 'AREA_HR', { url: '/?d_page=workload' }); await pg.getByRole('button', { name: '001 ลาดพร้าว' }).click().catch(() => {}); await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).first().click().catch(() => {}); await pg.waitForSelector('[data-testid=workload-page]');
     const note = pg.getByTestId('workload-scope'); check('AREA_HR: Workload says only work inside their own scope is shown (Thai first)', (await note.count()) === 1 && (await note.innerText()).includes('แสดงเฉพาะงานในขอบเขตสาขาของคุณ') && (await note.getAttribute('title')).includes('Shows only')); await pg.close(); }
   for (const role of ['ADMIN', 'TA', 'EXEC']) { const pg = await open(b, role, { url: '/?d_page=workload' }); await pg.waitForSelector('[data-testid=workload-page]'); check(`${role}: no AREA_HR scope note`, (await pg.getByTestId('workload-scope').count()) === 0); await pg.close(); }
   // (8) 375 / 768: no horizontal overflow, bar buttons >= 24px tall, on the new pages

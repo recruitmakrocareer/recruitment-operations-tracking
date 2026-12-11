@@ -65,7 +65,7 @@ let failed = 0; const check = (n, ok) => { console.log(ok ? 'ok  ' : 'FAIL', n);
       if (u.pathname.endsWith('/events')) return r.abort(); if (u.pathname === '/api/me') return j({ email: 'u@x.co', name: role, role, editable: [], ...perms, stores: null, can_void: true });
       if (u.pathname === '/api/lookups') return j(lk); if (u.pathname === '/api/kpi') return j(kpi); if (u.pathname === '/api/budget/summary') return j(bud); if (u.pathname === '/api/admin/voids') return j(payload);
       if (u.pathname === '/api/vacancies') return j({ rows: [] }); return j({ rows: [] }); });
-    await pg.goto('http://localhost:4173/'); await pg.getByRole('button', { name: /^Dashboard/ }).click(); await pg.waitForSelector('.tile');
+    await pg.goto('http://localhost:4173/'); await pg.getByRole('button', { name: /^(Dashboard|แดชบอร์ด)/ }).click(); await pg.waitForSelector('.tile');
     const card = pg.locator('.card', { hasText: X.card }); await card.waitFor();
     const t = await card.innerText();
     if (!withData) check(`${role}: Dashboard card shows the empty state`, t.includes(X.empty) && (await card.locator('[role=status]').count()) === 1);
