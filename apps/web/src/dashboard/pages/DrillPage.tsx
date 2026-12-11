@@ -44,6 +44,6 @@ export function DrillPage() {
     {st.status === 'error' ? <EmptyState kind="error" message={<>{D.loadError}<br /><small data-testid="dash-error-detail">{st.message}</small></>} onRetry={d.reload} />
       : !ready ? <div aria-busy="true" data-testid="dash-loading"><SkeletonTable cols={7} /></div>
       : ready.rows.length === 0 ? <EmptyState kind="filtered" message={D.empty} onClear={d.filtered ? () => d.setFilters({ ...EMPTY_DASH_FILTERS }) : undefined}>{d.filtered && <small>{T.dash.fbar.emptyHint}</small>}</EmptyState>
-      : <DataGrid label={T.grid.listLabel} rows={sortRows(ready.rows, sort)} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols} />}
+      : <DataGrid label={T.grid.listLabel} rows={sortRows(ready.rows, sort, { storeBy: 'code' })} getKey={r => r.row_key ?? String(r.vacancy_id)} sort={sort} onSort={toggleSort} columns={cols} />}
   </div>;
 }

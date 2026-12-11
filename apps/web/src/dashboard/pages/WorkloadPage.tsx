@@ -27,7 +27,7 @@ export function WorkloadPage() {
   return <DashGate>{({ kpi }) => {
     const rows = ((kpi.workload ?? []) as WlRow[]).map(w => ({ ...w, aging_n: w.aging_n ?? 0 }));
     const cols: GridColumn<WlRow>[] = [
-      { id: 'recruiter', header: T.grid.recruiter.head, tip: T.grid.recruiter.tip, sortKey: 'recruiter', width: '44%', cell: r => <><button type="button" className="inline-flex min-h-6 items-center border-0 bg-transparent p-0 text-left font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40" title={T.common.clickToOpen}
+      { id: 'recruiter', header: T.grid.recruiter.head, tip: T.grid.recruiter.tip, sortKey: 'recruiter', width: '44%', cell: r => <><button type="button" className="inline-flex min-h-6 cursor-pointer items-center border-0 bg-transparent p-0 text-left font-normal text-inherit underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40" title={T.common.clickToOpen}
         onClick={() => d.drill(new URLSearchParams({ open: '1', recruiter: r.recruiter ?? NONE }).toString())}>{r.recruiter ?? T.dash.noRecruiterBar}</button>{r.unlisted && <Unlisted />}</>  },
       { id: 'open', header: W.colOpen, sortKey: 'open', align: 'right', width: '20%', cell: r => r.open },
       { id: 'avg', header: W.colAvg, sortKey: 'avg', align: 'right', width: '18%', cell: r => (r.avg_aging === null ? <span title={W.none}>-</span> : r.avg_aging) },

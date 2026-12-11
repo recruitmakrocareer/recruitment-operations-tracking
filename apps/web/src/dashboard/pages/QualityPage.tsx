@@ -50,7 +50,7 @@ export function QualityPage() {
   ];
   const sorted = (rows: Row[]) => (sort.key === 'issues'
     ? [...rows].sort((a, b) => (sort.dir === 'desc' ? -1 : 1) * issuesOf(a).map(i => issueLabel(i.code)).join('|').localeCompare(issuesOf(b).map(i => issueLabel(i.code)).join('|'), undefined, { numeric: true }))
-    : sortRows(rows, sort));
+    : sortRows(rows, sort, { storeBy: 'code' }));
 
   return <div data-testid="quality-page"><DashGate keepEmpty>{({ kpi }) => {
     // a usable number is a finite JS number: a missing / null / text total is NOT 0 (it would read as "no positions" or as an all-clear)
