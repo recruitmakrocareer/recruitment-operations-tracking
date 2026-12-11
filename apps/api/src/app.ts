@@ -653,7 +653,8 @@ export async function createApp(): Promise<FastifyInstance> {
     // A status that does not fit the plan (DQ "สถานะไม่ตรงกับ Plan") is left out, so every number equals its drill-down list.
     const internalRows = rows.filter(r => statusGroup(r.fulfillment_plan) === 'internal');
     const pipeline_internal = ordered(['In Progress', 'Done (รอมีผล)', 'Done'], r => (r.recruitment_status === 'In Progress' ? 'In Progress' : isInternalDone(r.recruitment_status) ? (r.closed_at ? 'Done' : 'Done (รอมีผล)') : ''), internalRows);
-    // Time to Fill: average days from recruiting_started_at to closed_at over every closed cycle (history included)
+    // Time to Fill: average days from recruiting_started_at to closed_at over the closed cycles that HAVE a recruiting_started_at (history included), not voided and not test;
+    // a reopened vacancy counts each of its eligible cycles separately. Limited by the user's store scope (scopeSql) and the Region / Store / Department filters (dimFilters).
     const ttfSql = (rq: sql.Request, select: string, tail = '') => rq.query(`SELECT ${select}
       FROM vm.vacancy_cycle cy JOIN vm.vacancy v ON v.vacancy_id = cy.vacancy_id JOIN core.store s ON s.store_code = v.store_code
       WHERE cy.closed_at IS NOT NULL AND cy.voided_at IS NULL AND cy.is_test = 0 AND cy.recruiting_started_at IS NOT NULL AND ${[scopeSql(p, rq), ...dimFilters(rq, f)].join(' AND ')} ${tail}`);
