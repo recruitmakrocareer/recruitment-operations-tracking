@@ -106,7 +106,8 @@ test('d_page: known pages are kept, an unknown / repeated / empty value or a rol
   for (const bad of ['?d_page=bogus', '?d_page=', '?d_page=PIPELINE', '?d_page=pipeline&d_page=aging', '?page=pipeline', '']) assert.equal(parseDashPage(bad, 'TA'), 'overview', bad);
   assert.equal(parseDashPage('?d_page=pipeline', 'HR_STORE'), 'overview'); assert.equal(parseDashPage('?d_page=pipeline', 'AREA_HR'), 'pipeline');
   assert.equal(urlWantsDashboard('?d_page=aging'), true); assert.equal(urlWantsDashboard('?page=aging'), false);
-  assert.deepEqual([...BUILT_PAGES], ['overview', 'pipeline', 'drill', 'aging', 'workload']);
+  assert.deepEqual([...BUILT_PAGES], ['overview', 'pipeline', 'drill', 'aging', 'workload', 'quality']);
+  assert.deepEqual([...BUILT_PAGES], [...DASH_PAGES]); // every tab is a real page: no placeholder left
 });
 test('DQ text says the denominator is every position including closed ones, in both languages (never "of open positions")', () => {
   assert.ok(/including closed ones/.test(KPI.dq.en) && /รวมตำแหน่งที่ปิดแล้ว/.test(KPI.dq.th));

@@ -231,6 +231,27 @@ export const TB = {
       empty: p('ไม่มีตำแหน่งตามตัวกรองที่เลือก', 'No positions for the selected filters'),
       loadError: p('โหลดรายการตำแหน่งไม่สำเร็จ กรุณาลองใหม่', 'Could not load the positions. Please try again'),
     },
+    /** C3c: Data Quality page (KPI cards from /api/kpi + a table of the positions behind dq_rows from /api/vacancies?open=1) */
+    quality: {
+      title: p('คุณภาพข้อมูล', 'Data Quality'),
+      cardCount: p('ตำแหน่งที่พบปัญหาข้อมูล', 'Positions with data issues'), cardRate: p('อัตราตำแหน่งที่พบปัญหาข้อมูล', 'Data issue rate'),
+      basis: p('คำนวณจากตำแหน่งทั้งหมดภายใต้ขอบเขตและตัวกรองที่เลือก รวมตำแหน่งที่ปิดแล้ว', 'Calculated across all positions within the selected scope, including closed positions.'),
+      table: p('รายการที่ต้องตรวจสอบ', 'Positions requiring attention'), colIssues: p('ปัญหาข้อมูล', 'Data issues'),
+      otherIssue: p('ปัญหาข้อมูลอื่น', 'Other data issue'),
+      breakdownTitle: p('แยกตามประเภทปัญหา', 'Breakdown by issue type'), breakdownNote: p('ยังไม่มีการแยกตามประเภทปัญหา', 'A breakdown by issue type is not available yet'),
+      positive: p('ไม่พบตำแหน่งที่มีปัญหาข้อมูลภายใต้ตัวกรองที่เลือก', 'No positions with data issues under the selected filters.'),
+      noPositions: p('ไม่มีตำแหน่งภายใต้ตัวกรองที่เลือก จึงยังไม่มีข้อมูลให้ตรวจสอบ', 'There are no positions under the selected filters, so there is nothing to assess.'),
+      /** the sentence every truncated / incomplete warning carries: the table is sorted on the loaded records only */
+      sortNote: p('การเรียงลำดับมีผลเฉพาะรายการที่แสดงอยู่', 'Sorting applies only to the loaded records.'),
+      truncated: (shown: number, total: number) => p(`แสดง ${shown.toLocaleString('th-TH')} จาก ${total.toLocaleString('th-TH')} ตำแหน่งที่พบปัญหาข้อมูล รายการต้นทางมีจำนวนจำกัด การเรียงลำดับมีผลเฉพาะรายการที่แสดงอยู่ กรุณาปรับตัวกรองเพื่อจำกัดขอบเขตข้อมูล`, `Showing ${shown.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} positions with data issues. The source list is limited. Sorting applies only to the loaded records. Refine your filters to narrow the results.`),
+      /** truncated, but the counts cannot be compared (loaded issue rows exceed the KPI, or both are 0): neutral, never "Showing 0 of 0", never an all-clear */
+      incomplete: p('รายการอาจไม่ครบ เนื่องจากรายการต้นทางมีจำนวนจำกัด การเรียงลำดับมีผลเฉพาะรายการที่แสดงอยู่ กรุณาปรับตัวกรองเพื่อจำกัดขอบเขตข้อมูล', 'The list may be incomplete because the source list is limited. Sorting applies only to the loaded records. Refine your filters to narrow the results.'),
+      /** the summary has no usable total / dq_rows (for example a store outside the user's scope): nothing can be confirmed */
+      insufficient: p('ข้อมูลสรุปของขอบเขตที่เลือกไม่ครบ จึงยืนยันไม่ได้ว่ารายการครบถ้วน กรุณากดรีเฟรชหรือปรับตัวกรอง', 'The summary figures are not available for the selected scope, so the list cannot be confirmed as complete. Use Refresh or adjust the filters.'),
+      mismatch: p('จำนวนในตารางอาจไม่ตรงกับตัวเลขสรุปด้านบน ข้อมูลอาจเปลี่ยนระหว่างการโหลด หรือรายการอาจไม่ครบ กรุณากดรีเฟรชเพื่อโหลดใหม่', 'The table may not match the summary figures above. The data may have changed while loading, or the list may be incomplete. Use Refresh to reload.'),
+      loading: p('กำลังโหลดรายการที่ต้องตรวจสอบ', 'Loading positions requiring attention'),
+      loadError: p('โหลดรายการที่ต้องตรวจสอบไม่สำเร็จ กรุณาลองใหม่', 'Could not load the positions requiring attention. Please try again'),
+    },
     workload: {
       colOpen: p('ตำแหน่งที่ยังเปิด (รายการ)', 'Open positions (records)'), colAvg: p('อายุเฉลี่ย (วัน)', 'Average age (days)'), colCycles: p('จำนวนรอบที่ใช้คำนวณ', 'Cycles counted'),
       none: p('ยังไม่มีตำแหน่งที่เริ่มสรรหา', 'No position started yet'), label: p('Workload ตาม Recruiter', 'Workload by Recruiter'),

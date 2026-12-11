@@ -8,13 +8,14 @@ import { EMPTY_DASH_FILTERS } from './filters';
 import { useDash } from './DashContext';
 
 /** `kpi` = /api/kpi; `bud` = /api/budget/summary (only on the Overview, null elsewhere) */
-export function DashGate({ children }: { children: (d: { kpi: Row; bud: Row | null; at: Date }) => ReactNode }) {
+/** `keepEmpty`: the page decides what zero positions mean (Data Quality needs its own list to tell "nothing to assess" from a failed load), so the generic filtered-empty state is skipped */
+export function DashGate({ children, keepEmpty = false }: { children: (d: { kpi: Row; bud: Row | null; at: Date }) => ReactNode; keepEmpty?: boolean }) {
   const d = useDash(); const { st, options, qs, filtered } = d; const overview = d.page === 'overview';
   if (!options || st.status === 'idle' || st.status === 'loading' || st.qs !== qs || (st.status === 'ready' && overview && !st.bud))
     return <div aria-busy="true" data-testid="dash-loading"><SkeletonCards n={5} /><SkeletonCards n={4} /></div>;
   if (st.status === 'error') return <EmptyState kind="error" message={<>{T.dash.loadError}<br /><small data-testid="dash-error-detail">{st.message}</small></>} onRetry={d.reload} />;
   const { kpi, bud } = st;
-  if (filtered && kpi.total === 0 && (!overview || (bud?.budget_hc ?? 0) === 0))
+  if (!keepEmpty && filtered && kpi.total === 0 && (!overview || (bud?.budget_hc ?? 0) === 0))
     return <EmptyState kind="filtered" message={T.dash.fbar.empty} onClear={() => d.setFilters({ ...EMPTY_DASH_FILTERS })}><small>{T.dash.fbar.emptyHint}</small></EmptyState>;
   const sc = biParts(KPI.scope(d.me.stores === null, filtered));
   return <>

@@ -5,10 +5,10 @@ import type { Me } from '../api';
 export const DASHBOARD_ROLES: readonly string[] = ['ADMIN', 'TA', 'EXEC', 'AREA_HR'];
 export const hasDashboard = (me: Pick<Me, 'role'>) => DASHBOARD_ROLES.includes(me.role);
 
-/** the six pages of the Dashboard (built: Overview, Pipeline, Drill Down, Aging and Workload; Data Quality comes later) */
+/** the six pages of the Dashboard (all built: Overview, Pipeline, Drill Down, Aging, Workload and Data Quality) */
 export const DASH_PAGES = ['overview', 'pipeline', 'drill', 'aging', 'workload', 'quality'] as const;
 export type DashPage = (typeof DASH_PAGES)[number];
-export const BUILT_PAGES: readonly DashPage[] = ['overview', 'pipeline', 'drill', 'aging', 'workload'];
+export const BUILT_PAGES: readonly DashPage[] = ['overview', 'pipeline', 'drill', 'aging', 'workload', 'quality'];
 
 /** the page is kept in the page URL as d_page (same prefix as the filters); the Overview is the default and is not written */
 export const PAGE_URL_KEY = 'd_page';
