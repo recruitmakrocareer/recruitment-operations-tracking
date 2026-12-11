@@ -28,7 +28,7 @@ const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 
 
 (async () => {
   const b = await chromium.launch();
-  // (a) six pages, switched by role=tab buttons; Overview, Pipeline, Aging and Workload are built (C3a)
+  // (a) six pages, switched by role=tab buttons; Overview, Pipeline, Drill Down, Aging and Workload are built (C3a / C3b)
   for (const [role, lang] of [['TA', 'en'], ['AREA_HR', 'th']]) {
     const pg = await open(b, role); await toDash(pg, role); await pg.waitForSelector('.tile');
     const tabs = pg.getByRole('tab'); check(`${role}: Dashboard has exactly 6 tabs in a tablist`, (await tabs.count()) === 6 && (await pg.getByRole('tablist').count()) === 1);
@@ -37,10 +37,10 @@ const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 
     for (let i = 1; i < 6; i++) {
       await tabs.nth(i).click(); await pg.waitForTimeout(60);
       const sel = await tabs.evaluateAll(ts => ts.map(t => t.getAttribute('aria-selected')));
-      const dev = lang === 'en' ? 'Under development' : 'กำลังพัฒนา'; const placeholder = i === 2 || i === 5; // Drill Down and Data Quality are not built yet (C3b / C3c)
+      const dev = lang === 'en' ? 'Under development' : 'กำลังพัฒนา'; const placeholder = i === 5; // only Data Quality is not built yet (C3c)
       if (placeholder) { const panel = await pg.getByRole('tabpanel').innerText();
         check(`${role}: tab ${i + 1} is the only selected one and its panel says "${dev}"`, sel.filter(x => x === 'true').length === 1 && sel[i] === 'true' && panel.includes(dev) && (await pg.locator('.tile').count()) === 0); }
-      else { await pg.waitForSelector(`[data-testid=${['', 'pipeline', '', 'aging', 'workload'][i]}-page]`); const panel = await pg.getByRole('tabpanel').innerText();
+      else { await pg.waitForSelector(`[data-testid=${['', 'pipeline', 'drill', 'aging', 'workload'][i]}-page]`); const panel = await pg.getByRole('tabpanel').innerText();
         check(`${role}: tab ${i + 1} is built: the only selected one, its page shows and does not say "${dev}"`, sel.filter(x => x === 'true').length === 1 && sel[i] === 'true' && !panel.includes(dev)); }
     }
     await tabs.nth(0).click(); await pg.keyboard.press('ArrowRight'); check(`${role}: ArrowRight moves to the next tab`, (await tabs.nth(1).getAttribute('aria-selected')) === 'true');
@@ -108,7 +108,7 @@ const PAGES = { en: ['Overview', 'Pipeline', 'Drill Down', 'Aging', 'Workload', 
   // (f) language by role
   { const pg = await open(b, 'TA', { k: kpi({ aging: {}, pipeline: {}, by_region: { East: 20 } }) }); await toDash(pg, 'TA'); await pg.waitForSelector('.tile'); const t = await pg.locator('main').innerText();
     check('TA (English reader): no Thai text anywhere on the Overview', !THAI.test(t), (t.match(/[฀-๿][^\n]{0,30}/) ?? [''])[0]);
-    for (const i of [1, 3, 5]) { await pg.getByRole('tab').nth(i).click(); check(`TA: placeholder page ${i + 1} has no Thai`, !THAI.test(await pg.locator('main').innerText())); } await pg.close(); }
+    for (const i of [1, 3, 5]) { await pg.getByRole('tab').nth(i).click(); check(`TA: page ${i + 1} (Pipeline, Aging, Data Quality placeholder) has no Thai`, !THAI.test(await pg.locator('main').innerText())); } await pg.close(); }
   { const pg = await open(b, 'AREA_HR'); await toDash(pg, 'AREA_HR'); await pg.waitForSelector('.tile'); const t = await pg.locator('main').innerText();
     check('AREA_HR (Thai reader): Thai main text on the cards and the plan strip', /ตำแหน่งในระบบ/.test(t) && /แยกตามแผนการเติมอัตรา/.test(t) && /ตำแหน่งที่ปิดแล้ว/.test(t)); await pg.close(); }
   // (g) 375 px

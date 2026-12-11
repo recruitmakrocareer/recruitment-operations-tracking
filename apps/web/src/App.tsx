@@ -27,6 +27,7 @@ import { CheckCircle2, Download, Info, Loader2 } from 'lucide-react';
 import { InfoTip } from '@/components/ui/tooltip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { Unlisted } from '@/components/Unlisted';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { DataGrid, type GridColumn } from './components/DataGrid';
@@ -97,7 +98,6 @@ function ComboSelect({ value, options, onChange }: { value: string; options: str
     {isOther && <input style={{ marginTop: 6 }} autoFocus={other && value === ''} value={value} maxLength={80} placeholder={T.common.typeOwn} onChange={e => onChange(e.target.value)} />}
   </>;
 }
-const Unlisted = () => <Badge variant="warning-light" size="sm" className="ml-1.5" title={T.common.notListedHint}>{T.common.notListed}</Badge>;
 
 /** in-page confirmation (replaces window.confirm): resolves true when the user confirms, false on cancel / Esc / click outside */
 const ConfirmCtx = createContext<(o: ConfirmOpts) => Promise<boolean>>(async () => false);

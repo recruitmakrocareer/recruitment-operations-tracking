@@ -223,6 +223,18 @@ export const TB = {
       cycles: (n: number) => p(`${n} รอบที่ปิดแล้ว`, `${n} closed cycles`), none: p('ยังไม่มีรอบที่ปิด', 'No closed cycle yet'),
       note: p('Hold และตำแหน่งที่ยังไม่ระบุแผนไม่รวมใน 2 กลุ่มนี้ จึงอาจน้อยกว่าค่าเฉลี่ยรวม', 'Hold and positions without a plan are not in these two groups, so they can add up to less than the overall average'),
     },
+    /** C3b: Drill Down page (a flat table of /api/vacancies with the Dashboard filters) and the Workload table */
+    drill: {
+      view: p('มุมมองตำแหน่ง', 'Position view'), openOnly: p('เฉพาะที่ยังเปิด', 'Open only'), all: p('ทั้งหมด (เปิด + ปิดแล้ว)', 'All (open + closed)'),
+      count: (n: number) => p(`${n.toLocaleString('th-TH')} รายการ`, `${n.toLocaleString('en-US')} records`),
+      truncated: (shown: number, total: number) => p(`แสดง ${shown.toLocaleString('th-TH')} จาก ${total.toLocaleString('th-TH')} รายการ การเรียงลำดับมีผลเฉพาะรายการที่แสดงอยู่ กรุณาปรับตัวกรองเพื่อจำกัดขอบเขตข้อมูล`, `Showing ${shown.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} records. Sorting applies only to the loaded records. Refine your filters to narrow the results.`),
+      empty: p('ไม่มีตำแหน่งตามตัวกรองที่เลือก', 'No positions for the selected filters'),
+      loadError: p('โหลดรายการตำแหน่งไม่สำเร็จ กรุณาลองใหม่', 'Could not load the positions. Please try again'),
+    },
+    workload: {
+      colOpen: p('ตำแหน่งที่ยังเปิด (รายการ)', 'Open positions (records)'), colAvg: p('อายุเฉลี่ย (วัน)', 'Average age (days)'), colCycles: p('จำนวนรอบที่ใช้คำนวณ', 'Cycles counted'),
+      none: p('ยังไม่มีตำแหน่งที่เริ่มสรรหา', 'No position started yet'), label: p('Workload ตาม Recruiter', 'Workload by Recruiter'),
+    },
     drillHint: p('คลิกที่รายการเพื่อดูรายการ →', 'Click an item to see the list →'),
     dqBasis: p('รายการที่ข้อมูลไม่ครบ ÷ ตำแหน่งทั้งหมดในระบบ รวมที่ปิดแล้ว', 'Records with incomplete data ÷ all positions in the system, including closed ones'),
     timeToFillBasis: (n: number) => p(`เฉลี่ยจาก ${n} รอบการสรรหาที่ปิดแล้ว`, `Average of ${n} closed recruiting cycles`),

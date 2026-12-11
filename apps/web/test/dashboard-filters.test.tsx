@@ -106,7 +106,7 @@ test('d_page: known pages are kept, an unknown / repeated / empty value or a rol
   for (const bad of ['?d_page=bogus', '?d_page=', '?d_page=PIPELINE', '?d_page=pipeline&d_page=aging', '?page=pipeline', '']) assert.equal(parseDashPage(bad, 'TA'), 'overview', bad);
   assert.equal(parseDashPage('?d_page=pipeline', 'HR_STORE'), 'overview'); assert.equal(parseDashPage('?d_page=pipeline', 'AREA_HR'), 'pipeline');
   assert.equal(urlWantsDashboard('?d_page=aging'), true); assert.equal(urlWantsDashboard('?page=aging'), false);
-  assert.deepEqual([...BUILT_PAGES], ['overview', 'pipeline', 'aging', 'workload']);
+  assert.deepEqual([...BUILT_PAGES], ['overview', 'pipeline', 'drill', 'aging', 'workload']);
 });
 test('DQ text says the denominator is every position including closed ones, in both languages (never "of open positions")', () => {
   assert.ok(/including closed ones/.test(KPI.dq.en) && /รวมตำแหน่งที่ปิดแล้ว/.test(KPI.dq.th));
@@ -124,4 +124,14 @@ test('dashFetchPlan: refresh keeps the data, Overview -> page skips, page -> Ove
   assert.equal(dashFetchPlan({ ...base, withBudget: true, prevWithBudget: false, tickChanged: false }), 'load', 'Pipeline -> Overview: budget set is fetched, no half set shown');
   assert.equal(dashFetchPlan({ ...base, sameKey: false }), 'load', 'other filters');
   assert.equal(dashFetchPlan({ ...base, prevWithBudget: null, sameKey: false }), 'load', 'first run');
+});
+
+test('dashFetchPlan: a page change while the data is in error loads again; pages that share /api/kpi do not ask twice', () => {
+  const base = { sameKey: true, withBudget: false, prevWithBudget: false, tickChanged: false, ready: false, errored: true, pageChanged: true };
+  assert.equal(dashFetchPlan(base), 'load', 'Pipeline (error) -> Aging: loading + a new request, never the old error');
+  assert.equal(dashFetchPlan({ ...base, withBudget: false, prevWithBudget: true }), 'load', 'Overview (error) -> Pipeline');
+  assert.equal(dashFetchPlan({ ...base, withBudget: true, prevWithBudget: false }), 'load', 'Pipeline (error) -> Overview');
+  assert.equal(dashFetchPlan({ ...base, pageChanged: false, tickChanged: true }), 'silent', 'a tick on the same page keeps the error panel while it retries (no flicker)');
+  assert.equal(dashFetchPlan({ ...base, errored: false, ready: true }), 'skip', 'Pipeline -> Aging with data ready: no request');
+  assert.equal(dashFetchPlan({ ...base, errored: false, ready: false }), 'silent', 'Pipeline -> Aging while still loading: the request is made again');
 });

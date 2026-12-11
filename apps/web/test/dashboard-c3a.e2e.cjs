@@ -86,7 +86,8 @@ const ROLES = [['ADMIN', false], ['TA', false], ['EXEC', false], ['AREA_HR', tru
     check('the filter chip is still on screen on Aging (the bar is above the tabs)', (await pg.getByTestId('dash-filters').innerText()).includes('North'));
     check('URL carries the filter and the page: d_region=North&d_page=aging', sameSet(new URL(pg.url()).search, '?d_region=North&d_page=aging'), new URL(pg.url()).search);
     await tabOf(pg, 'Workload').click(); await pg.waitForSelector('[data-testid=workload-page]');
-    check('Workload: North numbers (x10) and the same query', JSON.stringify(await barValues(pg, 'workload-page')) === JSON.stringify([20, 30]) && pg.log.kpi.at(-1) === 'region=North', JSON.stringify(await barValues(pg, 'workload-page')));
+    const wlOpen = await pg.locator('[data-testid=workload-page] tbody tr.row td[data-label="Open positions (records)"]').allInnerTexts();
+    check('Workload: North numbers (x10, table sorted by open positions) and the same query', JSON.stringify(wlOpen.map(Number)) === JSON.stringify([30, 20]) && pg.log.kpi.at(-1) === 'region=North', JSON.stringify(wlOpen));
     await tabOf(pg, 'Overview').click(); await pg.waitForSelector('.tile[data-state=ok]');
     check('Overview: the same region goes to /api/kpi AND /api/budget/summary, nothing else', pg.log.kpi.at(-1) === 'region=North' && pg.log.bud.at(-1) === 'region=North', `${pg.log.kpi.at(-1)} / ${pg.log.bud.at(-1)}`);
     check('every request of the session carried only region / store / department (no level, no subregion)', [...pg.log.kpi, ...pg.log.bud].every(q => [...new URLSearchParams(q).keys()].every(k => ['region', 'store', 'department'].includes(k))));

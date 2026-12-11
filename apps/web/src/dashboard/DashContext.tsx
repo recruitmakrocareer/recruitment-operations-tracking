@@ -46,7 +46,8 @@ export function DashProvider({ me, tick, onDrill, children }: { me: Me; tick: nu
     const qs = p.toString(); history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
   }, [options, filters, page]);
   const qs = toApiQuery(filters);
-  const st = useDashData(qs, !!options, tick, reloadKey, page === 'overview'); // Overview: /api/kpi + /api/budget/summary as one set; other pages: /api/kpi only
+  // Overview: /api/kpi + /api/budget/summary as one set; Pipeline / Aging / Workload: /api/kpi only; Drill Down reads /api/vacancies itself, so the provider asks for nothing
+  const st = useDashData(qs, !!options && page !== 'drill', tick, reloadKey, page === 'overview', page);
   const value: DashCtx = {
     me, tick, page, setPage: p => setPageState((DASH_PAGES as readonly string[]).includes(p) ? p : 'overview'),
     options, lookupError, filters, setFilters: setRaw, filtered: hasDashFilter(filters), qs, st,
