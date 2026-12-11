@@ -1,5 +1,5 @@
 // Dashboard frame: six pages switched by plain buttons (role="tablist" / "tab" / aria-selected, no extra dependency).
-// The provider (filters + data) sits above the tabs, so the filter bar and the data are shared by every page. Built: Overview, Pipeline, Drill Down, Aging, Workload.
+// The provider (filters + data) sits above the tabs, so the filter bar and the data are shared by every page. All six pages are built.
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { T } from '@/labels';
@@ -12,6 +12,7 @@ import { PipelinePage } from './pages/PipelinePage';
 import { AgingPage } from './pages/AgingPage';
 import { DrillPage } from './pages/DrillPage';
 import { WorkloadPage } from './pages/WorkloadPage';
+import { QualityPage } from './pages/QualityPage';
 
 function Frame({ overview }: { overview: ReactNode }) {
   const d = useDash(); const { page, me } = d;
@@ -26,7 +27,7 @@ function Frame({ overview }: { overview: ReactNode }) {
   const ready = d.st.status === 'ready' && d.st.qs === d.qs ? d.st.at : undefined;
   const head = <div className="pagehead"><h2>{T.nav.dash}</h2>{me.role === 'EXEC' && <span className="readonly-badge" title={T.readOnlyHint}>{T.readOnly}</span>}{ready && <span className="asof">{T.dash.asOf(fmtAsOf(ready))}</span>}</div>;
   const body = !BUILT_PAGES.includes(page) ? <EmptyState kind="unconfigured" message={<>{T.dashPages.soon}<br /><small>{T.dashPages.soonHint}</small></>} className="my-4" />
-    : page === 'overview' ? overview : page === 'pipeline' ? <PipelinePage /> : page === 'aging' ? <AgingPage /> : page === 'drill' ? <DrillPage /> : <WorkloadPage />;
+    : page === 'overview' ? overview : page === 'pipeline' ? <PipelinePage /> : page === 'aging' ? <AgingPage /> : page === 'drill' ? <DrillPage /> : page === 'quality' ? <QualityPage /> : <WorkloadPage />;
   return <>
     <div role="tablist" aria-label={T.dashPages.menu} className="dashtabs">
       {DASH_PAGES.map((p, i) => <button key={p} ref={el => { refs.current[p] = el; }} type="button" role="tab" id={`dash-tab-${p}`} aria-selected={page === p} aria-controls={`dash-panel-${p}`}
