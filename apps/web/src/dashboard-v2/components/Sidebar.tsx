@@ -21,7 +21,7 @@ export function NavList({ page, onPage, collapsed, dark = false }: { page: strin
 
 export function Sidebar({ page, onPage, collapsed, onToggle, canToggle, footer }: { page: string; onPage: (id: string) => void; collapsed: boolean; onToggle: () => void; canToggle: boolean; footer: string }) {
   const t = useT();
-  return <aside data-testid="v2-sidebar" data-collapsed={collapsed} aria-label={t(L.nav.label)} className={cn('sticky top-0 flex h-screen shrink-0 flex-col border-r border-[#14305c] bg-[var(--navy)] text-white', collapsed ? 'w-16' : 'w-60')}>
+  return <aside data-testid="v2-sidebar" data-collapsed={collapsed} className={cn('sticky top-0 flex h-screen shrink-0 flex-col border-r border-[#14305c] bg-[var(--navy)] text-white', collapsed ? 'w-16' : 'w-60')}>
     <div className={cn('flex h-14 items-center gap-2 border-b border-white/20 px-3 [@media(min-width:1024px)_and_(max-height:640px)]:h-12', collapsed && 'justify-center px-0')}>
       <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-white text-sm font-bold text-[var(--navy)]">TA</span>
       {!collapsed && <span className="min-w-0 text-sm font-bold leading-tight text-white">{t(L.brand)}<span className="block text-[13px] font-normal text-white/80">{t(L.dashboard)} V2</span></span>}

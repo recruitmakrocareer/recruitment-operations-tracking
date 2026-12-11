@@ -8,7 +8,7 @@ import type { PreviewState, V2Role } from '../types';
 
 export function DevToggle({ open, onToggle, panelId }: { open: boolean; onToggle: () => void; panelId: string }) {
   const t = useT();
-  return <button type="button" data-testid="devtools-toggle" aria-expanded={open} aria-controls={panelId} onClick={onToggle}
+  return <button type="button" data-testid="devtools-toggle" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={onToggle}
     className={cn('inline-flex min-h-9 items-center gap-1.5 rounded-md border border-input px-2.5 text-[13px] font-medium max-lg:min-h-11', open ? 'bg-[var(--yellow-l)]' : 'bg-white hover:bg-[var(--grey-l)]')}><Wrench className="size-4" aria-hidden="true" />{t(L.dev.toggle)}</button>;
 }
 
