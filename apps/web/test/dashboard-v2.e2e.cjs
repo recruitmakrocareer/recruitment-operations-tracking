@@ -37,7 +37,7 @@ const txt = (pg, id) => pg.locator(`[data-testid=${id}]`).first().innerText();
   await pg.click('[data-testid=sidebar-toggle]'); const w1 = (await pg.locator('[data-testid=v2-sidebar]').boundingBox()).width;
   check('sidebar collapses (desktop)', w1 < w0 && (await pg.getAttribute('[data-testid=sidebar-toggle]', 'aria-expanded')) === 'false', `${w0}->${w1}`);
   await pg.focus('[data-testid=sidebar-toggle]'); await pg.keyboard.press('Enter'); check('collapse toggle works from keyboard (expand again)', (await pg.locator('[data-testid=v2-sidebar]').boundingBox()).width === w0);
-  await pg.click('[data-nav=pipeline]'); check('placeholder page labelled Not implemented', (await txt(pg, 'placeholder')).includes('Not implemented in this milestone') && (await pg.getAttribute('[data-nav=pipeline]', 'aria-current')) === 'page'); await pg.click('[data-nav=overview]');
+  await pg.click('[data-nav=position]'); check('placeholder page labelled Not implemented', (await txt(pg, 'placeholder')).includes('Not implemented in this milestone') && (await pg.getAttribute('[data-nav=position]', 'aria-current')) === 'page'); await pg.click('[data-nav=overview]');
   await pg.focus('[data-nav=pipeline]'); await pg.keyboard.press('Shift+Tab'); await pg.keyboard.press('Tab');
   { const fo = await pg.evaluate(() => { const e = document.activeElement, cs = getComputedStyle(e); return [cs.outlineStyle, cs.outlineWidth, cs.outlineColor]; }); check('keyboard focus: 2px solid brand-blue outline', fo[0] === 'solid' && fo[1] === '2px' && fo[2] === 'rgb(48, 111, 199)', fo.join(' ')); }
   // role / language direction
