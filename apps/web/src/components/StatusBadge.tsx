@@ -15,10 +15,12 @@ const LOOK: Record<string, { variant: NonNullable<BadgeProps['variant']>; icon: 
 const FALLBACK = { variant: 'neutral', icon: CircleDot } as const;
 
 /** Status badge: main text + small second language underneath (store HR: Thai main; others: English main). */
-export function StatusBadge({ code, role }: { code?: string | null; role?: string }) {
+/** `compact`: only the main line; the other language goes to the tooltip (tables of the Dashboard keep one language on the line) */
+export function StatusBadge({ code, role, compact }: { code?: string | null; role?: string; compact?: boolean }) {
   if (!code) return <Badge variant="neutral" aria-label={T.common.noStatusLabel}><Minus aria-hidden="true" />-</Badge>;
   const { main, sub } = codeParts(code, role);
   const { variant, icon: I } = LOOK[code] ?? FALLBACK;
+  if (compact) return <Badge variant={variant} title={sub ? `${main} · ${sub}` : undefined}><I aria-hidden="true" />{main}</Badge>;
   return <span className="inline-flex flex-col items-start gap-px"><Badge variant={variant}><I aria-hidden="true" />{main}</Badge>{sub && <small className="text-[10.5px] leading-tight text-muted-foreground">{sub}</small>}</span>;
 }
 /** "ไม่ว่าง": the position is filled / closed */

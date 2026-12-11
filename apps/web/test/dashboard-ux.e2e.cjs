@@ -30,7 +30,8 @@ async function page(b, role, stores, kpi, reqs) {
     check(`${role}: total card shows the Budget positions (from the API)`, t.includes('3,008'));
     check(`${role}: scope line`, thai ? t.includes('นับจากสาขาในสิทธิ์ของคุณ') : t.includes('Counted across all stores'));
     await pg.getByRole('tab', { name: 'Workload' }).click(); await pg.waitForSelector('[data-testid=workload-page]'); const tw = await pg.locator('main').innerText(); // the Recruiter card lives on the Workload page since C3a
-    check(`${role}: Recruiter card is the age of open positions; "-" (not 0) when none started, avg + cycles otherwise`, (thai ? tw.includes('อายุเฉลี่ยของตำแหน่งที่ยังเปิด') : tw.includes('Average age of open positions')) && (thai ? tw.includes('เฉลี่ย 12.5 วัน (3 รอบ)') : tw.includes('avg 12.5 days (3 cycles)')) && !/avg 0 days|เฉลี่ย 0 วัน/.test(tw));
+    const avgCol = await pg.locator('[data-testid=workload-page] tbody tr.row td[data-label="' + (thai ? 'อายุเฉลี่ย (วัน)' : 'Average age (days)') + '"]').allInnerTexts(); const cycCol = await pg.locator('[data-testid=workload-page] tbody tr.row td[data-label="' + (thai ? 'จำนวนรอบที่ใช้คำนวณ' : 'Cycles counted') + '"]').allInnerTexts();
+    check(`${role}: Workload table is the age of open positions; "-" (not 0) when none started, average + cycles in their own columns`, (thai ? tw.includes('อายุเฉลี่ยของตำแหน่งที่ยังเปิด') : tw.includes('Average age of open positions')) && JSON.stringify(avgCol) === JSON.stringify(['12.5', '-']) && JSON.stringify(cycCol) === JSON.stringify(['3', '0']) && !/avg 0 days|เฉลี่ย 0 วัน/.test(tw), JSON.stringify([avgCol, cycCol]));
     await pg.getByRole('tab').first().click(); await pg.waitForSelector('.tile');
     const infos = pg.locator('.tile button[aria-label]'); const n = await infos.count();
     check(`${role}: every KPI card has an ⓘ button (${n})`, n >= 8);
