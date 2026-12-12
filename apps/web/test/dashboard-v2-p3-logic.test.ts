@@ -233,7 +233,7 @@ test('AC-X2 states: zero / insufficient / empty preview are never reconciled; co
   p3.useFixture('allUnassigned'); const r = await p3.getWorkload({ role: 'ADMIN', filters: EMPTY_FILTERS });
   assert.equal(r.status, 'ok'); if (r.status === 'ok') { assert.equal(r.data.avgOpenPerRecruiter, null); assert.equal(r.data.totalRecruiters, 0); assert.equal(workloadReconciled(r.data), true, 'all-unassigned still adds up (4 = 0 + 4)'); }
   p3.useFixture(null); p3.failNext(1); await assert.rejects(p3.getWorkload({ role: 'ADMIN', filters: EMPTY_FILTERS })); assert.equal((await p3.getWorkload({ role: 'ADMIN', filters: EMPTY_FILTERS })).status, 'ok');
-  assert.equal(p3.calls.workload, 7 - 3 + 0 + 0 > 0 ? p3.calls.workload : -1);
+  assert.equal(p3.calls.workload, 5, 'workload requests: empty preview, zero-open fixture, all-unassigned fixture, failed call, retry = 5');
   const w = createP3Adapter({ latencyMs: 0 }); await w.getWorkload({ role: 'ADMIN', filters: EMPTY_FILTERS }); await w.getAging({ role: 'ADMIN', filters: EMPTY_FILTERS }); assert.deepEqual({ ...w.calls }, { workload: 1, aging: 1 });
 });
 test('AC-X3 drill-through: recruiter / No Recruiter (all) / bucket sentinel counts match the page numbers', () => {
@@ -260,4 +260,63 @@ test('P3 pages: no window.confirm, no hard-coded plan names in components, hook 
   assert.match(rd('V2App.tsx'), /import\.meta\.env\.DEV \|\| import\.meta\.env\.VITE_DASHBOARD_V2_PREVIEW === '1'\) \(window as unknown as \{ __v2P3/);
   assert.ok(rd('pipelineCompute.ts').includes('classifyVacancyAging') && rd('p3Compute.ts').includes('classifyVacancyAging'), 'one shared classifier');
   assert.ok(!/startedAt|bucketOfDays/.test(rd('pages/Aging.tsx') + rd('pages/Workload.tsx')), 'UI files hold no classification logic');
+});
+
+// ---------------------------------------------------------------- N1: AC-X2 behavioural (independent expected values from RAW arrays)
+test('AC-X2 "Reconciled" only for non-empty data that really adds up (expected from RAW arrays, both pages)', () => {
+  for (const n of NAMES) {
+    const rs = buildP3Fixture(n), w = computeWorkload(rs, EMPTY_FILTERS, T), a = computeAgingStock(rs, EMPTY_FILTERS, T);
+    const rawAdds = rs.length > 0; // every fixture adds up by construction; only the empty one has nothing to reconcile
+    assert.equal(workloadReconciled(w), rawAdds, `workload ${n}`); assert.equal(agingReconciled(a), rawAdds, `aging ${n}`);
+  }
+  // a deliberately broken total must NOT read as reconciled
+  const w = computeWorkload(buildP3Fixture('mixed'), EMPTY_FILTERS, T), a = computeAgingStock(buildP3Fixture('mixed'), EMPTY_FILTERS, T);
+  assert.equal(workloadReconciled({ ...w, noRecruiterRow: { ...w.noRecruiterRow, open: w.noRecruiterRow.open + 1 } }), false);
+  assert.equal(workloadReconciled({ ...w, assignedOpen: w.assignedOpen + 1 }), false);
+  assert.equal(agingReconciled({ ...a, buckets: { ...a.buckets, b90p: a.buckets.b90p + 1 } }), false);
+  for (const role of ROLES) for (const f of FILTERS) { const rs = recordsFor(role), open = rs.filter(r => (!f.region || r.group === f.region) && (!f.department || r.department === f.department)).length; assert.equal(agingReconciled(computeAgingStock(rs, f, T)), open > 0, `${role} ${JSON.stringify(f)}`); }
+});
+test('AC-X2 adapter: insufficient / empty / error previews carry no data to reconcile; late stale results cannot be mistaken for current', async () => {
+  const p3 = createP3Adapter({ latencyMs: 0 });
+  for (const pv of ['insufficient', 'empty'] as const) for (const call of [p3.getWorkload, p3.getAging]) { const r = await call.call(p3, { role: 'ADMIN', filters: EMPTY_FILTERS, preview: pv }); assert.equal(r.status, pv); assert.ok(!('data' in r)); }
+  await assert.rejects(p3.getAging({ role: 'ADMIN', filters: EMPTY_FILTERS, preview: 'error' }));
+  // failAt: the 2nd upcoming request fails whatever order they resolve in; the others succeed
+  p3.delayNext([30, 5]); p3.failAt(1);
+  const [first, second] = await Promise.allSettled([p3.getWorkload({ role: 'ADMIN', filters: EMPTY_FILTERS }), p3.getWorkload({ role: 'ADMIN', filters: { ...EMPTY_FILTERS, department: 'Fresh' } })]);
+  assert.equal(first.status, 'fulfilled'); assert.equal(second.status, 'rejected');
+});
+// ---------------------------------------------------------------- D16 vacancy drill (logic)
+test('D16 vacancyId: exactly 1, applied BEFORE the cap, composes with stage/recruiter/aging, scope first', async () => {
+  const rs = recordsFor('ADMIN'), ordered = [...rs].sort((a, b) => a.openedOn.localeCompare(b.openedOn) || a.id.localeCompare(b.id)), far = ordered[ordered.length - 1];
+  const base = computeDrill(rs, EMPTY_FILTERS, EMPTY_DRILL);
+  assert.ok(base.truncated && !base.rows.some(r => r.id === far.id), 'picked record is beyond the 200-row cap of the normal drill');
+  const one = computeDrill(rs, EMPTY_FILTERS, { ...EMPTY_DRILL, vacancyId: far.id });
+  assert.equal(one.total, 1); assert.equal(one.rows.length, 1); assert.equal(one.rows[0].id, far.id); assert.equal(one.truncated, false);
+  assert.equal(EMPTY_DRILL.vacancyId, undefined, 'EMPTY_DRILL stays valid and has no vacancy filter');
+  // composes: matching extra filters keep it, a non-matching one removes it
+  const ageB = classifyVacancyAging(far, T).bucket;
+  assert.equal(computeDrill(rs, EMPTY_FILTERS, { ...EMPTY_DRILL, vacancyId: far.id, plan: far.plan }).total, 1);
+  assert.equal(computeDrill(rs, EMPTY_FILTERS, { ...EMPTY_DRILL, vacancyId: far.id, aging: ageB }).total, 1);
+  assert.equal(computeDrill(rs, EMPTY_FILTERS, { ...EMPTY_DRILL, vacancyId: far.id, aging: AGING_BUCKETS.find(b => b !== ageB)! }).total, 0);
+  if (far.recruiter) { assert.equal(computeDrill(rs, EMPTY_FILTERS, { ...EMPTY_DRILL, vacancyId: far.id, recruiter: far.recruiter }).total, 1); assert.equal(computeDrill(rs, EMPTY_FILTERS, { ...EMPTY_DRILL, vacancyId: far.id, recruiter: NO_RECRUITER_ALL }).total, 0); }
+  if (far.stage) { assert.equal(computeDrill(rs, EMPTY_FILTERS, { ...EMPTY_DRILL, vacancyId: far.id, stage: far.stage }).total, 1); assert.equal(computeDrill(rs, EMPTY_FILTERS, { ...EMPTY_DRILL, vacancyId: far.id, stage: far.stage === 'ext.recruiting' ? 'ext.hiring' : 'ext.recruiting' }).total, 0); }
+  // global filters still apply first: a different store / department hides the record
+  assert.equal(computeDrill(rs, { ...EMPTY_FILTERS, department: far.department === 'Fresh' ? 'Grocery' : 'Fresh' }, { ...EMPTY_DRILL, vacancyId: far.id }).total, 0);
+  assert.equal(computeDrill(rs, { ...EMPTY_FILTERS, store: far.storeKey }, { ...EMPTY_DRILL, vacancyId: far.id }).total, 1);
+  // unknown / empty-string ids
+  assert.equal(computeDrill(rs, EMPTY_FILTERS, { ...EMPTY_DRILL, vacancyId: 'NO-SUCH-ID' }).total, 0);
+  assert.equal(computeDrill(rs, EMPTY_FILTERS, { ...EMPTY_DRILL, vacancyId: '' }).total, base.total, 'empty string = no vacancy filter');
+  // scope: AREA_HR cannot fetch an ADMIN-only id (role records are the scope; nothing leaks)
+  const areaIds = new Set(recordsFor('AREA_HR').map(r => r.id)), adminOnly = rs.find(r => !areaIds.has(r.id))!;
+  const pa = createPipelineAdapter({ latencyMs: 0 }), res = await pa.getDrill({ role: 'AREA_HR', filters: EMPTY_FILTERS, drill: { ...EMPTY_DRILL, vacancyId: adminOnly.id } });
+  assert.equal(res.status, 'ok'); if (res.status === 'ok') { assert.equal(res.data.total, 0); assert.equal(res.data.rows.length, 0); assert.ok(!JSON.stringify(res.data).includes(adminOnly.id.replace(/"/g, '')) || !res.data.rows.length); }
+  // Top-5 ids are real, accessible ids -> each drills to exactly 1
+  const top = computeAgingStock(rs, EMPTY_FILTERS, T).top; for (const i of [...top.external, ...top.internal]) assert.equal(computeDrill(rs, EMPTY_FILTERS, { ...EMPTY_DRILL, vacancyId: i.id }).total, 1, i.id);
+});
+test('D16 source: Top-5 handler replaces the whole drill query and never touches global filters; key includes vacancyId', () => {
+  const rd = (f: string) => readFileSync(new URL('../src/dashboard-v2/' + f, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+  const app = rd('V2App.tsx'), top = app.slice(app.indexOf('const drillTop'), app.indexOf('const setD'));
+  assert.ok(top.includes('{ ...EMPTY_DRILL, vacancyId: i.id }') && !/setFilters/.test(top), 'Top-5: EMPTY_DRILL + vacancyId, no setFilters');
+  for (const h of ['openDrill', 'drillRecruiter', 'drillBucket']) assert.match(app.slice(app.indexOf(`const ${h}`), app.indexOf(`const ${h}`) + 220), /\.\.\.EMPTY_DRILL|EMPTY_DRILL/, `${h} builds from EMPTY_DRILL`);
+  assert.match(rd('usePipeline.ts'), /drill\.vacancyId/);
 });

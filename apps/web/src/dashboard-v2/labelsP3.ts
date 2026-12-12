@@ -65,11 +65,12 @@ export const LP3 = {
     extGroup: L.ttf.external, intGroup: L.ttf.internal, // reused (L.ttf)
     topTitle: p('ตำแหน่งว่างที่เปิดนานที่สุด 5 อันดับ', 'Top 5 Longest Aging'), topDef: p('จัดอันดับตามอายุตำแหน่งว่างที่ถูกต้อง จากมากไปน้อย ไม่รวมรายการที่ยังไม่เริ่มสรรหาและข้อมูลไม่เพียงพอ', 'Ranked by valid Vacancy Aging, longest first. Not Started and Insufficient Data records are not ranked.'), // TH-REVIEW
     topEmpty: p('ไม่มีรายการที่จัดอันดับได้', 'No rankable records'), // TH-REVIEW
-    topView: (name: string, d: number) => p(`ดูรายละเอียดสาขา ${name} (${n(d)} วัน)`, `View store ${name} in Drill Down (${n(d)} days)`), // TH-REVIEW
+    topView: (name: string, d: number) => p(`ดูรายการตำแหน่งว่างของสาขา ${name} (${n(d)} วัน) ใน Drill Down`, `View this vacancy of store ${name} in Drill Down (${n(d)} days)`), // TH-REVIEW
     topBasis: p('จัดอันดับจากทุกรายการในขอบเขต ไม่ใช่เฉพาะรายการที่โหลดใน Drill Down', 'Ranked over every in-scope record, not only the records loaded in Drill Down'), // TH-REVIEW
     rank: (i: number) => p(`อันดับ ${i}`, `#${i}`), // TH-REVIEW
     ttfBasis: (c: number) => p(`จำนวนข้อมูลตัวอย่างในช่วงเวลานี้ ${n(c)} รอบ`, `Sample in this Date Range: ${n(c)} cycles`), // TH-REVIEW
     ttfTitle: L.cards.ttf, // approved canonical label, reused
   },
-  ctl: { agingFilter: p('อายุตำแหน่งว่าง', 'Vacancy Aging'), allAging: p('ทุกช่วง', 'All buckets'), noneAll: p('ยังไม่มีผู้สรรหา (ทุกแผน)', 'No Recruiter (all open records)') }, // TH-REVIEW
+  ctl: { vacancyChip: (id: string) => p(`ตำแหน่งว่างรหัส ${id}`, `Vacancy ${id}`), vacancyClear: (id: string) => p(`ล้างตัวกรองตำแหน่งว่างรหัส ${id}`, `Clear vacancy filter ${id}`), // TH-REVIEW
+    agingFilter: p('อายุตำแหน่งว่าง', 'Vacancy Aging'), allAging: p('ทุกช่วง', 'All buckets'), noneAll: p('ยังไม่มีผู้สรรหา (ทุกแผน)', 'No Recruiter (all open records)') }, // TH-REVIEW
 };

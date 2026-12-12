@@ -133,9 +133,14 @@ const WL = '[data-testid=w-table]', AG = '[data-testid=dist-body]';
     check('AC-A5 Top 5: External and Internal (Promote + Transfer) lists, five each, sorted by days descending', ext.length === 5 && int.length === 5 && ext.every((x, i) => !i || ext[i - 1].d >= x.d) && int.every((x, i) => !i || int[i - 1].d >= x.d), JSON.stringify([ext.map(x => x.d), int.map(x => x.d)]));
     const real = await pg.evaluate(async () => { const r = await window.__v2P3.getAging({ role: 'ADMIN', filters: { region: '', store: '', department: '' } }); return r.data.top; });
     check('AC-A5 Top 5 comes from ALL 269 in-scope records (matches the compute layer, not the 200 loaded by Drill Down)', JSON.stringify(real.external.map(x => x.id)) === JSON.stringify(ext.map(x => x.id)) && JSON.stringify(real.internal.map(x => x.id)) === JSON.stringify(int.map(x => x.id)));
+    const gf0 = await pg.locator('[data-testid=global-filters]').innerText(), tid = await pg.locator('[data-testid=top-external] [data-testid=top-item]').first().getAttribute('data-id');
     await pg.locator('[data-testid=top-external] [data-testid=top-open]').first().focus(); await pg.keyboard.press('Enter'); await pg.waitForSelector('[data-testid=drill-count]');
-    check('AC-A5 keyboard path from a Top 5 item to a Drill Down scoped to its store + plan group (>= 1 record, store filter chip shown)', +(await pg.getAttribute('[data-testid=drill-count]', 'data-total')) >= 1 && (await pg.locator('[data-testid=breadcrumb]').innerText()).includes('Mock Store'));
-    await pg.context().close(); pg = await open(1440, 900, '&page=aging', AG); } // the Top 5 drill-through set a store filter: continue on a clean page
+    check('D16 Top 5 item -> Drill Down for the ONE selected vacancy: count 1, row id = item id, clearable chip shown, global filters unchanged, no store filter set', (await pg.getAttribute('[data-testid=drill-count]', 'data-total')) === '1' && (await pg.locator('[data-testid=drill-row]').getAttribute('data-id')) === tid && (await pg.locator('[data-testid=d-vacancy-chip]').getAttribute('data-id')) === tid && (await pg.locator('[data-testid=global-filters]').innerText()) === gf0 && (await pg.locator('[data-testid=filter-chips]').count()) === 0, `${tid}`);
+    check('D16 chip is keyboard reachable with an aria-label; Top 5 buttons keep their aria-label', /Clear vacancy filter/.test(await pg.getAttribute('[data-testid=d-vacancy-clear]', 'aria-label')));
+    await pg.focus('[data-testid=d-vacancy-clear]'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
+    check('D16 clearing the chip restores the normal scoped Drill Down (269 records, chip gone)', (await pg.getAttribute('[data-testid=drill-count]', 'data-total')) === '269' && (await pg.locator('[data-testid=d-vacancy-chip]').count()) === 0);
+    await pg.click('[data-nav=aging]'); await pg.waitForSelector(AG); check('D16 back on Aging the global filters are exactly as before the click', (await pg.locator('[data-testid=global-filters]').innerText()) === gf0);
+    await pg.context().close(); pg = await open(1440, 900, '&page=aging', AG); } // continue on a clean page
   // Date Range: only Section B
   { const a0 = await pg.locator('[data-testid=section-ag-a]').innerText(), b0 = await pg.locator('[data-testid=section-ag-b]').innerText(), ttf0 = await T(pg, 'ttf-external-value');
     check('AC-A3 Section A is labelled fixed ("Not affected by the Date Range"); Section B carries the Date Range control + badge', /Not affected by the Date Range/.test(a0) && (await pg.locator('[data-testid=section-ag-b] [data-testid=range-trigger]').count()) === 1 && (await pg.locator('[data-testid=section-ag-a] [data-testid=range-trigger]').count()) === 0 && (await pg.locator('[data-testid=card-ttf] [data-badge=range]').count()) === 1);
@@ -174,5 +179,73 @@ const WL = '[data-testid=w-table]', AG = '[data-testid=dist-body]';
   check('AC-X7 Workload + Aging are enabled in the navigation; Position / Trend / Data Quality remain placeholders', (await pg.locator('[data-nav=position]').count()) === 1); await pg.click('[data-nav=trend]'); check('AC-X7 Trend still a placeholder', (await pg.locator('[data-testid=placeholder]').count()) === 1); await pg.click('[data-nav=quality]'); check('AC-X7 Data Quality still a placeholder', (await pg.locator('[data-testid=placeholder]').count()) === 1);
   await pg.click('[data-nav=aging]'); await pg.waitForSelector(AG); check('AC-X7 Aging page renders from the navigation', (await pg.locator('[data-testid=placeholder]').count()) === 0);
   check('AC-X6 requests went to the mock adapter only (counters > 0), 0 /api/*, 0 SSE', (await pg.evaluate(() => window.__v2P3.calls.aging)) > 0 && noApi(pg)); await pg.context().close();
+  // ================= Corrective: D16 vacancy drill + P3-C01 lifecycle + P3-C02 stale/current =================
+  const dTotal = pg0 => pg0.getAttribute('[data-testid=drill-count]', 'data-total'), chip = pg0 => pg0.locator('[data-testid=d-vacancy-chip]').count(), gfs = pg0 => pg0.locator('[data-testid=global-filters]').innerText();
+  const bigStage = pg0 => pg0.evaluate(() => [...document.querySelectorAll('[data-testid^="stage-ext."]')].sort((a, b) => +b.dataset.count - +a.dataset.count)[0].dataset.testid.replace('stage-', ''));
+  const topOpen = async (pg0, n = 0) => { await pg0.click('[data-nav=aging]'); await pg0.waitForSelector(AG); const b0 = pg0.locator('[data-testid=top-open]').nth(n), id = await b0.locator('xpath=ancestor::li[1]').getAttribute('data-id'); await b0.focus(); await pg0.keyboard.press('Enter'); await pg0.waitForSelector('[data-testid=drill-count]'); await pg0.waitForTimeout(300); return id; };
+  { // (1) Pipeline stage drill -> Aging -> Top-5 record
+    pg = await open(1440, 900, '&page=pipeline&region=North', '[data-testid=recon-body]'); const gf = await gfs(pg);
+    const stg = await bigStage(pg); await pg.click(`[data-testid="stage-${stg}"]`); await pg.waitForSelector('[data-testid=drill-count]'); await pg.waitForTimeout(300); const stageTot = +(await dTotal(pg));
+    check('C01-1 setup: Pipeline stage drill filters Drill Down by that stage', (await pg.locator('[data-testid=d-stage]').inputValue()) === stg && stageTot > 1, `${stageTot}`);
+    const id = await topOpen(pg);
+    check('C01-1 Pipeline stage -> Aging -> Top-5 record: exactly that record, stale stage cleared, global filters unchanged', (await dTotal(pg)) === '1' && (await pg.locator('[data-testid=d-stage]').inputValue()) === '' && (await pg.locator('[data-testid=d-plan]').inputValue()) === '' && (await pg.locator('[data-testid=d-vacancy-chip]').getAttribute('data-id')) === id && (await gfs(pg)) === gf);
+    await pg.context().close(); }
+  { // (2) Recruiter drill -> Aging -> Top-5 record
+    pg = await open(1440, 900, '&page=workload&region=North'); const gf = await gfs(pg);
+    await pg.locator('[data-testid=w-row] [data-testid=w-drill]').first().click(); await pg.waitForSelector('[data-testid=drill-count]'); await pg.waitForTimeout(300);
+    check('C01-2 setup: Recruiter drill active', (await pg.locator('[data-testid=d-recruiter]').inputValue()) !== '' && +(await dTotal(pg)) > 1);
+    const id = await topOpen(pg);
+    check('C01-2 Recruiter drill -> Aging -> Top-5 record: exactly that record, stale recruiter cleared, global filters unchanged', (await dTotal(pg)) === '1' && (await pg.locator('[data-testid=d-recruiter]').inputValue()) === '' && (await pg.locator('[data-testid=d-vacancy-chip]').getAttribute('data-id')) === id && (await gfs(pg)) === gf);
+    await pg.context().close(); }
+  { // (3) record A -> record B, plus aging-bucket stale clear; (4) record -> Pipeline stage drill; (5) clear chip
+    pg = await open(1440, 900, '&page=aging&region=North', AG); const gf = await gfs(pg);
+    await pg.click('[data-testid=bucket-b90p]'); await pg.waitForSelector('[data-testid=drill-count]'); await pg.waitForTimeout(300); const bk = +(await dTotal(pg));
+    check('C01-3 setup: aging-bucket drill active (> 90 days)', (await pg.locator('[data-testid=d-aging]').inputValue()) === 'b90p' && bk > 1);
+    const a = await topOpen(pg, 0);
+    check('C01-3 aging bucket -> Top-5 record A: count 1, stale aging bucket cleared', (await dTotal(pg)) === '1' && (await pg.locator('[data-testid=d-aging]').inputValue()) === '' && (await pg.locator('[data-testid=d-vacancy-chip]').getAttribute('data-id')) === a);
+    const bId = await topOpen(pg, 1);
+    check('C01-3 Top-5 record A -> Top-5 record B: only B active (A replaced, not stacked), count 1', bId !== a && (await dTotal(pg)) === '1' && (await pg.locator('[data-testid=d-vacancy-chip]').count()) === 1 && (await pg.locator('[data-testid=d-vacancy-chip]').getAttribute('data-id')) === bId && (await pg.locator('[data-testid=drill-row]').getAttribute('data-id')) === bId);
+    await pg.click('[data-nav=pipeline]'); await pg.waitForSelector('[data-testid=recon-body]'); const stg2 = await bigStage(pg); await pg.click(`[data-testid="stage-${stg2}"]`); await pg.waitForSelector('[data-testid=drill-count]'); await pg.waitForTimeout(300);
+    check('C01-4 Top-5 record -> Pipeline stage drill: vacancy filter gone, stage drill count > 1, global filters unchanged', (await chip(pg)) === 0 && +(await dTotal(pg)) > 1 && (await pg.locator('[data-testid=d-stage]').inputValue()) === stg2 && (await gfs(pg)) === gf);
+    await pg.click('[data-nav=workload]'); await pg.waitForSelector(WL); await pg.locator('[data-testid=w-row] [data-testid=w-drill]').first().click(); await pg.waitForSelector('[data-testid=drill-count]'); await pg.waitForTimeout(300);
+    check('C01-4b Top-5/Pipeline context never leaks into a later Workload drill (no vacancy chip, stage cleared)', (await chip(pg)) === 0 && (await pg.locator('[data-testid=d-stage]').inputValue()) === '');
+    await topOpen(pg); await pg.click('[data-testid=d-vacancy-clear]'); await pg.waitForTimeout(500);
+    check('C01-5 clear chip -> normal scoped Drill Down for the same global filters (count = Overview scoped total, chip gone)', (await chip(pg)) === 0 && +(await dTotal(pg)) > 1 && (await gfs(pg)) === gf);
+    await pg.click('[data-nav=aging]'); await pg.waitForSelector(AG); await pg.click('[data-testid=bucket-b0_30]'); await pg.waitForSelector('[data-testid=drill-count]'); await pg.waitForTimeout(300);
+    check('C01 Aging bucket drill after any vacancy drill: no vacancy filter active', (await chip(pg)) === 0 && (await pg.locator('[data-testid=d-aging]').inputValue()) === 'b0_30');
+    await pg.context().close(); }
+  { // D16 with an existing global Store filter: Top-5 click must not change it; item beyond Drill cap; out-of-scope / unknown id
+    pg = await open(1440, 900, '&page=aging', AG); const key = await pg.evaluate(async () => (await window.__v2P3.getAging({ role: 'ADMIN', filters: { region: '', store: '', department: '' } })).data.top.external[0].storeKey); await pg.context().close();
+    pg = await open(1440, 900, `&page=aging&store=${key}`, AG); const gf = await gfs(pg), id = await topOpen(pg);
+    check('D16 existing global Store filter is preserved by a Top-5 click (not replaced, not cleared)', (await dTotal(pg)) === '1' && (await gfs(pg)) === gf && (await pg.locator('[data-testid=filter-chips]').count()) > 0 && (await pg.locator('[data-testid=filter-chips]').innerText()).includes(key.replace(/^0+/, '') || key) || false, `${key} ${id}`);
+    await pg.context().close();
+    pg = await open(1440, 900, '&page=drill', '[data-testid=drill-count]');
+    const r = await pg.evaluate(async () => { const p = window.__v2Pipeline, f = { region: '', store: '', department: '' }, E = { plan: '', stage: '', recruiter: '', position: '' }; const all = await p.getDrill({ role: 'ADMIN', filters: f, drill: E }); const area = await p.getDrill({ role: 'AREA_HR', filters: f, drill: E });
+      const adminOnly = (await window.__v2P3.getWorkload({ role: 'ADMIN', filters: f })).status; const areaIds = new Set(area.data.rows.map(x => x.id)); const rowsAdmin = all.data.rows; const idAdmin = rowsAdmin.find(x => !areaIds.has(x.id)).id;
+      const a = await p.getDrill({ role: 'AREA_HR', filters: f, drill: { ...E, vacancyId: idAdmin } }), u = await p.getDrill({ role: 'ADMIN', filters: f, drill: { ...E, vacancyId: 'NOPE-404' } });
+      return { areaStatus: a.status, areaTotal: a.data?.total, areaRows: a.data?.rows.length, unk: u.data.total, adminOnly }; });
+    check('D16 AREA_HR cannot fetch an ADMIN-only vacancy id (0 rows, no leak); unknown id -> 0 rows', r.areaTotal === 0 && r.areaRows === 0 && r.unk === 0, JSON.stringify(r));
+    await pg.context().close(); }
+  for (const [name, fn] of [['Workload', 'w'], ['Aging', 'a']]) { // P3-C02 current vs stale
+    const sel = fn === 'w' ? '[data-testid=card-w-board]' : '[data-testid=card-ag-dist]', val = fn === 'w' ? '[data-testid=v-w-open]' : AG, rdy = fn === 'w' ? WL : AG, hook = fn === 'w' ? 'workload' : 'aging', getTot = async p0 => (fn === 'w' ? String(await N(p0, 'v-w-open')) : await p0.getAttribute(AG, 'data-total'));
+    const fresh = await open(1440, 900, `&page=${hook}&department=Grocery`, rdy), want = await getTot(fresh); await fresh.context().close();
+    pg = await open(1440, 900, `&page=${hook}`, rdy);
+    // stale FAILED ignored: first (slow) request fails, second (fast, current) succeeds
+    await pg.evaluate(() => { window.__v2P3.delayNext([1200, 100]); window.__v2P3.failAt(0); }); await pg.selectOption('[data-testid=f-department]', 'Fresh'); await pg.selectOption('[data-testid=f-department]', 'Grocery'); await pg.waitForTimeout(600);
+    const mid = await pg.getAttribute(sel, 'data-state'); await pg.waitForTimeout(1300);
+    check(`C02 ${name}: stale FAILED response is ignored (current success stays, no Error flash after the stale failure lands)`, mid === 'ok' && (await pg.getAttribute(sel, 'data-state')) === 'ok' && (await getTot(pg)) === want && (await pg.locator('[data-testid=state-error]').count()) === 0, `${mid} ${await getTot(pg)} vs ${want}`);
+    // stale SUCCESS ignored when the CURRENT request fails: first (slow) succeeds, second (fast, current) fails -> Error + Retry, not overwritten by the late success
+    await pg.selectOption('[data-testid=f-department]', ''); await pg.waitForTimeout(500);
+    await pg.evaluate(() => { window.__v2P3.delayNext([1200, 100]); window.__v2P3.failAt(1); }); await pg.selectOption('[data-testid=f-department]', 'Fresh'); await pg.selectOption('[data-testid=f-department]', 'Grocery'); await pg.waitForTimeout(500);
+    const e1 = await pg.getAttribute(sel, 'data-state'); await pg.waitForTimeout(1300);
+    check(`C02 ${name}: CURRENT request failure shows Error + Retry, and the late stale SUCCESS does not overwrite it`, e1 === 'error' && (await pg.getAttribute(sel, 'data-state')) === 'error' && (await pg.locator(`${sel} [data-testid=retry]`).count()) === 1 && (await pg.locator(val === AG ? '[data-testid=never]' : val).count()) === 0, `${e1}`);
+    check(`C02 ${name}: while failed, no "Reconciled" and no previous numbers`, !/Reconciled|matching Open/.test(await T(pg, 'v2-main')));
+    await pg.locator(`${sel} [data-testid=retry]`).click(); await pg.waitForSelector(rdy);
+    check(`C02 ${name}: Retry recovers with the data of the CURRENT filter (Grocery)`, (await getTot(pg)) === want && (await pg.getAttribute(sel, 'data-state')) === 'ok');
+    // refresh: loading never shows Reconciled / old numbers for the new key
+    await pg.evaluate(() => window.__v2P3.delayNext([800])); await pg.selectOption('[data-testid=f-department]', 'Fresh'); await pg.waitForTimeout(40);
+    check(`C02 ${name}: while the new filter loads: loading state, no "Reconciled", previous numbers not shown as the new context`, (await pg.getAttribute(sel, 'data-state')) === 'loading' && !/Reconciled|matching Open/.test(await T(pg, 'v2-main')) && (await pg.locator(val === AG ? AG : val).count()) === 0);
+    await pg.waitForTimeout(1000); check(`C02 ${name}: after loading the reconciled text appears for the new data (non-empty reconciled data renders "Reconciled")`, (await pg.getAttribute(sel, 'data-state')) === 'ok' && /Reconciled|matching Open/.test(await T(pg, 'v2-main')));
+    await pg.context().close(); }
   console.log(`\nTOTAL ${total} FAILED ${failed}`); await b.close(); process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

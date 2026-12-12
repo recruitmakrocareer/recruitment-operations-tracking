@@ -22,7 +22,7 @@ export const isReconciled = (d: PipelineData) => d.open > 0 && d.external.total 
 export const matches = (r: PipelineRecord, q: DrillQuery) =>
   (!q.plan || (q.plan === 'internal' ? r.plan === 'Internal Promote' || r.plan === 'Internal Transfer' : r.plan === q.plan)) && (!q.stage || r.stage === q.stage)
   && (!q.recruiter || (q.recruiter === NO_RECRUITER ? canonicalRecruiter(r.recruiter) === null && r.plan !== 'Hold' && r.plan !== 'No Plan' : q.recruiter === NO_RECRUITER_ALL ? canonicalRecruiter(r.recruiter) === null : canonicalRecruiter(r.recruiter) === canonicalRecruiter(q.recruiter)))
-  && (!q.position || r.position === q.position) && (!q.aging || classifyVacancyAging(r, MOCK_TODAY).bucket === q.aging);
+  && (!q.vacancyId || r.id === q.vacancyId) && (!q.position || r.position === q.position) && (!q.aging || classifyVacancyAging(r, MOCK_TODAY).bucket === q.aging);
 /** Stage aging in days; null = not reliable (missing or migration-stamped entry date) -> UI shows "Insufficient data", never 0 */
 export const agingDays = (r: PipelineRecord): number | null => (r.stage && !r.legacy && r.stage !== LEGACY_STAGE && r.stageSince && !r.migrationStamped ? daysBetween(r.stageSince, MOCK_TODAY) : null);
 

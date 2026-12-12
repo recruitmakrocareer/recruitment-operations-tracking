@@ -1,6 +1,6 @@
 // Drill Down page (V2-P2). Same committed filter set as Pipeline. Mock data. Sorting only ever re-orders the records that are loaded.
 import { useId, useMemo, useRef, useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Breadcrumb, type Crumb, type CrumbLevel } from '../components/Breadcrumb';
 import { DataCard } from '../components/DataCard';
@@ -49,6 +49,7 @@ export function Drill({ slice, drill, onDrill, filters, stores, root, onCrumb, o
       <div className="mb-2 border-b border-border pb-1.5"><h2 id="sec-drill" className="m-0 text-lg font-bold leading-tight text-[var(--navy)]">{t(LP2.drill.title)}</h2><p className="m-0 text-[13px] text-muted-foreground">{t(LP2.drill.sub)}</p></div>
       <Breadcrumb crumbs={crumbs} onGo={onCrumb} />
       <div role="group" aria-label={t(LP2.drill.perSection)} data-testid="drill-filters" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
+        {drill.vacancyId && <span data-testid="d-vacancy-chip" data-id={drill.vacancyId} className="inline-flex items-center gap-1 rounded-full border border-primary bg-[var(--blue-l)] py-0.5 pl-3 pr-1 text-[13px] font-medium text-foreground">{t(LP3.ctl.vacancyChip(drill.vacancyId))}<button type="button" data-testid="d-vacancy-clear" aria-label={t(LP3.ctl.vacancyClear(drill.vacancyId))} onClick={() => onDrill({ vacancyId: '' })} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-white min-[1025px]:size-9"><X className="size-4" aria-hidden="true" /></button></span>}
         <label className="flex items-center gap-2">{t(LP2.drill.plan)}<select data-testid="d-plan" className={selCls} value={drill.plan} onChange={e => { const plan = e.target.value as PlanFilter; onDrill({ plan, stage: '' }); }}>{PLANS.map(x => <option key={x} value={x}>{t(planLabel(x))}</option>)}</select></label>
         {stageOpts.length > 0 && <label className="flex items-center gap-2">{t(LP2.drill.stage)}<select data-testid="d-stage" className={selCls} value={drill.stage} onChange={e => onDrill({ stage: e.target.value as StageKey | '' })}><option value="">{t(LP2.drill.allStages)}</option>{stageOpts.map(stageGroup)}</select></label>}
         <label className="flex items-center gap-2">{t(LP2.drill.recruiter)}<select data-testid="d-recruiter" className={selCls} value={drill.recruiter} onChange={e => onDrill({ recruiter: e.target.value })}><option value="">{t(LP2.drill.allRecruiters)}</option><option value={NO_RECRUITER}>{t(LP2.drill.none)}</option>{drill.recruiter === NO_RECRUITER_ALL && <option value={NO_RECRUITER_ALL}>{t(LP3.ctl.noneAll)}</option>}{lists.current.recruiters.map(r => <option key={r} value={r}>{r}</option>)}</select></label>

@@ -67,8 +67,8 @@ export function V2App() {
   const openDrill = (plan: PlanFilter, stage: StageKey | '') => { setDrill({ ...EMPTY_DRILL, plan, stage }); setPage('drill'); };
   const drillRecruiter = (r: string | null) => { setDrill({ ...EMPTY_DRILL, recruiter: r ?? NO_RECRUITER_ALL }); setPage('drill'); };
   const drillBucket = (b: AgingBucket) => { setDrill({ ...EMPTY_DRILL, aging: b }); setPage('drill'); };
-  // Top-5 item -> Drill Down scoped to that item's store (when it has a code in the master data) and plan group
-  const drillTop = (i: TopItem) => { setFilters(f => ({ ...f, store: i.storeKey })); setDrill({ ...EMPTY_DRILL, plan: i.plan === 'External Recruit' ? 'External Recruit' : 'internal' }); setPage('drill'); };
+  // Top-5 item -> Drill Down for that ONE vacancy record. Global filters are not touched; every other drill-specific filter (stage, recruiter, aging bucket, position, an earlier vacancyId) is replaced.
+  const drillTop = (i: TopItem) => { setDrill({ ...EMPTY_DRILL, vacancyId: i.id }); setPage('drill'); };
   const setD = (p: Partial<DrillQuery>) => setDrill(d => ({ ...d, ...p }));
   const crumb = (l: CrumbLevel) => { if (l === 'root') { setFilters(EMPTY_FILTERS); setD({ position: '' }); } else if (l === 'region') { setFilters(f => ({ ...f, store: '', department: '' })); setD({ position: '' }); } else if (l === 'store') { setFilters(f => ({ ...f, department: '' })); setD({ position: '' }); } else if (l === 'department') setD({ position: '' }); };
   const rootLabel = rootInfo.kind === 'all' ? t(LP2.drill.allRegions) : rootInfo.name ?? t(LP2.drill.myArea);

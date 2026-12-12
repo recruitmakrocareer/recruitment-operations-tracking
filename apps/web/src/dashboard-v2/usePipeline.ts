@@ -32,6 +32,6 @@ export function usePipeline(adapter: PipelineAdapter, role: V2Role, filters: Fil
   return useKeyed<PipelineData>(fKey(role, filters), () => adapter.getPipeline({ role, filters, preview: apiPreview }), preview, nonce);
 }
 export function useDrill(adapter: PipelineAdapter, role: V2Role, filters: Filters, drill: DrillQuery, preview: PreviewState, nonce: number): PSlice<DrillData> {
-  const apiPreview = preview === 'loading' ? 'live' : preview, key = `${fKey(role, filters)}|${drill.plan}|${drill.stage}|${drill.recruiter}|${drill.position}|${drill.aging ?? ''}`;
+  const apiPreview = preview === 'loading' ? 'live' : preview, key = `${fKey(role, filters)}|${drill.plan}|${drill.stage}|${drill.recruiter}|${drill.position}|${drill.aging ?? ''}|${drill.vacancyId ?? ''}`;
   return useKeyed<DrillData>(key, () => adapter.getDrill({ role, filters, drill, preview: apiPreview }), preview, nonce);
 }

@@ -37,7 +37,7 @@ export interface PipelineData {
 }
 export type PResult<T> = { status: 'ok'; data: T } | { status: 'empty' } | { status: 'insufficient'; reason: string } | { status: 'outOfScope' };
 
-export interface DrillQuery { plan: PlanFilter; stage: StageKey | ''; recruiter: string; position: string; /** V2-P3 (additive): Vacancy Aging bucket */ aging?: AgingBucket | '' }
+export interface DrillQuery { plan: PlanFilter; stage: StageKey | ''; recruiter: string; position: string; /** V2-P3 (additive): Vacancy Aging bucket */ aging?: AgingBucket | ''; /** V2-P3 corrective (D16, additive): one vacancy record by its stable id (PipelineRecord.id). Composes with every other filter. */ vacancyId?: string }
 export const EMPTY_DRILL: DrillQuery = { plan: '', stage: '', recruiter: '', position: '' };
 export interface DrillRow extends PipelineRecord { agingDays: number | null }
 export interface DrillData { rows: DrillRow[]; /** records matching the query (all of them) */ total: number; loaded: number; truncated: boolean; limit: number; recruiters: string[]; positions: string[]; /** at least one legacy "In Progress" record in scope */ hasLegacy: boolean }
