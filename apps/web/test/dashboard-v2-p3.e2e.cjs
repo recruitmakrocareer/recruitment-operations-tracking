@@ -176,7 +176,7 @@ const WL = '[data-testid=w-table]', AG = '[data-testid=dist-body]';
 
   // ================= shared =================
   pg = await open(1440, 900, '&page=workload');
-  check('AC-X7 Workload + Aging are enabled in the navigation; Position / Trend / Data Quality remain placeholders', (await pg.locator('[data-nav=position]').count()) === 1); await pg.click('[data-nav=trend]'); check('AC-X7 Trend still a placeholder', (await pg.locator('[data-testid=placeholder]').count()) === 1); await pg.click('[data-nav=quality]'); check('AC-X7 Data Quality still a placeholder', (await pg.locator('[data-testid=placeholder]').count()) === 1);
+  check('AC-X7 Workload + Aging are enabled in the navigation; Position / Data Quality are built in V2-P4 (still in the navigation); Trend remains a placeholder', (await pg.locator('[data-nav=position]').count()) === 1); await pg.click('[data-nav=trend]'); check('AC-X7 Trend still a placeholder', (await pg.locator('[data-testid=placeholder]').count()) === 1); await pg.click('[data-nav=quality]'); check('AC-X7 Data Quality is no longer a placeholder (built in V2-P4)', (await pg.locator('[data-testid=placeholder]').count()) === 0);
   await pg.click('[data-nav=aging]'); await pg.waitForSelector(AG); check('AC-X7 Aging page renders from the navigation', (await pg.locator('[data-testid=placeholder]').count()) === 0);
   check('AC-X6 requests went to the mock adapter only (counters > 0), 0 /api/*, 0 SSE', (await pg.evaluate(() => window.__v2P3.calls.aging)) > 0 && noApi(pg)); await pg.context().close();
   // ================= Corrective: D16 vacancy drill + P3-C01 lifecycle + P3-C02 stale/current =================
