@@ -22,6 +22,8 @@ import type { CrumbLevel } from './components/Breadcrumb';
 import { LP2 } from './labelsP2';
 import { createP3Adapter } from './p3Adapter';
 import { AgingPage, WorkloadPage } from './pages/P3Pages';
+import { createP4Adapter } from './p4Adapter';
+import { QualityPage } from './pages/P4Pages';
 import { NO_RECRUITER_ALL } from './pipelineTypes';
 import type { AgingBucket } from './agingClassify';
 import type { TopItem } from './p3Types';
@@ -34,7 +36,7 @@ function Placeholder({ page }: { page: string }) {
 }
 
 /** prototype deep link: ?role=AREA_HR&page=drill&region=..&store=..&department=.. (values outside the role's scope are removed once master data is known) */
-const initUrl = () => { const q = new URLSearchParams(location.search); const r = q.get('role') === 'AREA_HR' ? 'AREA_HR' : 'ADMIN'; const pg = q.get('page'); return { role: r as V2Role, page: pg === 'pipeline' || pg === 'drill' || pg === 'workload' || pg === 'aging' ? pg : 'overview', filters: { region: q.get('region') ?? '', store: q.get('store') ?? '', department: q.get('department') ?? '' } as Filters }; };
+const initUrl = () => { const q = new URLSearchParams(location.search); const r = q.get('role') === 'AREA_HR' ? 'AREA_HR' : 'ADMIN'; const pg = q.get('page'); return { role: r as V2Role, page: pg === 'pipeline' || pg === 'drill' || pg === 'workload' || pg === 'aging' || pg === 'quality' ? pg : 'overview', filters: { region: q.get('region') ?? '', store: q.get('store') ?? '', department: q.get('department') ?? '' } as Filters }; };
 
 export function V2App() {
   const init = useMemo(initUrl, []);
@@ -42,12 +44,14 @@ export function V2App() {
   const [page, setPage] = useState(init.page), [collapsedPref, setCollapsed] = useState(false), [drawer, setDrawer] = useState(false);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS), [range, setRange] = useState<ResolvedRange>(() => presetRange('thisMonth', TODAY));
   const [dev, setDev] = useState(false), [preview, setPreview] = useState<PreviewState>('live'), [nonce, setNonce] = useState(0);
-  const adapter = useMemo(() => createMockAdapter(), []), padapter = useMemo(() => createPipelineAdapter(), []), p3 = useMemo(() => createP3Adapter(), []);
+  const adapter = useMemo(() => createMockAdapter(), []), padapter = useMemo(() => createPipelineAdapter(), []), p3 = useMemo(() => createP3Adapter(), []), p4 = useMemo(() => createP4Adapter(), []);
   const [drill, setDrill] = useState<DrillQuery>(EMPTY_DRILL), [clamped, setClamped] = useState(false), [rootInfo, setRootInfo] = useState<{ kind: 'all' | 'area'; name: string | null }>({ kind: 'all', name: null });
   // prototype / test hook (latency queue, failNext, legacy fixture, call counters). Exists ONLY in a Vite dev server or a build made with VITE_DASHBOARD_V2_PREVIEW=1 (same condition as the entry gate); a normal production build contains neither the hook nor a way to set it.
   useEffect(() => { if (import.meta.env.DEV || import.meta.env.VITE_DASHBOARD_V2_PREVIEW === '1') (window as unknown as { __v2Pipeline?: unknown }).__v2Pipeline = padapter; }, [padapter]);
   // V2-P3 test hook, same gate as __v2Pipeline: Vite dev server or a build made with VITE_DASHBOARD_V2_PREVIEW=1 only.
   useEffect(() => { if (import.meta.env.DEV || import.meta.env.VITE_DASHBOARD_V2_PREVIEW === '1') (window as unknown as { __v2P3?: unknown }).__v2P3 = p3; }, [p3]);
+  // V2-P4 test hook, same gate as __v2Pipeline / __v2P3: Vite dev server or a build made with VITE_DASHBOARD_V2_PREVIEW=1 only.
+  useEffect(() => { if (import.meta.env.DEV || import.meta.env.VITE_DASHBOARD_V2_PREVIEW === '1') (window as unknown as { __v2P4?: unknown }).__v2P4 = p4; }, [p4]);
   useEffect(() => { let live = true; padapter.getScopeRoot(role).then(r => live && setRootInfo(r)); return () => { live = false; }; }, [padapter, role]);
   const mode = useMode(), collapsed = mode === 'tablet' || (mode === 'desktop' && collapsedPref);
   const { master, stock, flow } = useOverview(adapter, role, filters, range, preview, nonce);
@@ -69,6 +73,8 @@ export function V2App() {
   const drillBucket = (b: AgingBucket) => { setDrill({ ...EMPTY_DRILL, aging: b }); setPage('drill'); };
   // Top-5 item -> Drill Down for that ONE vacancy record. Global filters are not touched; every other drill-specific filter (stage, recruiter, aging bucket, position, an earlier vacancyId) is replaced.
   const drillTop = (i: TopItem) => { setDrill({ ...EMPTY_DRILL, vacancyId: i.id }); setPage('drill'); };
+  // Data Quality record -> Drill Down for that ONE vacancy record (D16). Same rule as drillTop: global filters untouched, every other drill-specific filter replaced.
+  const drillVacancy = (id: string) => { setDrill({ ...EMPTY_DRILL, vacancyId: id }); setPage('drill'); };
   const setD = (p: Partial<DrillQuery>) => setDrill(d => ({ ...d, ...p }));
   const crumb = (l: CrumbLevel) => { if (l === 'root') { setFilters(EMPTY_FILTERS); setD({ position: '' }); } else if (l === 'region') { setFilters(f => ({ ...f, store: '', department: '' })); setD({ position: '' }); } else if (l === 'store') { setFilters(f => ({ ...f, department: '' })); setD({ position: '' }); } else if (l === 'department') setD({ position: '' }); };
   const rootLabel = rootInfo.kind === 'all' ? t(LP2.drill.allRegions) : rootInfo.name ?? t(LP2.drill.myArea);
@@ -103,6 +109,7 @@ export function V2App() {
             : page === 'pipeline' ? <PipelinePage adapter={padapter} role={role} filters={filters} preview={preview} nonce={nonce} onRetry={onRetry} onOpenDrill={openDrill} />
             : page === 'workload' ? <WorkloadPage adapter={p3} role={role} filters={filters} preview={preview} nonce={nonce} onRetry={onRetry} onDrill={drillRecruiter} />
             : page === 'aging' ? <AgingPage adapter={p3} role={role} filters={filters} preview={preview} nonce={nonce} onRetry={onRetry} flow={flow} range={range} today={TODAY} onRange={setRange} onBucket={drillBucket} onTop={drillTop} />
+            : page === 'quality' ? <QualityPage adapter={p4} role={role} filters={filters} preview={preview} nonce={nonce} onRetry={onRetry} onOpen={r => drillVacancy(r.id)} />
             : page === 'drill' ? <DrillPage adapter={padapter} role={role} filters={filters} preview={preview} nonce={nonce} onRetry={onRetry} drill={drill} onDrill={setD} master={master} root={rootLabel} onCrumb={crumb} clamped={clamped} />
             : <Placeholder page={page} />}
         </div>
