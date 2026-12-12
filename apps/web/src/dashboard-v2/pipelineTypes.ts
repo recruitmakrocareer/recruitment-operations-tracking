@@ -1,4 +1,5 @@
 // V2-P2 data contract (Pipeline + Drill Down). MOCK adapter only (pipelineAdapter.ts). Nothing here imports from apps/api.
+import type { AgingBucket, StartState } from './agingClassify';
 import type { Bi } from './labels';
 import type { Filters, Plan, V2Role } from './types';
 
@@ -16,10 +17,13 @@ export const STAGE_MODE: Record<IntStage, 'auto' | 'manual'> = { 'int.review': '
 /** Drill Down plan filter. 'internal' = Promote + Transfer (the "All Internal" view). */
 export type PlanFilter = '' | 'External Recruit' | 'internal' | 'Internal Promote' | 'Internal Transfer' | 'Hold' | 'No Plan';
 export const NO_RECRUITER = '__none__';
+/** V2-P3: every open record without a recruiter, Hold / No Plan included (Workload "No Recruiter" row). NO_RECRUITER keeps its V2-P2 meaning (applicable plans only). */
+export const NO_RECRUITER_ALL = '__none_all__';
 
 export interface PipelineRecord {
   id: string; plan: Plan; stage: StageKey | null; storeKey: string; /** display code; null = missing in source */ storeCode: string | null; storeName: string; group: string; subregion: string; department: string; position: string;
   recruiter: string | null; openedOn: string;
+  /** V2-P3: recruiting_started_at (mock). startState says whether recruiting has started; startedAt may be missing / invalid / in the future (-> Insufficient Data). Optional so V2-P2 fixtures stay valid. */ startState?: StartState; startedAt?: string | null;
   /** date the record entered its current stage; null or migrationStamped = not reliable -> "Insufficient data" */ stageSince: string | null; migrationStamped: boolean;
   /** legacy "In Progress" (D7): stage = 'ext.legacy', never mapped to Review, no stage history */ legacy: boolean;
 }
@@ -33,7 +37,7 @@ export interface PipelineData {
 }
 export type PResult<T> = { status: 'ok'; data: T } | { status: 'empty' } | { status: 'insufficient'; reason: string } | { status: 'outOfScope' };
 
-export interface DrillQuery { plan: PlanFilter; stage: StageKey | ''; recruiter: string; position: string }
+export interface DrillQuery { plan: PlanFilter; stage: StageKey | ''; recruiter: string; position: string; /** V2-P3 (additive): Vacancy Aging bucket */ aging?: AgingBucket | '' }
 export const EMPTY_DRILL: DrillQuery = { plan: '', stage: '', recruiter: '', position: '' };
 export interface DrillRow extends PipelineRecord { agingDays: number | null }
 export interface DrillData { rows: DrillRow[]; /** records matching the query (all of them) */ total: number; loaded: number; truncated: boolean; limit: number; recruiters: string[]; positions: string[]; /** at least one legacy "In Progress" record in scope */ hasLegacy: boolean }

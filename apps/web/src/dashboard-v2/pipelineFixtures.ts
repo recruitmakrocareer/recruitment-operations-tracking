@@ -15,7 +15,7 @@ const cache = new Map<string, PipelineRecord[]>();
 /** ISOLATED test fixture (D7): n legacy "In Progress" External records appended to a role's default records. The default dataset is never changed. */
 export function legacyRecords(role: V2Role | 'EMPTY', n: number): PipelineRecord[] {
   const ds = datasetFor(role), st = ds.stores;
-  return Array.from({ length: n }, (_, i): PipelineRecord => { const s = st[(i * 7) % st.length]; return { id: `LG${String(i + 1).padStart(3, '0')}`, plan: 'External Recruit', stage: 'ext.legacy', storeKey: s.code, storeCode: s.code, storeName: s.name, group: s.group, subregion: s.subregion, department: ds.departments[i % ds.departments.length], position: POSITIONS[i % POSITIONS.length], recruiter: ds.recruiters[i % Math.max(1, ds.recruiters.length)] ?? null, openedOn: addDays(MOCK_TODAY, -30 - i), stageSince: addDays(MOCK_TODAY, -1), migrationStamped: true, legacy: true }; });
+  return Array.from({ length: n }, (_, i): PipelineRecord => { const s = st[(i * 7) % st.length]; return { id: `LG${String(i + 1).padStart(3, '0')}`, plan: 'External Recruit', stage: 'ext.legacy', storeKey: s.code, storeCode: s.code, storeName: s.name, group: s.group, subregion: s.subregion, department: ds.departments[i % ds.departments.length], position: POSITIONS[i % POSITIONS.length], recruiter: ds.recruiters[i % Math.max(1, ds.recruiters.length)] ?? null, openedOn: addDays(MOCK_TODAY, -30 - i), startState: 'started', startedAt: addDays(MOCK_TODAY, -30 - i), stageSince: addDays(MOCK_TODAY, -1), migrationStamped: true, legacy: true }; });
 }
 export function recordsFor(role: V2Role | 'EMPTY'): PipelineRecord[] {
   const hit = cache.get(role); if (hit) return hit;
@@ -27,7 +27,12 @@ export function recordsFor(role: V2Role | 'EMPTY'): PipelineRecord[] {
     const r = h(v.id + 'ag'), since = r < 0.07 ? null : addDays(MOCK_TODAY, -Math.floor(h(v.id + 'ad') * 60));
     // mixed code formats (mock edge): a few stores appear un-padded ("9" instead of "009"); a few records have no store code at all
     const mixed = h(v.id + 'cd'), code = i % 41 === 7 ? null : mixed < 0.12 ? String(Number(s.code)) : s.code;
-    return { id: v.id, plan: v.plan, stage, storeKey: s.code, storeCode: code, storeName: s.name, group: s.group, subregion: s.subregion, department: v.department, position: POSITIONS[Math.floor(h(v.id + 'ps') * POSITIONS.length)], recruiter: v.recruiter, openedOn: v.openedOn, stageSince: stage ? since : null, migrationStamped: !!stage && since !== null && r >= 0.07 && r < 0.12, legacy: false };
+    // V2-P3 recruiting start (mock): usually shortly after the vacancy opened; some records not started yet, some with a missing / future / invalid date (-> Insufficient Data).
+    // Hold / No Plan records are NOT assumed to be "never started": about half of them have started.
+    const rs = h(v.id + 'rs'), held = v.plan === 'Hold' || v.plan === 'No Plan', after = addDays(v.openedOn, Math.floor(h(v.id + 'so') * 6));
+    const startState = held ? (rs < 0.5 ? 'not_started' : 'started') : rs < 0.03 ? 'not_started' : 'started';
+    const startedAt: string | null = startState === 'not_started' ? null : held ? (after > MOCK_TODAY ? MOCK_TODAY : after) : rs < 0.06 ? null : rs < 0.075 ? addDays(MOCK_TODAY, 3 + Math.floor(h(v.id + 'fu') * 8)) : rs < 0.09 ? '2026-13-45' : after > MOCK_TODAY ? MOCK_TODAY : after;
+    return { startState, startedAt, id: v.id, plan: v.plan, stage, storeKey: s.code, storeCode: code, storeName: s.name, group: s.group, subregion: s.subregion, department: v.department, position: POSITIONS[Math.floor(h(v.id + 'ps') * POSITIONS.length)], recruiter: v.recruiter, openedOn: v.openedOn, stageSince: stage ? since : null, migrationStamped: !!stage && since !== null && r >= 0.07 && r < 0.12, legacy: false };
   });
   cache.set(role, out); return out;
 }

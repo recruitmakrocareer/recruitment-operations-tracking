@@ -13,7 +13,7 @@ type Held<T> = { key: string; state: CardState; data: T | null };
  *  - key guard at render: data is shown only when it was produced for the CURRENT key, otherwise the slice is "loading" (skeleton, never old numbers as new, no transient false reconciliation);
  *  - all widgets of one page read the same slice, so they always switch together.
  */
-function useKeyed<T>(key: string, call: () => Promise<PResult<T>>, preview: PreviewState, nonce: number): PSlice<T> {
+export function useKeyed<T>(key: string, call: () => Promise<PResult<T>>, preview: PreviewState, nonce: number): PSlice<T> {
   const [held, setHeld] = useState<Held<T> | null>(null), epoch = useRef(0), full = `${key}|${preview}|${nonce}`;
   const fire = useCallback(call, [key, preview, nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -32,6 +32,6 @@ export function usePipeline(adapter: PipelineAdapter, role: V2Role, filters: Fil
   return useKeyed<PipelineData>(fKey(role, filters), () => adapter.getPipeline({ role, filters, preview: apiPreview }), preview, nonce);
 }
 export function useDrill(adapter: PipelineAdapter, role: V2Role, filters: Filters, drill: DrillQuery, preview: PreviewState, nonce: number): PSlice<DrillData> {
-  const apiPreview = preview === 'loading' ? 'live' : preview, key = `${fKey(role, filters)}|${drill.plan}|${drill.stage}|${drill.recruiter}|${drill.position}`;
+  const apiPreview = preview === 'loading' ? 'live' : preview, key = `${fKey(role, filters)}|${drill.plan}|${drill.stage}|${drill.recruiter}|${drill.position}|${drill.aging ?? ''}`;
   return useKeyed<DrillData>(key, () => adapter.getDrill({ role, filters, drill, preview: apiPreview }), preview, nonce);
 }

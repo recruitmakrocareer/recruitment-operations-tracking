@@ -32,7 +32,7 @@ function NetMovement({ v }: { v: number }) {
   </div>;
 }
 
-function TtfRow({ label, g, testid }: { label: string; g: TtfGroup; testid: string }) {
+export function TtfRow({ label, g, testid }: { label: string; g: TtfGroup; testid: string }) {
   const t = useT(), { lang } = useLang(), v = ttfView(g.avgDays, g.n);
   return <li data-testid={testid} data-kind={v.kind} data-n={v.n} className="flex items-baseline justify-between gap-3 border-b border-border py-2 last:border-b-0">
     <span className="min-w-0 break-words text-sm">{label}</span>

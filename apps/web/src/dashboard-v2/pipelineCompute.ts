@@ -1,7 +1,9 @@
 // Pure V2-P2 aggregation over PipelineRecord[]. Stock only: there is NO date-range parameter anywhere in this file.
 import { daysBetween } from './dates';
 import { MOCK_TODAY } from './fixtures';
-import { EXT_STAGES, INT_STAGES, LEGACY_STAGE, NO_RECRUITER, type DrillData, type DrillQuery, type DrillRow, type PipelineData, type PipelineRecord, type StageCount } from './pipelineTypes';
+import { classifyVacancyAging } from './agingClassify';
+import { canonicalRecruiter } from './recruiterIdentity';
+import { EXT_STAGES, INT_STAGES, LEGACY_STAGE, NO_RECRUITER, NO_RECRUITER_ALL, type DrillData, type DrillQuery, type DrillRow, type PipelineData, type PipelineRecord, type StageCount } from './pipelineTypes';
 import type { Filters } from './types';
 
 export const DRILL_LIMIT = 200;
@@ -19,7 +21,8 @@ export const isReconciled = (d: PipelineData) => d.open > 0 && d.external.total 
 
 export const matches = (r: PipelineRecord, q: DrillQuery) =>
   (!q.plan || (q.plan === 'internal' ? r.plan === 'Internal Promote' || r.plan === 'Internal Transfer' : r.plan === q.plan)) && (!q.stage || r.stage === q.stage)
-  && (!q.recruiter || (q.recruiter === NO_RECRUITER ? r.recruiter === null && r.plan !== 'Hold' && r.plan !== 'No Plan' : r.recruiter === q.recruiter)) && (!q.position || r.position === q.position);
+  && (!q.recruiter || (q.recruiter === NO_RECRUITER ? canonicalRecruiter(r.recruiter) === null && r.plan !== 'Hold' && r.plan !== 'No Plan' : q.recruiter === NO_RECRUITER_ALL ? canonicalRecruiter(r.recruiter) === null : canonicalRecruiter(r.recruiter) === canonicalRecruiter(q.recruiter)))
+  && (!q.position || r.position === q.position) && (!q.aging || classifyVacancyAging(r, MOCK_TODAY).bucket === q.aging);
 /** Stage aging in days; null = not reliable (missing or migration-stamped entry date) -> UI shows "Insufficient data", never 0 */
 export const agingDays = (r: PipelineRecord): number | null => (r.stage && !r.legacy && r.stage !== LEGACY_STAGE && r.stageSince && !r.migrationStamped ? daysBetween(r.stageSince, MOCK_TODAY) : null);
 
@@ -28,5 +31,5 @@ export function computeDrill(all: PipelineRecord[], f: Filters, q: DrillQuery, l
   // server order = oldest opened first, then id (deterministic). The cap applies BEFORE any client-side sort.
   const ordered = [...hit].sort((a, b) => a.openedOn.localeCompare(b.openedOn) || a.id.localeCompare(b.id));
   const rows: DrillRow[] = ordered.slice(0, limit).map(r => ({ ...r, agingDays: agingDays(r) }));
-  return { rows, total: hit.length, loaded: rows.length, truncated: hit.length > rows.length, limit, recruiters: [...new Set(scoped.map(r => r.recruiter).filter(Boolean) as string[])].sort(), positions: [...new Set(scoped.map(r => r.position))].sort(), hasLegacy: scoped.some(r => r.legacy) };
+  return { rows, total: hit.length, loaded: rows.length, truncated: hit.length > rows.length, limit, recruiters: [...new Set(scoped.map(r => canonicalRecruiter(r.recruiter)).filter(Boolean) as string[])].sort(), positions: [...new Set(scoped.map(r => r.position))].sort(), hasLegacy: scoped.some(r => r.legacy) };
 }

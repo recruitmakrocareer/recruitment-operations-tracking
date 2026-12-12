@@ -8,7 +8,9 @@ import { COLS, DrillGrid, type Sort, type SortCol } from '../components/DrillGri
 import { useT } from '../ctx';
 import { L } from '../labels';
 import { LP2, planLabel, STAGE } from '../labelsP2';
-import { EXT_STAGES, INT_STAGES, LEGACY_STAGE, NO_RECRUITER, type DrillData, type DrillRow, type DrillQuery, type PlanFilter, type StageKey } from '../pipelineTypes';
+import { AGING_BUCKETS, type AgingBucket } from '../agingClassify';
+import { BUCKET, LP3 } from '../labelsP3';
+import { EXT_STAGES, INT_STAGES, LEGACY_STAGE, NO_RECRUITER, NO_RECRUITER_ALL, type DrillData, type DrillRow, type DrillQuery, type PlanFilter, type StageKey } from '../pipelineTypes';
 import { sortByStoreCode } from '../storeSort';
 import { useNarrow } from '../useNarrow';
 import type { Filters, Store } from '../types';
@@ -49,8 +51,9 @@ export function Drill({ slice, drill, onDrill, filters, stores, root, onCrumb, o
       <div role="group" aria-label={t(LP2.drill.perSection)} data-testid="drill-filters" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
         <label className="flex items-center gap-2">{t(LP2.drill.plan)}<select data-testid="d-plan" className={selCls} value={drill.plan} onChange={e => { const plan = e.target.value as PlanFilter; onDrill({ plan, stage: '' }); }}>{PLANS.map(x => <option key={x} value={x}>{t(planLabel(x))}</option>)}</select></label>
         {stageOpts.length > 0 && <label className="flex items-center gap-2">{t(LP2.drill.stage)}<select data-testid="d-stage" className={selCls} value={drill.stage} onChange={e => onDrill({ stage: e.target.value as StageKey | '' })}><option value="">{t(LP2.drill.allStages)}</option>{stageOpts.map(stageGroup)}</select></label>}
-        <label className="flex items-center gap-2">{t(LP2.drill.recruiter)}<select data-testid="d-recruiter" className={selCls} value={drill.recruiter} onChange={e => onDrill({ recruiter: e.target.value })}><option value="">{t(LP2.drill.allRecruiters)}</option><option value={NO_RECRUITER}>{t(LP2.drill.none)}</option>{lists.current.recruiters.map(r => <option key={r} value={r}>{r}</option>)}</select></label>
+        <label className="flex items-center gap-2">{t(LP2.drill.recruiter)}<select data-testid="d-recruiter" className={selCls} value={drill.recruiter} onChange={e => onDrill({ recruiter: e.target.value })}><option value="">{t(LP2.drill.allRecruiters)}</option><option value={NO_RECRUITER}>{t(LP2.drill.none)}</option>{drill.recruiter === NO_RECRUITER_ALL && <option value={NO_RECRUITER_ALL}>{t(LP3.ctl.noneAll)}</option>}{lists.current.recruiters.map(r => <option key={r} value={r}>{r}</option>)}</select></label>
         <label className="flex items-center gap-2">{t(LP2.drill.position)}<select data-testid="d-position" className={selCls} value={drill.position} onChange={e => onDrill({ position: e.target.value })}><option value="">{t(LP2.drill.allPositions)}</option>{lists.current.positions.map(r => <option key={r} value={r}>{r}</option>)}</select></label>
+        <label className="flex items-center gap-2">{t(LP3.ctl.agingFilter)}<select data-testid="d-aging" className={selCls} value={drill.aging ?? ''} onChange={e => onDrill({ aging: e.target.value as AgingBucket | '' })}><option value="">{t(LP3.ctl.allAging)}</option>{AGING_BUCKETS.map(b => <option key={b} value={b}>{t(BUCKET[b])}</option>)}</select></label>
         {narrow && <label className="flex items-center gap-2">{t(L.sort.label)}<select data-testid="d-sort" className={selCls} value={sort ? `${sort.col}:${sort.dir}` : ''} onChange={e => { const [col, dir] = e.target.value.split(':'); setSort(col ? { col: col as SortCol, dir: dir as 'asc' | 'desc' } : null); }}><option value="">—</option>{COLS.flatMap(c => (['asc', 'desc'] as const).map(dr => <option key={c + dr} value={`${c}:${dr}`}>{t(LP2.drill.cols[c])} {dr === 'asc' ? '↑' : '↓'}</option>))}</select></label>}
       </div>
     </section>
