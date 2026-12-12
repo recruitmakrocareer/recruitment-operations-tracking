@@ -14,18 +14,32 @@ const LEVEL: Record<string, string> = { 'Team Leader': 'Supervisor', 'Section Ma
 export const POSITION_MASTER: PositionMaster[] = POSITIONS.map((name, i) => ({ key: `pos-${i + 1}`, name, level: LEVEL[name] ?? 'Staff' }));
 const byName = new Map(POSITION_MASTER.map(m => [m.name, m]));
 
-/** stored recruitment status of a P2 pipeline stage (mock mapping). 'Not specified' is a PIPELINE display stage: the stored status is the V1 default 'Recruiting' (V017 backfill), so it is not a blank-status issue. */
-const EXT_STATUS_OF: Record<string, string> = { 'ext.unspecified': 'Recruiting', 'ext.recruiting': 'Recruiting', 'ext.reviewCv': 'Review CV', 'ext.interview': 'Interview', 'ext.hiring': 'Hiring', 'ext.onboarding': 'Onboarding', 'ext.legacy': 'Recruiting' };
-function statusOf(plan: Plan, stage: StageKey | null): string {
+/**
+ * Stored recruitment status behind a P2 pipeline stage (mock mapping, P4-R03). Nothing here invents a status:
+ *  - 'ext.unspecified' ("Not specified") = a genuinely MISSING External status (V1: `recruitment_status ?? NONE`), stored blank -> the existing V1 predicate EXT_STATUS decides;
+ *  - 'ext.legacy' = the legacy "In Progress" status (D7), stored as such -> existing V1 predicate (STATUS_MISMATCH) decides;
+ *  - a stage / plan this mapping does not know is an explicit MOCK DATA-CONTRACT INCONSISTENCY (throws), never silently converted to a valid or a missing status.
+ */
+const EXT_STATUS_OF: Partial<Record<StageKey, string>> = { 'ext.unspecified': '', 'ext.recruiting': 'Recruiting', 'ext.reviewCv': 'Review CV', 'ext.interview': 'Interview', 'ext.hiring': 'Hiring', 'ext.onboarding': 'Onboarding', 'ext.legacy': 'In Progress' };
+const INT_IN_PROGRESS: StageKey[] = ['int.review', 'int.interview', 'int.waitingApprove'];
+const contract = (plan: string, stage: StageKey | null) => new Error(`mock data-contract inconsistency: no stored status for plan "${plan}" / stage "${stage}"`);
+export function storedStatusOf(plan: Plan, stage: StageKey | null): string {
   if (plan === 'Hold') return 'Hold';
-  if (plan === 'External Recruit') return stage ? EXT_STATUS_OF[stage] ?? 'Recruiting' : 'Recruiting';
-  if (plan === 'Internal Promote' || plan === 'Internal Transfer') return stage === 'int.donePending' || stage === 'int.done' ? (plan === 'Internal Promote' ? 'Promote Done' : 'Transfer Done') : 'In Progress';
-  return ''; // 'No Plan' bucket = blank fulfillment plan, blank status
+  if (plan === 'External Recruit') { const s = stage ? EXT_STATUS_OF[stage] : undefined; if (s === undefined) throw contract(plan, stage); return s; }
+  if (plan === 'Internal Promote' || plan === 'Internal Transfer') {
+    if (stage === 'int.donePending' || stage === 'int.done') return plan === 'Internal Promote' ? 'Promote Done' : 'Transfer Done';
+    if (stage && INT_IN_PROGRESS.includes(stage)) return 'In Progress'; throw contract(plan, stage);
+  }
+  if (plan === 'No Plan') return ''; // blank fulfillment plan, blank status
+  throw contract(plan, stage);
 }
 const cache = new Map<string, DqRecord[]>(), posCache = new Map<string, PosSource>();
 
 /**
- * Default DQ universe of a role = every ELIGIBLE vacancy record: the open records (ds.open, via recordsFor) + one closed record per closed cycle (ds.cycles).
+ * Default DQ universe of a role = every ELIGIBLE vacancy record: the open records (ds.open, via recordsFor) + closed records.
+ * IDENTITY (P4-R01): `vacancyId` is the Vacancy Record identity, `cycleId` the recruitment cycle. Open: vacancyId = the open vacancy id (cycleId `CY-<id>`).
+ * Closed: [ASSUMPTION] every mock closed cycle (ds.cycles) stands for ONE distinct SYNTHETIC closed vacancy record `VC-<cycleId>`; these are mock identities, NOT production vacancy ids.
+ * The default universe has exactly one representation per vacancy; multi-cycle vacancies exist only in the isolated `identity` / `conflict` fixtures.
  * Open: plan 'No Plan' is a blank stored plan; headcount 1 (same convention as P1, where Vacancy HC = records); every other record is valid.
  * Closed: stored plan/status as of closing; they only widen the denominator (V1: closed records never carry issues).
  */
@@ -33,9 +47,9 @@ export function dqRecordsFor(role: V2Role | 'EMPTY'): DqRecord[] {
   const hit = cache.get(role); if (hit) return hit;
   const ds = datasetFor(role), stores = new Map(ds.stores.map(s => [s.code, s]));
   const open = recordsFor(role).map((r): DqRecord => { const m = byName.get(r.position) ?? POSITION_MASTER[0];
-    return { id: r.id, isOpen: true, headcount: 1, plan: r.plan === 'No Plan' ? '' : r.plan, status: statusOf(r.plan, r.stage), storeKey: r.storeKey, storeCode: r.storeCode, storeName: r.storeName, group: r.group, subregion: r.subregion, department: r.department, positionKey: m.key, position: m.name, level: m.level, recruiter: r.recruiter }; });
+    return { vacancyId: r.id, cycleId: `CY-${r.id}`, isOpen: true, headcount: 1, plan: r.plan === 'No Plan' ? '' : r.plan, status: storedStatusOf(r.plan, r.stage), storeKey: r.storeKey, storeCode: r.storeCode, storeName: r.storeName, group: r.group, subregion: r.subregion, department: r.department, positionKey: m.key, position: m.name, level: m.level, recruiter: r.recruiter }; });
   const closed = ds.cycles.map((c, i): DqRecord => { const s = stores.get(c.store)!, m = POSITION_MASTER[Math.floor(h(c.id + 'ps') * POSITION_MASTER.length)]; void i;
-    return { id: c.id, isOpen: false, headcount: 1, plan: c.plan, status: 'Closed', storeKey: s.code, storeCode: s.code, storeName: s.name, group: s.group, subregion: s.subregion, department: c.department, positionKey: m.key, position: m.name, level: m.level, recruiter: null }; });
+    return { vacancyId: `VC-${c.id}`, cycleId: c.id, isOpen: false, headcount: 1, plan: c.plan, status: 'Closed', storeKey: s.code, storeCode: s.code, storeName: s.name, group: s.group, subregion: s.subregion, department: c.department, positionKey: m.key, position: m.name, level: m.level, recruiter: null }; });
   const out = [...open, ...closed]; cache.set(role, out); return out;
 }
 
@@ -62,8 +76,8 @@ export function positionSourceFor(role: V2Role | 'EMPTY'): PosSource {
 // ---------------------------------------------------------------- isolated fixtures
 const S = ALL_STORES;
 let seq = 0;
-const dq = (over: Partial<DqRecord> = {}, storeIx = 0): DqRecord => { const s = S[storeIx % S.length]; return { id: `DQ${String(++seq).padStart(3, '0')}`, isOpen: true, headcount: 1, plan: 'External Recruit', status: 'Recruiting', storeKey: s.code, storeCode: s.code, storeName: s.name, group: s.group, subregion: s.subregion, department: 'Fresh', positionKey: 'pos-1', position: 'Cashier', level: 'Staff', recruiter: 'Recruiter A', ...over }; };
-export type DqFixtureName = 'single' | 'multi' | 'duplicate' | 'unknown' | 'closedValid' | 'closedWouldWarn' | 'noIssue' | 'noEligible' | 'attributes' | 'voidTest' | 'many';
+const dq = (over: Partial<DqRecord> = {}, storeIx = 0): DqRecord => { const s = S[storeIx % S.length], n = String(++seq).padStart(3, '0'); return { vacancyId: `DQ${n}`, cycleId: `CY-DQ${n}`, isOpen: true, headcount: 1, plan: 'External Recruit', status: 'Recruiting', storeKey: s.code, storeCode: s.code, storeName: s.name, group: s.group, subregion: s.subregion, department: 'Fresh', positionKey: 'pos-1', position: 'Cashier', level: 'Staff', recruiter: 'Recruiter A', ...over }; };
+export type DqFixtureName = 'single' | 'multi' | 'duplicate' | 'unknown' | 'closedValid' | 'closedWouldWarn' | 'noIssue' | 'noEligible' | 'attributes' | 'voidTest' | 'many' | 'identity' | 'conflict';
 /** raw arrays; tests compute expected values from THESE (never from the code under test) */
 export const DQ_FIXTURES: Record<DqFixtureName, () => DqRecord[]> = {
   /** one open record, one issue */
@@ -89,6 +103,24 @@ export const DQ_FIXTURES: Record<DqFixtureName, () => DqRecord[]> = {
   ],
   /** void / test records are not eligible: not in the denominator, not in the numerator */
   voidTest: () => [dq({ plan: '', status: '' }), dq({ plan: '', status: '', excluded: 'void' }, 1), dq({ plan: '', status: '', excluded: 'test' }, 2), dq({}, 3), dq({ isOpen: false, excluded: 'test', status: 'Closed' }, 4)],
+  /** P4-R01/R02: vacancy identity vs cycle identity + the mock current-record contract (6 eligible vacancies from 13 representations; DQ rows = VA, VD) */
+  identity: () => {
+    const r = (v: string, cy: string, over: Partial<DqRecord>, ix: number) => dq({ vacancyId: v, cycleId: cy, ...over }, ix), closed = { isOpen: false, status: 'Closed' };
+    return [
+      r('VA', 'CY-A1', closed, 0), r('VA', 'CY-A2', closed, 0), r('VA', 'CY-A3', { current: true, plan: '', status: '' }, 0), // one vacancy, 3 cycles: historical closed x2 + current open WITH an issue
+      r('VB', 'CY-B1', { plan: '', status: '' }, 1), r('VB', 'CY-B2', { ...closed, current: true }, 1), // current CLOSED, a historical OPEN representation that would warn: current wins, no issue
+      r('VC', 'CY-C1', {}, 2), // independent valid open vacancy
+      r('VD', 'CY-D1', { plan: 'External Recruit', status: '' }, 3), r('VD', 'CY-D1', { plan: 'External Recruit', status: '' }, 3), // identical duplicate representations: ONE vacancy (EXT_STATUS)
+      r('VE', 'CY-E1', { current: true }, 4), r('VE', 'CY-E0', { ...closed, excluded: 'test' }, 4), // ineligible HISTORICAL record: no effect on the current one
+      r('VF', 'CY-F1', { current: true, plan: '', status: '', excluded: 'void' }, 5), r('VF', 'CY-F0', { plan: '', status: '' }, 5), // current is void: an eligible historical open record must NOT reintroduce it
+      r('VG', 'CY-G1', { ...closed, current: true }, 6), r('VG', 'CY-G0', { excluded: 'test', plan: '', status: '' }, 6),
+    ];
+  },
+  /** P4-R02: conflicting duplicates are reported, never resolved by array order. X: two different CURRENT representations. Y: several representations, no current marker. Z: fine */
+  conflict: () => {
+    const r = (v: string, cy: string, over: Partial<DqRecord>, ix: number) => dq({ vacancyId: v, cycleId: cy, ...over }, ix);
+    return [r('VX', 'CY-X1', { current: true, plan: '', status: '' }, 0), r('VX', 'CY-X2', { current: true, isOpen: false, status: 'Closed' }, 0), r('VY', 'CY-Y1', {}, 1), r('VY', 'CY-Y2', { isOpen: false, status: 'Closed' }, 1), r('VZ', 'CY-Z1', {}, 2)];
+  },
   /** 12 DQ records (truncation / filter-before-truncation tests) */
   many: () => Array.from({ length: 12 }, (_, i) => dq(i % 2 ? { plan: '', status: '' } : { plan: 'External Recruit', status: '' }, i)),
 };

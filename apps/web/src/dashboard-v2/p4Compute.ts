@@ -8,8 +8,29 @@ type Scoped = { storeKey: string; group: string; department: string };
 export const p4InScope = (r: Scoped, f: Filters) => (!f.region || r.group === f.region) && (!f.store || r.storeKey === f.store) && (!f.department || r.department === f.department);
 export const DQ_LIST_LIMIT = 200;
 
-/** Eligible = not void / test (V1 NOT_VOID_ONLY), inside the authorized scope + shared filters. Open AND closed. */
-export const eligibleDq = (all: DqRecord[], f: Filters) => all.filter(r => !r.excluded && p4InScope(r, f));
+/**
+ * Mock CURRENT-RECORD contract (P4-R02, mock only; no production record-master is implemented here, that is Track B).
+ * Several representations (recruitment cycles) may share one vacancyId. The CURRENT state of a vacancy comes from the representation marked `current`:
+ *  - identical duplicate representations count once;
+ *  - historical (unmarked) cycles never override the current record, whether they are open or closed (state is NEVER inferred from "an open representation exists");
+ *  - a lone representation is the current one; several representations with NO current marker, or current ones that disagree, are a DATA INCONSISTENCY: reported, never resolved by array order;
+ *  - void / test, scope and filters are judged on the current representation only (an ineligible historical record cannot reintroduce an excluded current vacancy).
+ */
+const sig = (r: DqRecord) => JSON.stringify([r.isOpen, r.headcount, r.plan, r.status, r.excluded ?? '', r.storeKey, r.department, r.positionKey, r.extraIssues ?? []]);
+const sigC = (r: DqRecord) => `${r.cycleId}|${sig(r)}`;
+export function resolveVacancies(all: DqRecord[]): { current: DqRecord[]; conflicts: DqRecord[][] } {
+  const by = new Map<string, DqRecord[]>(); for (const r of all) by.set(r.vacancyId, [...(by.get(r.vacancyId) ?? []), r]);
+  const current: DqRecord[] = [], conflicts: DqRecord[][] = [];
+  for (const reps of by.values()) {
+    const marked = reps.filter(r => r.current), cand = marked.length > 0 ? marked : new Set(reps.map(sigC)).size === 1 ? reps : [];
+    if (cand.length > 0 && new Set(cand.map(sig)).size === 1) current.push(cand[0]); else conflicts.push(cand.length > 0 ? cand : reps);
+  }
+  return { current, conflicts };
+}
+/** Eligible = the CURRENT record of a vacancy that is not void / test (V1 NOT_VOID_ONLY), inside the authorized scope + shared filters. Open AND closed. One entry per distinct vacancyId. */
+export const eligibleDq = (all: DqRecord[], f: Filters) => resolveVacancies(all).current.filter(r => !r.excluded && p4InScope(r, f));
+/** vacancyIds whose current state is inconsistent (in scope, not excluded on any candidate). The mock adapter answers Insufficient Data while this is non-empty. */
+export const dqConflicts = (all: DqRecord[], f: Filters): string[] => resolveVacancies(all).conflicts.filter(g => g.some(r => !r.excluded && p4InScope(r, f))).map(g => g[0].vacancyId).sort();
 /** distinct issue codes of a record. D17: a closed record never carries one (V1 `is_open === false -> []`); extraIssues are fixture-only forward-compat codes, open records only. */
 export function issuesOfRecord(r: DqRecord): string[] { return r.isOpen ? [...new Set<string>([...dqIssueCodes(r), ...(r.extraIssues ?? [])])] : []; }
 const isKnown = (c: string): c is DqCode => (DQ_CODES as readonly string[]).includes(c);
@@ -21,8 +42,8 @@ export function computeDqKpi(all: DqRecord[], f: Filters): DqKpi {
 }
 /** the positions behind dq_rows: one row per record (never per issue), server order = store code (natural), then id. The cap applies AFTER the scope filter. */
 export function computeDqList(all: DqRecord[], f: Filters, limit = DQ_LIST_LIMIT): DqList {
-  const hit = eligibleDq(all, f).filter(r => issuesOfRecord(r).length > 0).sort((a, b) => a.id.localeCompare(b.id));
-  const ordered = sortByStoreCode(hit, r => r.storeCode, 'asc'), rows: DqRow[] = ordered.slice(0, limit).map(r => ({ id: r.id, storeKey: r.storeKey, storeCode: r.storeCode, storeName: r.storeName, department: r.department, position: r.position, level: r.level, plan: r.plan, status: r.status, recruiter: r.recruiter, issues: issuesOfRecord(r) }));
+  const hit = eligibleDq(all, f).filter(r => issuesOfRecord(r).length > 0).sort((a, b) => a.vacancyId.localeCompare(b.vacancyId));
+  const ordered = sortByStoreCode(hit, r => r.storeCode, 'asc'), rows: DqRow[] = ordered.slice(0, limit).map(r => ({ id: r.vacancyId, storeKey: r.storeKey, storeCode: r.storeCode, storeName: r.storeName, department: r.department, position: r.position, level: r.level, plan: r.plan, status: r.status, recruiter: r.recruiter, issues: issuesOfRecord(r) }));
   return { rows, total: hit.length, loaded: rows.length, truncated: hit.length > rows.length, limit };
 }
 

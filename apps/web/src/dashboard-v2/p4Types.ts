@@ -5,7 +5,10 @@ import type { Plan } from './types';
 
 /** one vacancy record of the DQ universe (open AND closed). Vacancy Record grain. */
 export interface DqRecord {
-  id: string; isOpen: boolean; /** void / test records are never eligible (same exclusion as V1 NOT_VOID_ONLY) */ excluded?: 'void' | 'test';
+  /** canonical Vacancy Record identity (P4-R01): the DQ denominator, DQ Rows and code counts are DISTINCT vacancyId. NOT a recruitment-cycle id. */ vacancyId: string;
+  /** one recruitment cycle / representation of that vacancy (a vacancy may have several; cycle counts never inflate DQ numbers) */ cycleId: string;
+  /** mock current-record contract (P4-R02): marks the representation that carries the authoritative CURRENT state of the vacancy. A vacancy with several representations must mark exactly one (or identical ones) current; otherwise it is a reported data inconsistency. */ current?: boolean;
+  isOpen: boolean; /** void / test records are never eligible (same exclusion as V1 NOT_VOID_ONLY) */ excluded?: 'void' | 'test';
   headcount: number | null; /** stored plan, '' = blank */ plan: string; /** stored status, '' = blank */ status: string;
   storeKey: string; storeCode: string | null; storeName: string; group: string; subregion: string; department: string;
   positionKey: string; position: string; level: string; recruiter: string | null;

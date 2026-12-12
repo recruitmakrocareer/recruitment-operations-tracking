@@ -2,7 +2,7 @@
 // No fetch, no XHR, no EventSource, no import from apps/api. KPI and list are SEPARATE requests (like V1 /api/kpi and /api/vacancies), so they can disagree.
 // Test / prototype hooks exist only through window.__v2P4, set in a Vite dev server or a VITE_DASHBOARD_V2_PREVIEW=1 build (see V2App).
 import { outOfScope } from './pipelineAdapter';
-import { computeDqKpi, computeDqList, computePosition, DQ_LIST_LIMIT } from './p4Compute';
+import { computeDqKpi, dqConflicts, computeDqList, computePosition, DQ_LIST_LIMIT } from './p4Compute';
 import { buildDqFixture, buildPosFixture, dqRecordsFor, positionSourceFor, type DqFixtureName, type PosFixtureName } from './p4Fixtures';
 import type { DqRecord, P4Source, PosSource } from './p4Types';
 import type { PScope } from './pipelineTypes';
@@ -38,6 +38,7 @@ export function createP4Adapter(opts: { latencyMs?: number } = {}) {
       if (blocked(q, dqFx)) return { status: 'outOfScope' };
       if (q.preview === 'empty') return { status: 'empty' };
       if (q.preview === 'insufficient') return { status: 'insufficient', reason: 'mock: source not available' };
+      const cf = dqConflicts(dqRecs(q.role), q.filters); if (cf.length > 0) return { status: 'insufficient', reason: `mock: conflicting current records for ${cf.length} vacancies` };
       const d = computeDqKpi(dqRecs(q.role), q.filters);
       return d.total === 0 ? { status: 'empty' } : { status: 'ok', data: { ...d, dqRows: corrupt ? Number.NaN : d.dqRows + skew } };
     },
@@ -46,6 +47,7 @@ export function createP4Adapter(opts: { latencyMs?: number } = {}) {
       if (blocked(q, dqFx)) return { status: 'outOfScope' };
       if (q.preview === 'empty') return { status: 'empty' };
       if (q.preview === 'insufficient') return { status: 'insufficient', reason: 'mock: source not available' };
+      const cf = dqConflicts(dqRecs(q.role), q.filters); if (cf.length > 0) return { status: 'insufficient', reason: `mock: conflicting current records for ${cf.length} vacancies` };
       return { status: 'ok', data: computeDqList(dqRecs(q.role), q.filters, limit) };
     },
     async getPosition(q) {
