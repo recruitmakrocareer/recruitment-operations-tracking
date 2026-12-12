@@ -35,11 +35,12 @@ export function V2App() {
   const init = useMemo(initUrl, []);
   const [role, setRole] = useState<V2Role>(init.role), [langOv, setLangOv] = useState<Lang | null>(null), lang = langOv ?? defaultLang(role);
   const [page, setPage] = useState(init.page), [collapsedPref, setCollapsed] = useState(false), [drawer, setDrawer] = useState(false);
-  const [filters, setFilters] = useState<Filters>(init.filters), [range, setRange] = useState<ResolvedRange>(() => presetRange('thisMonth', TODAY));
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS), [range, setRange] = useState<ResolvedRange>(() => presetRange('thisMonth', TODAY));
   const [dev, setDev] = useState(false), [preview, setPreview] = useState<PreviewState>('live'), [nonce, setNonce] = useState(0);
   const adapter = useMemo(() => createMockAdapter(), []), padapter = useMemo(() => createPipelineAdapter(), []);
   const [drill, setDrill] = useState<DrillQuery>(EMPTY_DRILL), [clamped, setClamped] = useState(false), [rootInfo, setRootInfo] = useState<{ kind: 'all' | 'area'; name: string | null }>({ kind: 'all', name: null });
-  useEffect(() => { (window as unknown as { __v2Pipeline?: unknown }).__v2Pipeline = padapter; }, [padapter]); // prototype / test hook (latency queue, failNext, call counters)
+  // prototype / test hook (latency queue, failNext, legacy fixture, call counters). Exists ONLY in a Vite dev server or a build made with VITE_DASHBOARD_V2_PREVIEW=1 (same condition as the entry gate); a normal production build contains neither the hook nor a way to set it.
+  useEffect(() => { if (import.meta.env.DEV || import.meta.env.VITE_DASHBOARD_V2_PREVIEW === '1') (window as unknown as { __v2Pipeline?: unknown }).__v2Pipeline = padapter; }, [padapter]);
   useEffect(() => { let live = true; padapter.getScopeRoot(role).then(r => live && setRootInfo(r)); return () => { live = false; }; }, [padapter, role]);
   const mode = useMode(), collapsed = mode === 'tablet' || (mode === 'desktop' && collapsedPref);
   const { master, stock, flow } = useOverview(adapter, role, filters, range, preview, nonce);
@@ -47,9 +48,15 @@ export function V2App() {
   const th = lang === 'th';
   const stores = (master?.stores ?? []).filter(s => !filters.region || s.group === filters.region);
   const setF = (p: Partial<Filters>) => setFilters(f => { const n = { ...f, ...p }; if (p.region !== undefined && n.store && !(master?.stores ?? []).some(s => s.code === n.store && (!n.region || s.group === n.region))) n.store = ''; return n; });
-  const switchRole = (r: V2Role) => { setRole(r); setLangOv(null); setFilters(EMPTY_FILTERS); setDrill(EMPTY_DRILL); setClamped(false); };
-  // scope clamp: a region / store that this role cannot see is removed (never widened, never queried)
-  useEffect(() => { if (!master) return; setFilters(f => { const badR = f.region && !master.regions.includes(f.region), badS = f.store && !master.stores.some(s => s.code === f.store && (!f.region || s.group === f.region)); if (!badR && !badS) return f; setClamped(true); return { ...f, region: badR ? '' : f.region, store: badR || badS ? '' : f.store }; }); }, [master]);
+  const switchRole = (r: V2Role) => { setRole(r); setLangOv(null); setFilters(EMPTY_FILTERS); setUrlF(null); setDrill(EMPTY_DRILL); setClamped(false); };
+  // Deep-link filters are NOT applied (nor rendered, nor queried) until master data for the role is known. Then each value is validated against the role's authorized scope:
+  // valid ones are applied, a region / store this role cannot see is dropped and announced. Nothing outside the scope is ever put in the DOM, in a chip or in a request.
+  const [urlF, setUrlF] = useState<Filters | null>(init.filters.region || init.filters.store || init.filters.department ? init.filters : null);
+  useEffect(() => {
+    if (!master || !urlF) return;
+    const okR = !urlF.region || master.regions.includes(urlF.region), okS = !urlF.store || master.stores.some(s => s.code === urlF.store && (!okR || !urlF.region || s.group === urlF.region)), okD = !urlF.department || master.departments.includes(urlF.department);
+    setFilters({ region: okR ? urlF.region : '', store: okR && okS ? urlF.store : '', department: okD ? urlF.department : '' }); if (!okR || !okS || !okD) setClamped(true); setUrlF(null);
+  }, [master, urlF]);
   const openDrill = (plan: PlanFilter, stage: StageKey | '') => { setDrill({ ...EMPTY_DRILL, plan, stage }); setPage('drill'); };
   const setD = (p: Partial<DrillQuery>) => setDrill(d => ({ ...d, ...p }));
   const crumb = (l: CrumbLevel) => { if (l === 'root') { setFilters(EMPTY_FILTERS); setD({ position: '' }); } else if (l === 'region') { setFilters(f => ({ ...f, store: '', department: '' })); setD({ position: '' }); } else if (l === 'store') { setFilters(f => ({ ...f, department: '' })); setD({ position: '' }); } else if (l === 'department') setD({ position: '' }); };

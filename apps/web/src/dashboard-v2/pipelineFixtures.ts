@@ -12,6 +12,11 @@ const EXT_W = [0.1, 0.22, 0.26, 0.2, 0.14, 0.08], INT_W = [0.28, 0.27, 0.2, 0.15
 const pickW = <T,>(r: number, w: number[], a: readonly T[]) => { let c = 0; for (let i = 0; i < w.length; i++) { c += w[i]; if (r < c) return a[i]; } return a[a.length - 1]; };
 
 const cache = new Map<string, PipelineRecord[]>();
+/** ISOLATED test fixture (D7): n legacy "In Progress" External records appended to a role's default records. The default dataset is never changed. */
+export function legacyRecords(role: V2Role | 'EMPTY', n: number): PipelineRecord[] {
+  const ds = datasetFor(role), st = ds.stores;
+  return Array.from({ length: n }, (_, i): PipelineRecord => { const s = st[(i * 7) % st.length]; return { id: `LG${String(i + 1).padStart(3, '0')}`, plan: 'External Recruit', stage: 'ext.legacy', storeKey: s.code, storeCode: s.code, storeName: s.name, group: s.group, subregion: s.subregion, department: ds.departments[i % ds.departments.length], position: POSITIONS[i % POSITIONS.length], recruiter: ds.recruiters[i % Math.max(1, ds.recruiters.length)] ?? null, openedOn: addDays(MOCK_TODAY, -30 - i), stageSince: addDays(MOCK_TODAY, -1), migrationStamped: true, legacy: true }; });
+}
 export function recordsFor(role: V2Role | 'EMPTY'): PipelineRecord[] {
   const hit = cache.get(role); if (hit) return hit;
   const ds = datasetFor(role), byStore = new Map(ds.stores.map(s => [s.code, s]));

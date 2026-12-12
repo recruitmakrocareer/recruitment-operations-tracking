@@ -8,7 +8,9 @@ export const EXT_STAGES = ['ext.unspecified', 'ext.recruiting', 'ext.reviewCv', 
 export const INT_STAGES = ['int.review', 'int.interview', 'int.waitingApprove', 'int.donePending', 'int.done'] as const;
 export type ExtStage = (typeof EXT_STAGES)[number];
 export type IntStage = (typeof INT_STAGES)[number];
-export type StageKey = ExtStage | IntStage;
+/** legacy "In Progress" (D7): never one of the six External stages, never mapped to Review */
+export const LEGACY_STAGE = 'ext.legacy' as const;
+export type StageKey = ExtStage | IntStage | typeof LEGACY_STAGE;
 export const STAGE_MODE: Record<IntStage, 'auto' | 'manual'> = { 'int.review': 'auto', 'int.interview': 'manual', 'int.waitingApprove': 'manual', 'int.donePending': 'auto', 'int.done': 'auto' };
 
 /** Drill Down plan filter. 'internal' = Promote + Transfer (the "All Internal" view). */
@@ -19,12 +21,13 @@ export interface PipelineRecord {
   id: string; plan: Plan; stage: StageKey | null; storeKey: string; /** display code; null = missing in source */ storeCode: string | null; storeName: string; group: string; subregion: string; department: string; position: string;
   recruiter: string | null; openedOn: string;
   /** date the record entered its current stage; null or migrationStamped = not reliable -> "Insufficient data" */ stageSince: string | null; migrationStamped: boolean;
-  /** legacy "In Progress" is never mapped to Review (D7) */ legacy: boolean;
+  /** legacy "In Progress" (D7): stage = 'ext.legacy', never mapped to Review, no stage history */ legacy: boolean;
 }
 
 export interface StageCount { stage: StageKey; count: number }
 export interface PipelineData {
-  open: number; external: { total: number; stages: StageCount[] };
+  /** external.total = six stages + legacy (legacy = records still carrying the old "In Progress" status) */
+  open: number; external: { total: number; stages: StageCount[]; legacy: number };
   internal: { total: number; promote: number; transfer: number; all: StageCount[]; promoteStages: StageCount[]; transferStages: StageCount[] };
   hold: number; noPlan: number;
 }
@@ -33,7 +36,7 @@ export type PResult<T> = { status: 'ok'; data: T } | { status: 'empty' } | { sta
 export interface DrillQuery { plan: PlanFilter; stage: StageKey | ''; recruiter: string; position: string }
 export const EMPTY_DRILL: DrillQuery = { plan: '', stage: '', recruiter: '', position: '' };
 export interface DrillRow extends PipelineRecord { agingDays: number | null }
-export interface DrillData { rows: DrillRow[]; /** records matching the query (all of them) */ total: number; loaded: number; truncated: boolean; limit: number; recruiters: string[]; positions: string[] }
+export interface DrillData { rows: DrillRow[]; /** records matching the query (all of them) */ total: number; loaded: number; truncated: boolean; limit: number; recruiters: string[]; positions: string[]; /** at least one legacy "In Progress" record in scope */ hasLegacy: boolean }
 
 export interface PScope { role: V2Role; filters: Filters; preview?: 'live' | 'loading' | 'empty' | 'error' | 'insufficient' }
 export interface PipelineSource {

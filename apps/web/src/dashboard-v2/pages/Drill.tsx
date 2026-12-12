@@ -7,8 +7,8 @@ import { DataCard } from '../components/DataCard';
 import { COLS, DrillGrid, type Sort, type SortCol } from '../components/DrillGrid';
 import { useT } from '../ctx';
 import { L } from '../labels';
-import { LP2, STAGE } from '../labelsP2';
-import { EXT_STAGES, INT_STAGES, NO_RECRUITER, type DrillData, type DrillRow, type DrillQuery, type PlanFilter, type StageKey } from '../pipelineTypes';
+import { LP2, planLabel, STAGE } from '../labelsP2';
+import { EXT_STAGES, INT_STAGES, LEGACY_STAGE, NO_RECRUITER, type DrillData, type DrillRow, type DrillQuery, type PlanFilter, type StageKey } from '../pipelineTypes';
 import { sortByStoreCode } from '../storeSort';
 import { useNarrow } from '../useNarrow';
 import type { Filters, Store } from '../types';
@@ -38,7 +38,8 @@ export function Drill({ slice, drill, onDrill, filters, stores, root, onCrumb, o
   const crumbs: Crumb[] = [{ level: 'root', label: root }, ...(filters.region ? [{ level: 'region' as const, label: filters.region }] : []), ...(filters.store ? [{ level: 'store' as const, label: store ? `${store.code} · ${store.name}` : filters.store }] : []), ...(filters.department ? [{ level: 'department' as const, label: filters.department }] : []), ...(drill.position ? [{ level: 'position' as const, label: drill.position }] : [])];
   const onSort = (c: SortCol) => setSort(s => (s?.col === c ? { col: c, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { col: c, dir: 'asc' }));
   const stageOpts = drill.plan === 'External Recruit' ? [EXT_STAGES] : drill.plan === 'internal' || drill.plan === 'Internal Promote' || drill.plan === 'Internal Transfer' ? [INT_STAGES] : drill.plan === '' ? [EXT_STAGES, INT_STAGES] : [];
-  const stageGroup = (g: readonly StageKey[], i: number) => stageOpts.length === 2 ? <optgroup key={i} label={t(i === 0 ? LP2.drill.plans['External Recruit'] : LP2.drill.plans.internal)}>{g.map(s => <option key={s} value={s}>{t(STAGE[s])}</option>)}</optgroup> : g.map(s => <option key={s} value={s}>{t(STAGE[s])}</option>);
+  const withLegacy = (g: readonly StageKey[], i: number): readonly StageKey[] => (d?.hasLegacy && (i === 0 || stageOpts.length === 1) && g === EXT_STAGES ? [...g, LEGACY_STAGE] : g);
+  const stageGroup = (g0: readonly StageKey[], i: number) => { const g = withLegacy(g0, i); return stageOpts.length === 2 ? <optgroup key={i} label={t(planLabel(i === 0 ? 'External Recruit' : 'internal'))}>{g.map(s => <option key={s} value={s}>{t(STAGE[s])}</option>)}</optgroup> : g.map(s => <option key={s} value={s}>{t(STAGE[s])}</option>); };
   const counting = slice.state === 'loading';
   return <>
     {clamped && <p role="status" data-testid="scope-clamped" className="m-0 mb-3 rounded-md border border-[var(--yellow)] bg-[var(--yellow-l)] px-3 py-2 text-sm">{t(LP2.drill.scopeClamped)}</p>}
@@ -46,7 +47,7 @@ export function Drill({ slice, drill, onDrill, filters, stores, root, onCrumb, o
       <div className="mb-2 border-b border-border pb-1.5"><h2 id="sec-drill" className="m-0 text-lg font-bold leading-tight text-[var(--navy)]">{t(LP2.drill.title)}</h2><p className="m-0 text-[13px] text-muted-foreground">{t(LP2.drill.sub)}</p></div>
       <Breadcrumb crumbs={crumbs} onGo={onCrumb} />
       <div role="group" aria-label={t(LP2.drill.perSection)} data-testid="drill-filters" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
-        <label className="flex items-center gap-2">{t(LP2.drill.plan)}<select data-testid="d-plan" className={selCls} value={drill.plan} onChange={e => { const plan = e.target.value as PlanFilter; onDrill({ plan, stage: '' }); }}>{PLANS.map(x => <option key={x} value={x}>{t(LP2.drill.plans[x])}</option>)}</select></label>
+        <label className="flex items-center gap-2">{t(LP2.drill.plan)}<select data-testid="d-plan" className={selCls} value={drill.plan} onChange={e => { const plan = e.target.value as PlanFilter; onDrill({ plan, stage: '' }); }}>{PLANS.map(x => <option key={x} value={x}>{t(planLabel(x))}</option>)}</select></label>
         {stageOpts.length > 0 && <label className="flex items-center gap-2">{t(LP2.drill.stage)}<select data-testid="d-stage" className={selCls} value={drill.stage} onChange={e => onDrill({ stage: e.target.value as StageKey | '' })}><option value="">{t(LP2.drill.allStages)}</option>{stageOpts.map(stageGroup)}</select></label>}
         <label className="flex items-center gap-2">{t(LP2.drill.recruiter)}<select data-testid="d-recruiter" className={selCls} value={drill.recruiter} onChange={e => onDrill({ recruiter: e.target.value })}><option value="">{t(LP2.drill.allRecruiters)}</option><option value={NO_RECRUITER}>{t(LP2.drill.none)}</option>{lists.current.recruiters.map(r => <option key={r} value={r}>{r}</option>)}</select></label>
         <label className="flex items-center gap-2">{t(LP2.drill.position)}<select data-testid="d-position" className={selCls} value={drill.position} onChange={e => onDrill({ position: e.target.value })}><option value="">{t(LP2.drill.allPositions)}</option>{lists.current.positions.map(r => <option key={r} value={r}>{r}</option>)}</select></label>

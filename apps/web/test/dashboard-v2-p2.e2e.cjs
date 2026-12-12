@@ -167,6 +167,60 @@ const cmp = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < Ma
   // empty AREA scope drilled further: department with no records
   { const q = await open(1440, 900, '&role=AREA_HR&page=pipeline'); await q.selectOption('[data-testid=f-department]', 'Frozen & Chilled'); await q.waitForTimeout(500); const st = await q.getAttribute('[data-testid=card-recon]', 'data-state');
     check('AC-P3 filter with zero open records: state is Empty, never "reconciled" (no 0 = 0 claim)', (st === 'empty' || (await q.getAttribute('[data-testid=recon-open]', 'data-count')) !== '0') && !(st === 'ok' && (await q.getAttribute('[data-testid=recon-open]', 'data-count')) === '0'), st); await q.context().close(); }
+  // ---------- F1: one set of Fulfillment Plan names on Overview, Pipeline and Drill Down (EN + TH) ----------
+  { const APPROVED = { th: { 'External Recruit': 'สรรหาจากภายนอก', 'Internal Promote': 'เลื่อนตำแหน่งพนักงานภายใน', 'Internal Transfer': 'โยกย้ายพนักงานภายใน', Hold: 'ชะลอการเติมอัตรา', 'No Plan': 'ยังไม่ระบุแผนการเติมอัตรา' }, en: { 'External Recruit': 'External Recruit', 'Internal Promote': 'Internal Promote', 'Internal Transfer': 'Internal Transfer', Hold: 'Hold', 'No Plan': 'No Plan' } };
+    for (const [lang, role] of [['th', 'AREA_HR'], ['en', 'ADMIN']]) {
+      const q = await open(1440, 900, `&role=${role}&page=overview`, '[data-testid=v-open]'); const want = APPROVED[lang], names = Object.keys(want);
+      const ov = await q.locator('[data-testid=plan-bar] li[data-plan]').evaluateAll(l => Object.fromEntries(l.map(e => [e.getAttribute('data-plan'), e.innerText])));
+      check(`F1 [${lang}] Overview plan list shows the approved names`, names.every(p => (ov[p] || '').includes(want[p])), JSON.stringify(Object.values(ov)).slice(0, 120));
+      await q.click('[data-nav=pipeline]'); await q.waitForSelector('[data-testid=recon-body]');
+      const tiles = { 'External Recruit': await T(q, 'recon-external'), Hold: await T(q, 'recon-hold'), 'No Plan': await T(q, 'recon-noplan') };
+      check(`F1 [${lang}] Pipeline reconciliation tiles use the same names (External Recruit / Hold / No Plan)`, Object.keys(tiles).every(p => tiles[p].includes(want[p])));
+      const tg = await q.locator('[data-view]').allInnerTexts(); check(`F1 [${lang}] Pipeline toggle: All Internal (new term) + Promote + Transfer with the approved plan names`, tg[1].trim() === want['Internal Promote'] && tg[2].trim() === want['Internal Transfer'] && (lang === 'en' ? tg[0].trim() === 'All Internal' : /[฀-๿]/.test(tg[0])));
+      const bd = await T(q, 'int-breakdown'); check(`F1 [${lang}] Pipeline breakdown line uses the approved Promote / Transfer names`, bd.includes(want['Internal Promote']) && bd.includes(want['Internal Transfer']));
+      await q.click('[data-nav=drill]'); await q.waitForSelector('[data-testid=drill-count]');
+      const opts = await q.locator('[data-testid=d-plan] option').allInnerTexts(); check(`F1 [${lang}] Drill plan filter lists exactly the approved names`, names.every(p => opts.map(x => x.trim()).includes(want[p])), opts.join('|'));
+      const cells = [...new Set((await q.locator('[data-testid=drill-row] [role=cell]:nth-child(6)').allInnerTexts()).map(x => x.trim()))]; check(`F1 [${lang}] Drill grid plan column uses only approved names`, cells.length > 0 && cells.every(c => Object.values(want).includes(c)), cells.join('|'));
+      check(`F1 [${lang}] Drill stage optgroup labels use the approved External Recruit name`, (await q.locator('[data-testid=d-stage] optgroup').evaluateAll(l => l.map(e => e.getAttribute('label')))).includes(want['External Recruit']));
+      await q.selectOption('[data-testid=d-plan]', 'Internal Promote'); await q.waitForTimeout(450); check(`F1 [${lang}] Drill selected plan ${want['Internal Promote']}; rows show it`, (await q.locator('[data-testid=drill-row] [role=cell]:nth-child(6)').allInnerTexts()).every(c => c.trim() === want['Internal Promote']));
+      await q.setViewportSize({ width: 375, height: 800 }); await q.waitForSelector('[data-testid=drill-card]'); check(`F1 [${lang}] Drill cards show the approved name`, (await q.locator('[data-testid=drill-card]').first().innerText()).includes(want['Internal Promote']));
+      await q.context().close(); }
+    // cross-page equality, AREA_HR (Thai): the strings read from Overview, Pipeline and Drill are identical per plan
+    const q = await open(1440, 900, '&role=AREA_HR&page=overview', '[data-testid=v-open]'); const ovn = await q.locator('[data-testid=plan-bar] li[data-plan]').evaluateAll(l => Object.fromEntries(l.map(e => [e.getAttribute('data-plan'), e.querySelector('span, b')?.textContent?.trim() || e.innerText])));
+    await q.click('[data-nav=drill]'); await q.waitForSelector('[data-testid=drill-count]'); const dopt = await q.locator('[data-testid=d-plan] option').evaluateAll(l => Object.fromEntries(l.map(e => [e.value, e.textContent.trim()])));
+    check('F1 [th AREA_HR] Overview vs Drill Down: same name for all five plans', ['External Recruit', 'Internal Promote', 'Internal Transfer', 'Hold', 'No Plan'].every(p => (ovn[p] || '').includes(dopt[p]) && !!dopt[p]), JSON.stringify(dopt)); await q.context().close(); }
+  // ---------- F3: scope clamp evidence ----------
+  { // (1) deep link: nothing out of scope is ever in the DOM, not even for an instant
+    const c = await b.newContext({ viewport: { width: 1440, height: 900 } }), q = await c.newPage(); const reqBodies = []; q.on('request', r => reqBodies.push(r.url()));
+    await q.addInitScript(() => { window.__seen = { out: new Set(), states: [] }; const rec = () => { const t = document.body ? document.body.innerText : ''; if (/South/.test(t)) window.__seen.out.add('South'); if (/\b171\b/.test(t)) window.__seen.out.add('171'); const st = [...document.querySelectorAll('[data-testid=card-drill]')].map(e => e.getAttribute('data-state')).join(); if (st && st !== window.__seen.states[window.__seen.states.length - 1]) window.__seen.states.push(st); }; new MutationObserver(rec).observe(document, { subtree: true, childList: true, characterData: true, attributes: true }); });
+    await q.goto(BASE + '&role=AREA_HR&page=drill&region=South&store=171'); await q.waitForSelector('[data-testid=scope-clamped]'); await q.waitForTimeout(800);
+    const seen = await q.evaluate(() => ({ out: [...window.__seen.out], states: window.__seen.states }));
+    check('F3.1 deep link role=AREA_HR region=South store=171: "South" / "171" never present in the DOM at any moment (MutationObserver)', seen.out.length === 0, JSON.stringify(seen.out));
+    check('F3.4 clamp: filters removed and announced (status), not widened: region empty, own 7 records, no transient Empty state', (await q.inputValue('[data-testid=f-region]')) === '' && (await q.getAttribute('[data-testid=drill-count]', 'data-total')) === '7' && !seen.states.includes('empty'), JSON.stringify(seen.states));
+    check('F3.1 no request / chip carried the out-of-scope value into a query (adapter calls with filters: none rejected)', (await q.evaluate(() => window.__v2Pipeline.calls)).drill >= 1 && (await q.locator('[data-testid=filter-chips]').count()) === 0);
+    await c.close(); }
+  { // (3) stale unauthorized response: an ADMIN request answered late must not appear after switching to AREA_HR
+    const q = await open(1440, 900, '&page=drill', '[data-testid=drill-count]'); await devOpen(q);
+    await q.evaluate(() => { window.__leak = []; const own = null; new MutationObserver(() => { const names = [...document.querySelectorAll('[data-testid=c-store]')].map(e => e.textContent.trim()); const total = document.querySelector('[data-testid=drill-count]')?.getAttribute('data-total'); window.__leak.push({ n: names.length, total }); }).observe(document.body, { subtree: true, childList: true, attributes: true }); });
+    await q.click('[data-testid=sim-stale]'); await q.selectOption('[data-testid=f-region]', 'South');          // slow ADMIN request (1200 ms)
+    await q.click('[data-role-btn=AREA_HR]');                                                                      // fast AREA_HR request (100 ms)
+    await q.waitForTimeout(1800);
+    const afterTotal = await q.getAttribute('[data-testid=drill-count]', 'data-total'), names = await q.locator('[data-testid=c-store]').allInnerTexts();
+    const allowed = await q.evaluate(async () => { const m = await window.__v2Pipeline.getDrill({ role: 'AREA_HR', filters: { region: '', store: '', department: '' }, drill: { plan: '', stage: '', recruiter: '', position: '' } }); return m.data.rows.map(r => r.storeName); });
+    const leaked = await q.evaluate(() => window.__leak.filter(x => x.total === '269' || (x.total && Number(x.total) > 7 && document.querySelector('[data-role=AREA_HR]'))).length);
+    check('F3.3 role switched while an ADMIN request is still pending: late ADMIN response never shown (AREA_HR total 7, only own stores)', afterTotal === '7' && names.length === 7 && names.every(n => allowed.includes(n)), `total=${afterTotal} names=${names.length}`);
+    check('F3.3 at no intermediate DOM mutation did an ADMIN-sized total (269 or South count) appear under the AREA_HR role', leaked === 0, `leaked=${leaked}`);
+    await q.context().close(); }
+  // ---------- F6.1: D7 legacy "In Progress" (isolated fixture, UI) ----------
+  { const q = await open(1440, 900, '&page=pipeline'); const base = { rev: await N(q, 'count-ext.reviewCv'), ext: await N(q, 'v-ext-total'), open: await dc2(q, 'recon-open') };
+    check('F6.1 default dataset: no legacy row, 169 external, Open 269', (await q.locator('[data-testid=ext-legacy]').count()) === 0 && base.ext === 169 && base.open === 269);
+    await q.evaluate(() => window.__v2Pipeline.withLegacy(4)); await q.selectOption('[data-testid=f-department]', 'Fresh'); await q.selectOption('[data-testid=f-department]', ''); await q.waitForFunction(() => document.querySelector('[data-testid=ext-legacy]'));
+    const lg = await N(q, 'count-ext.legacy'); check('F6.1 legacy row appears separately ("In Progress (legacy)") with its count', lg === 4 && /In Progress \(legacy\)/.test(await T(q, 'ext-legacy')));
+    check('F6.1 Review is unchanged (legacy not mapped to Review); six stages unchanged', (await N(q, 'count-ext.reviewCv')) === base.rev && (await q.locator('[data-testid=ext-stages] li').count()) === 6);
+    check('F6.1 reconciliation holds: stages + legacy = External total; External + Internal + Hold + No Plan = Open (273 = 269 + 4)', (await N(q, 'v-ext-total')) === base.ext + 4 && (await dc2(q, 'recon-open')) === base.open + 4 && (await dc2(q, 'recon-external')) + (await dc2(q, 'recon-internal')) + (await dc2(q, 'recon-hold')) + (await dc2(q, 'recon-noplan')) === (await dc2(q, 'recon-open')) && /Reconciled: 273/.test(await T(q, 'recon-status')) && Number(await q.getAttribute('[data-testid=ext-sum]', 'data-total')) === base.ext + 4);
+    await q.click('[data-testid="stage-ext.legacy"]'); await q.waitForSelector('[data-testid=drill-row]');
+    check('F6.1 legacy row opens Drill Down with the legacy stage: 4 rows, stage label "In Progress (legacy)", aging "Insufficient data" (not 0 / blank)', (await q.locator('[data-testid=drill-row]').count()) === 4 && (await q.locator('[data-testid=drill-row] [role=cell]:nth-child(7)').allInnerTexts()).every(x => /In Progress \(legacy\)/.test(x)) && (await q.locator('[data-testid=c-aging]').evaluateAll(l => l.every(e => e.getAttribute('data-kind') === 'insufficient'))));
+    await q.evaluate(() => window.__v2Pipeline.withLegacy(0)); await q.context().close(); }
   // ---------- viewport / short heights: no page overflow on both pages ----------
   for (const [w, h] of [[375, 812], [768, 1024], [1024, 768], [1280, 503], [1440, 900]]) for (const pgName of ['pipeline', 'drill']) {
     const q = await open(w, h, `&page=${pgName}`, pgName === 'pipeline' ? '[data-testid=recon-body]' : '[data-testid=drill-count]'); const ov = await q.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

@@ -7,9 +7,9 @@ import { StageList } from '../components/StageList';
 import { Big, Sub } from '../components/Metric';
 import { nf, useLang, useT } from '../ctx';
 import { L } from '../labels';
-import { LP2 } from '../labelsP2';
+import { LP2, planLabel } from '../labelsP2';
 import { isReconciled } from '../pipelineCompute';
-import type { PipelineData, PlanFilter, StageKey } from '../pipelineTypes';
+import { LEGACY_STAGE, type PipelineData, type PlanFilter, type StageKey } from '../pipelineTypes';
 import type { PSlice } from '../usePipeline';
 
 const Section = ({ id, title, sub, children }: { id: string; title: string; sub: string; children: React.ReactNode }) =>
@@ -25,10 +25,10 @@ function Recon({ d, onOpen }: { d: PipelineData; onOpen: (p: PlanFilter) => void
   const term = (key: string, label: string, v: number, plan: PlanFilter) => <li key={key} className="flex-1"><button type="button" data-testid={`recon-${key}`} data-count={v} onClick={() => onOpen(plan)} className="flex min-h-12 w-full flex-col items-start rounded-md border border-border bg-white px-3 py-1.5 text-left hover:bg-[var(--blue-l)]"><span className="text-[13px] text-muted-foreground">{label}</span><b className="text-2xl tabular-nums">{nf(v, lang)}</b></button></li>;
   return <div data-testid="recon-body" data-ok={ok}>
     <ul aria-label={t(LP2.pipe.equation)} className="m-0 flex list-none flex-wrap items-stretch gap-2 p-0">
-      {term('external', t(LP2.drill.plans['External Recruit']), d.external.total, 'External Recruit')}
-      {term('internal', t(LP2.drill.plans.internal), d.internal.total, 'internal')}
-      {term('hold', t(LP2.pipe.hold), d.hold, 'Hold')}
-      {term('noplan', t(LP2.pipe.noPlan), d.noPlan, 'No Plan')}
+      {term('external', t(planLabel('External Recruit')), d.external.total, 'External Recruit')}
+      {term('internal', t(planLabel('internal')), d.internal.total, 'internal')}
+      {term('hold', t(planLabel('Hold')), d.hold, 'Hold')}
+      {term('noplan', t(planLabel('No Plan')), d.noPlan, 'No Plan')}
       <li className="flex-1"><button type="button" data-testid="recon-open" data-count={d.open} onClick={() => onOpen('')} className="flex min-h-12 w-full flex-col items-start rounded-md border-2 border-primary bg-[var(--blue-l)] px-3 py-1.5 text-left"><span className="text-[13px] text-[var(--blue-d)]">= {t(L.cards.open)}</span><b className="text-2xl tabular-nums">{nf(d.open, lang)}</b></button></li>
     </ul>
     <p data-testid="recon-status" className={cn('m-0 mt-2 inline-flex items-center gap-1 text-sm font-semibold', ok ? 'text-[#2d7470]' : 'text-[#DA3832]')} role="status">
@@ -51,7 +51,8 @@ export function Pipeline({ slice, onOpenDrill, onRetry }: { slice: PSlice<Pipeli
       <DataCard id="ext" accent="#306FC7" def={LP2.pipe.extDef} title={t(LP2.pipe.extTitle)} state={slice.state} onRetry={onRetry} badges={badges}>
         {d && <><Big testid="v-ext-total" unit={t(L.unit.rec)}>{nf(d.external.total, lang)}</Big>
           <StageList testid="ext-stages" stages={d.external.stages} total={d.external.total} onOpen={s => onOpenDrill('External Recruit', s)} />
-          <Sub><span data-testid="ext-sum">{t(LP2.pipe.stagesSum(d.external.stages.reduce((a, s) => a + s.count, 0)))}</span></Sub></>}
+          {d.external.legacy > 0 && <div data-testid="ext-legacy" className="mt-2 border-t border-dashed border-border pt-2"><StageList testid="ext-legacy-list" accent="#c5ccd8" stages={[{ stage: LEGACY_STAGE, count: d.external.legacy }]} total={d.external.total} onOpen={s => onOpenDrill('External Recruit', s)} /><Sub>{t(LP2.pipe.legacyHelp)}</Sub></div>}
+          <Sub><span data-testid="ext-sum" data-total={d.external.stages.reduce((a, s) => a + s.count, 0) + d.external.legacy}>{t(LP2.pipe.stagesSum(d.external.stages.reduce((a, s) => a + s.count, 0) + d.external.legacy))}</span></Sub></>}
       </DataCard>
     </Section>
     <Section id="int" title={t(LP2.pipe.intTitle)} sub={t(L.secA.sub)}>
@@ -59,9 +60,9 @@ export function Pipeline({ slice, onOpenDrill, onRetry }: { slice: PSlice<Pipeli
         {d && <>
           <div role="radiogroup" aria-label={t(LP2.pipe.toggle)} data-testid="int-toggle" className="mb-2 flex flex-wrap gap-1.5">
             {VIEWS.map((v, i) => <button key={v} ref={el => { radios.current[i] = el; }} type="button" role="radio" aria-checked={view === v} tabIndex={view === v ? 0 : -1} data-view={v} onKeyDown={e => key(e, i)} onClick={() => setView(v)}
-              className={cn('min-h-9 rounded-md border px-3 text-sm font-medium max-lg:min-h-11', view === v ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-white hover:bg-[var(--grey-l)]')}>{t(LP2.pipe.views[v])}</button>)}</div>
+              className={cn('min-h-9 rounded-md border px-3 text-sm font-medium max-lg:min-h-11', view === v ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-white hover:bg-[var(--grey-l)]')}>{t(v === 'all' ? LP2.pipe.allInternal : planLabel(v === 'promote' ? 'Internal Promote' : 'Internal Transfer'))}</button>)}</div>
           <Big testid="v-int-total" unit={t(L.unit.rec)}>{nf(intTotal, lang)}</Big>
-          {view === 'all' && <p data-testid="int-breakdown" className="m-0 mt-1 text-[13px] text-muted-foreground">{t(LP2.pipe.breakdown)}: {t(LP2.pipe.views.promote)} <b data-testid="v-int-promote" className="text-foreground">{nf(d.internal.promote, lang)}</b> + {t(LP2.pipe.views.transfer)} <b data-testid="v-int-transfer" className="text-foreground">{nf(d.internal.transfer, lang)}</b> = <b className="text-foreground">{nf(d.internal.total, lang)}</b></p>}
+          {view === 'all' && <p data-testid="int-breakdown" className="m-0 mt-1 text-[13px] text-muted-foreground">{t(LP2.pipe.breakdown)}: {t(planLabel('Internal Promote'))} <b data-testid="v-int-promote" className="text-foreground">{nf(d.internal.promote, lang)}</b> + {t(planLabel('Internal Transfer'))} <b data-testid="v-int-transfer" className="text-foreground">{nf(d.internal.transfer, lang)}</b> = <b className="text-foreground">{nf(d.internal.total, lang)}</b></p>}
           {intTotal === 0 ? <Sub>{t(LP2.pipe.emptyInternal)}</Sub> : <StageList testid="int-stages" accent="#43938F" stages={intStages} total={intTotal} onOpen={s => onOpenDrill(intPlan, s)} />}
           {intTotal > 0 && <Sub><span data-testid="int-sum">{t(LP2.pipe.stagesSum(intStages.reduce((a, s) => a + s.count, 0)))}</span></Sub>}</>}
       </DataCard>

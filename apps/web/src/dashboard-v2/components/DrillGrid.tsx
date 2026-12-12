@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useT } from '../ctx';
-import { LP2, STAGE } from '../labelsP2';
+import { LP2, planLabel, STAGE } from '../labelsP2';
 import { STAGE_MODE, type DrillRow, type IntStage } from '../pipelineTypes';
 
 export type SortCol = 'storeCode' | 'store' | 'region' | 'department' | 'position' | 'plan' | 'stage' | 'recruiter' | 'aging' | 'opened';
@@ -11,7 +11,7 @@ export const COLS: SortCol[] = ['storeCode', 'store', 'region', 'department', 'p
 export interface Sort { col: SortCol; dir: 'asc' | 'desc' }
 const TEMPLATE = '72px minmax(120px,1fr) minmax(120px,1fr) minmax(100px,0.9fr) minmax(100px,0.9fr) minmax(100px,0.9fr) minmax(110px,0.9fr) minmax(90px,0.8fr) minmax(90px,0.8fr) 92px';
 
-function usePlanLabel() { const t = useT(); return (p: DrillRow['plan']) => t(LP2.drill.plans[p]); }
+function usePlanLabel() { const t = useT(); return (p: DrillRow['plan']) => t(planLabel(p)); }
 function Cell({ r, c }: { r: DrillRow; c: SortCol }) {
   const t = useT(), plan = usePlanLabel(), internal = r.plan === 'Internal Promote' || r.plan === 'Internal Transfer';
   switch (c) {
@@ -23,7 +23,7 @@ function Cell({ r, c }: { r: DrillRow; c: SortCol }) {
     case 'plan': return <span>{plan(r.plan)}</span>;
     case 'stage': return r.stage ? <span className="flex flex-wrap items-center gap-1"><span>{t(STAGE[r.stage])}</span>{internal && <Badge variant={STAGE_MODE[r.stage as IntStage] === 'auto' ? 'primary-light' : 'secondary'} size="sm" className="text-xs">{t(STAGE_MODE[r.stage as IntStage] === 'auto' ? LP2.pipe.auto : LP2.pipe.manual)}</Badge>}</span> : <span className="text-muted-foreground">—</span>;
     case 'recruiter': return r.recruiter ? <span data-testid="c-recruiter" className="break-words">{r.recruiter}</span> : r.plan === 'Hold' || r.plan === 'No Plan' ? <span className="text-muted-foreground">—</span> : <span data-testid="c-recruiter" data-none="1" className="font-medium text-[#8a5a00]">{t(LP2.drill.none)}</span>;
-    case 'aging': return r.agingDays === null ? (r.stage ? <span data-testid="c-aging" data-kind="insufficient" className="font-medium text-[#8a5a00]">{t(LP2.drill.insufficient)}</span> : <span className="text-muted-foreground">—</span>) : <span data-testid="c-aging" data-kind="days" className="tabular-nums">{t(LP2.drill.days(r.agingDays))}</span>;
+    case 'aging': return r.agingDays === null ? (r.stage || r.legacy ? <span data-testid="c-aging" data-kind="insufficient" className="font-medium text-[#8a5a00]">{t(LP2.drill.insufficient)}</span> : <span className="text-muted-foreground">—</span>) : <span data-testid="c-aging" data-kind="days" className="tabular-nums">{t(LP2.drill.days(r.agingDays))}</span>;
     case 'opened': return <span className="tabular-nums">{r.openedOn}</span>;
   }
 }

@@ -7,8 +7,15 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --import tsx --test test/components.test.tsx test/primitives.test.tsx test/grid.test.tsx test/toolbar.test.tsx test/labels-audit.test.tsx test/dashboard-filters.test.tsx test/dashboard-v2-logic.test.ts",
-    "test:v2:tz": "TZ=UTC node --import tsx --test test/dashboard-v2-logic.test.ts && TZ=America/Los_Angeles node --import tsx --test test/dashboard-v2-logic.test.ts && TZ=Asia/Bangkok node --import tsx --test test/dashboard-v2-logic.test.ts",
+    "test": "node --import tsx --test test/components.test.tsx test/primitives.test.tsx test/grid.test.tsx test/toolbar.test.tsx test/labels-audit.test.tsx test/dashboard-filters.test.tsx test/dashboard-v2-logic.test.ts test/dashboard-v2-p2-logic.test.ts",
+    "test:v2:tz": "TZ=UTC node --import tsx --test test/dashboard-v2-logic.test.ts test/dashboard-v2-p2-logic.test.ts && TZ=America/Los_Angeles node --import tsx --test test/dashboard-v2-logic.test.ts test/dashboard-v2-p2-logic.test.ts && TZ=Asia/Bangkok node --import tsx --test test/dashboard-v2-logic.test.ts test/dashboard-v2-p2-logic.test.ts",
+    "test:v2:p2:logic": "node --import tsx --test test/dashboard-v2-p2-logic.test.ts",
+    "test:v2:p2:e2e": "NODE_PATH=$(npm root -g) node test/dashboard-v2-p2.e2e.cjs",
+    "test:v2:p2:viewports": "NODE_PATH=$(npm root -g) node test/dashboard-v2-p2-viewports.e2e.cjs",
+    "test:v2:p2:contrast": "NODE_PATH=$(npm root -g) node test/dashboard-v2-p2-contrast.e2e.cjs",
+    "test:v2:p2": "npm run test:v2:p2:e2e && npm run test:v2:p2:viewports && npm run test:v2:p2:contrast",
+    "test:v2:e2e": "NODE_PATH=$(npm root -g) node test/dashboard-v2.e2e.cjs && NODE_PATH=$(npm root -g) node test/dashboard-v2-viewports.e2e.cjs && NODE_PATH=$(npm root -g) node test/dashboard-v2-contrast.e2e.cjs && npm run test:v2:p2",
+    "test:v2:prodgate": "NODE_PATH=$(npm root -g) node test/dashboard-v2-prodgate.e2e.cjs",
     "build:v2-preview": "VITE_DASHBOARD_V2_PREVIEW=1 npm run build"
   },
   "dependencies": {
